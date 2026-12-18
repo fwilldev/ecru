@@ -430,6 +430,357 @@
   },
   {
     "provider": "segmind",
+    "model": "flux-fill-pro",
+    "name": "Flux Fill Pro",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "jpg"
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "default": false
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "steps": {
+        "type": "integer",
+        "default": 50,
+        "minimum": 1,
+        "maximum": 50
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true,
+        "polarity": "white_edits",
+        "format": "bw"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0625
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0625
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Professional inpainting and outpainting model with state-of-the-art performance. Edit or extend images with natural, seamless results.",
+    "required": [
+      "image",
+      "mask",
+      "prompt"
+    ],
+    "family": "flux-fill"
+  },
+  {
+    "provider": "segmind",
+    "model": "bria-eraser",
+    "name": "Bria Eraser",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "mask_type": {
+        "type": "string",
+        "default": "manual",
+        "enum": [
+          "manual",
+          "automatic"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true,
+        "polarity": "white_edits",
+        "format": "bw"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "description": "AI object removal with seamless context-aware inpainting.",
+    "required": [
+      "image",
+      "mask"
+    ],
+    "family": "bria"
+  },
+  {
+    "provider": "segmind",
+    "model": "bria-expand-image",
+    "name": "Bria Expand Image",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "default": "4:3"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "preserve_alpha": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Bria Expand enables precise image manipulation and enhancement with generative AI, trained exclusively on licensed data for safe, risk-free commercial use.",
+    "required": [
+      "image"
+    ],
+    "family": "bria",
+    "expand": {
+      "field": "aspect_ratio",
+      "options": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9"
+      ],
+      "shape": "aspect_ratio"
+    }
+  },
+  {
+    "provider": "segmind",
+    "model": "bria-replace-background",
+    "name": "Bria Generate Background",
+    "modality": "image",
+    "tasks": [
+      "bg_replace"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "fast": {
+        "type": "boolean",
+        "default": false
+      },
+      "original_quality": {
+        "type": "boolean",
+        "default": false
+      },
+      "refine_prompt": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Transform images through advanced background editing and generative content creation for diverse applications.",
+    "required": [
+      "image"
+    ],
+    "family": "bria"
+  },
+  {
+    "provider": "segmind",
+    "model": "codeformer",
+    "name": "CodeFormer",
+    "modality": "image",
+    "tasks": [
+      "face_restore"
+    ],
+    "controls": [],
+    "extra": {
+      "bg": {
+        "type": "boolean",
+        "description": "Also enhance the background.",
+        "default": true
+      },
+      "face": {
+        "type": "boolean",
+        "default": true
+      },
+      "fidelity": {
+        "type": "number",
+        "description": "Higher keeps more of the input, lower restores more.",
+        "default": 0.5,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "fixed": {
+      "scale": 1
+    },
+    "description": "CodeFormer is a robust face restoration algorithm for old photos or AI-generated faces.",
+    "required": [
+      "image"
+    ],
+    "family": "codeformer"
+  },
+  {
+    "provider": "segmind",
     "model": "seedance-2.5",
     "name": "Seedance 2.5",
     "modality": "video",

@@ -349,6 +349,276 @@
       ]
     },
     {
+      "description": "Professional inpainting and outpainting model with state-of-the-art performance. Edit or extend images with natural, seamless results.",
+      "detail": "https://api.segmind.com/model/flux-fill-pro",
+      "id": "flux-fill-pro",
+      "modality": "image",
+      "name": "Flux Fill Pro",
+      "pricing": [
+        {
+          "price": 0.0625,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "The image to inpaint (jpeg",
+            "format": "uri",
+            "png or webp).": null,
+            "type": "string"
+          },
+          "mask": {
+            "description": "Same size as the image: white = inpaint, black = keep.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "output_format": {
+            "default": "jpg",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt for image generation",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "mask",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "expand",
+        "edit"
+      ]
+    },
+    {
+      "description": "AI object removal with seamless context-aware inpainting.",
+      "detail": "https://api.segmind.com/model/bria-eraser",
+      "id": "bria-eraser",
+      "modality": "image",
+      "name": "Bria Eraser",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Source image URL (JPEG/PNG).",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Mask: white = erase and refill.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "edit",
+        "remove-object"
+      ]
+    },
+    {
+      "description": "Bria Expand enables precise image manipulation and enhancement with generative AI, trained exclusively on licensed data for safe, risk-free commercial use.",
+      "detail": "https://api.segmind.com/model/bria-expand-image",
+      "id": "bria-expand-image",
+      "modality": "image",
+      "name": "Bria Expand Image",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "4:3",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Input image (URL or base64).",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Text guidance for the new area.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "expand"
+      ]
+    },
+    {
+      "description": "Transform images through advanced background editing and generative content creation for diverse applications.",
+      "detail": "https://api.segmind.com/model/bria-replace-background",
+      "id": "bria-replace-background",
+      "modality": "image",
+      "name": "Bria Generate Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "fast": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "The image whose background changes.",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "original_quality": {
+            "default": false,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The new scene",
+            "e.g. \"sunny beach with palm trees\".": null,
+            "type": "string"
+          },
+          "refine_prompt": {
+            "default": true,
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "replace-background"
+      ]
+    },
+    {
+      "description": "CodeFormer is a robust face restoration algorithm for old photos or AI-generated faces.",
+      "detail": "https://api.segmind.com/model/codeformer",
+      "id": "codeformer",
+      "modality": "image",
+      "name": "Codeformer",
+      "schema": {
+        "properties": {
+          "bg": {
+            "default": true,
+            "description": "Also enhance the background.",
+            "type": "boolean"
+          },
+          "face": {
+            "default": true,
+            "type": "boolean"
+          },
+          "fidelity": {
+            "default": 0.5,
+            "description": "Higher keeps more of the input, lower restores more.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image": {
+            "description": "Image to enhance.",
+            "format": "uri",
+            "type": "string"
+          },
+          "scale": {
+            "const": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
       "description": "Generate cinematic multi-shot AI videos up to 30 seconds with synchronized native audio from text, images, or references.",
       "detail": "https://api.segmind.com/model/seedance-2.5",
       "id": "seedance-2.5",
@@ -766,6 +1036,284 @@
   ],
   "lora": null,
   "overrides": [
+    {
+      "family": "bria",
+      "match": "bria-eraser",
+      "name": "Bria Eraser",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Source image URL (JPEG/PNG).",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Mask: white = erase and refill.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "erase"
+      ]
+    },
+    {
+      "expand": {
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "shape": "aspect_ratio"
+      },
+      "family": "bria",
+      "match": "bria-expand-image",
+      "name": "Bria Expand Image",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "4:3",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Input image (URL or base64).",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Text guidance for the new area.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "outpaint"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "bria-replace-background",
+      "name": "Bria Generate Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "fast": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "The image whose background changes.",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "original_quality": {
+            "default": false,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The new scene",
+            "e.g. \"sunny beach with palm trees\".": null,
+            "type": "string"
+          },
+          "refine_prompt": {
+            "default": true,
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "bg_replace"
+      ]
+    },
+    {
+      "family": "codeformer",
+      "match": "codeformer",
+      "name": "CodeFormer",
+      "schema": {
+        "properties": {
+          "bg": {
+            "default": true,
+            "description": "Also enhance the background.",
+            "type": "boolean"
+          },
+          "face": {
+            "default": true,
+            "type": "boolean"
+          },
+          "fidelity": {
+            "default": 0.5,
+            "description": "Higher keeps more of the input, lower restores more.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image": {
+            "description": "Image to enhance.",
+            "format": "uri",
+            "type": "string"
+          },
+          "scale": {
+            "const": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "face_restore"
+      ]
+    },
+    {
+      "family": "flux-fill",
+      "match": "flux-fill-pro",
+      "name": "Flux Fill Pro",
+      "pricing": [
+        {
+          "price": 0.0625,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "The image to inpaint (jpeg",
+            "format": "uri",
+            "png or webp).": null,
+            "type": "string"
+          },
+          "mask": {
+            "description": "Same size as the image: white = inpaint, black = keep.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "output_format": {
+            "default": "jpg",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt for image generation",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "mask",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "edit"
+      ]
+    },
     {
       "match": "flux-3-text-to-image",
       "pricing": [

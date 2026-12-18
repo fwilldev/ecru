@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: FLUX Fill Pro for the editor's Fill. Schema = `parameters_schema` of
+# https://api.segmind.com/model/flux-fill-pro (2026-12-18, fixtures/raw/model-flux-fill-pro.json), the
+# example defaults dropped; "Black areas will be preserved while white areas will be inpainted".
+# Price from https://api.segmind.com/model/flux-fill-pro/pricing (PER_INFERENCE 0.0625).
+match: flux-fill-pro
+name: Flux Fill Pro
+family: flux-fill
+tasks: [edit]
+pricing: [{ unit: per_image, price: 0.0625 }]
+schema_mode: replace
+schema:
+  type: object
+  required: [image, mask, prompt]
+  properties:
+    prompt: { type: string, description: Text prompt for image generation }
+    image: { type: string, format: uri, description: The image to inpaint (jpeg, png or webp). }
+    mask:
+      type: string
+      format: uri
+      description: "Same size as the image: white = inpaint, black = keep."
+      x-ecru: { polarity: white_edits, format: bw }
+    seed: { type: integer }
+    steps: { type: integer, minimum: 1, maximum: 50, default: 50 }
+    prompt_upsampling: { type: boolean, default: false }
+    safety_tolerance: { type: integer, minimum: 1, maximum: 6, default: 2 }
+    output_format: { type: string, default: jpg }

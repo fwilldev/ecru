@@ -602,6 +602,12 @@ its image output (switch an overlay off with a `const`, e.g. WaveSpeed SAM 3's `
 masks in another output field are not read by the router. `erase`, `outpaint` and `segment` need the
 editor and are not offered on the Tools page.
 
+Mask and expand fields may be dotted (`inputs.maskImage`, `outpaint.left`: Runware), the input builder
+nests them. Several tool endpoints of one provider fit one prefixed route whose URL takes the model
+(`url = "/v1/images/{{model}}"`, Recraft's `tool:` route), with one `outputs` pointer per answer shape.
+Endpoints that take images only as multipart file parts cannot be wired: the pinned router's
+`multipart = true` submit sends text fields, no file parts (Ideogram's edit endpoints).
+
 ## Inline reference limits (`references`, optional)
 
 Providers that take reference images only inline (the router's `[upload] type = "data_uri"`, or no `[upload]`) and document a size limit declare it:

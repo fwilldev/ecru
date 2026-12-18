@@ -7,6 +7,11 @@
 # `type` is a fixed body value (`const`). `uni-1#edit` / `uni-1-max#edit` are the same Luma model sent with
 # `type: image_edit` (Ecru strips `#...` before the router). Frames: public URLs only; an uploaded local file
 # comes back as a Luma file id that must be wrapped as `{file_id}`, which the item template cannot express (gap).
+# Image reframe is not wired (Editor Pro P7, 2026-12-18): the Agents API's `type` is image, image_edit,
+# video, video_edit, video_reframe or layering (fixtures/raw/generations-create-types-2026-12-18.txt);
+# `reframe_image` (photon-1) exists only on the legacy Dream Machine API at api.lumalabs.ai/dream-machine/v1
+# with the image as a public `media.url` (fixtures/raw/legacy-reframeimage.md), which the built-in spec
+# does not call and for which there is no upload.
 models:
   - id: ray-3.2
     name: Ray 3.2

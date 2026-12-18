@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria GenFill for the editor's Fill. Schema = `in_schema` of
+# https://api.deepinfra.com/models/Bria/gen_fill (2026-12-18, fixtures/raw/model-Bria_gen_fill.json),
+# moderation switches and `webhook` left out; 4 cents per image there. `image`/`mask` are documented as
+# base64; Ecru sends data URIs (no [upload]), unverified like the other DeepInfra image inputs. Mask
+# polarity is not stated by DeepInfra: white = fill is Bria's convention (unverified here).
+match: "Bria/gen_fill"
+name: "Bria GenFill"
+family: "bria"
+tasks: ["edit"]
+pricing: [{ "unit": "per_image", "price": 0.04 }]
+schema_mode: replace
+schema:
+  type: object
+  required: [image, mask, prompt]
+  properties:
+    image: { type: string, description: Base64-encoded image data. }
+    mask:
+      type: string
+      description: Base64-encoded mask image data (white = fill).
+      x-ecru: { polarity: white_edits, format: bw }
+    mask_type: { type: string, enum: [manual, automatic], default: manual }
+    prompt: { type: string, maxLength: 512, description: The prompt to guide the image generation. }
+    negative_prompt: { type: string }
+    preserve_alpha: { type: boolean }
+    seed: { type: integer }

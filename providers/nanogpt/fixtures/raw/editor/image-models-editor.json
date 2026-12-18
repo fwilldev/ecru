@@ -1,0 +1,442 @@
+{
+  "source": "GET https://api.nano-gpt.com/api/v1/image-models, 2026-12-18, the editor-related entries only",
+  "data": [
+    {
+      "id": "bria/rmbg-3",
+      "object": "model",
+      "created": 1794873600,
+      "owned_by": "bria",
+      "name": "BRIA RMBG-3.0",
+      "description": "Remove the background from one image and return a transparent PNG at the original dimensions. Built on Fibo 2.0 and trained on licensed data, BRIA RMBG-3.0 is designed to preserve product text, logos, fine hair and openwork details. Transparent objects and low-contrast boundaries can be difficult. No prompt is required.",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.018
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "icon_url": "/icons/BriaAI.svg",
+      "tags": ["background-removal", "image-to-image", "utility"],
+      "category": "image"
+    },
+    {
+      "id": "topaz/restore/image",
+      "object": "model",
+      "created": 1796601600,
+      "owned_by": "topaz",
+      "name": "Topaz Restore Image",
+      "description": "Topaz Restore Image repairs damaged, blurry, or scratched photographs using Recover 3 ($0.08 per started 4 MP) or Dust-Scratch V2 ($0.08 per started 24 MP).",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "source": 0.08
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["source"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "icon_url": "/icons/Topaz.png",
+      "tags": ["image-to-image", "restore", "topaz", "utility"],
+      "category": "image"
+    },
+    {
+      "id": "sam3-image",
+      "object": "model",
+      "created": 1788825600,
+      "owned_by": "meta",
+      "name": "SAM 3 Image Segmentation",
+      "description": "Describe an object or region to isolate it from an image. Return the segmented image or a mask for further editing.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.005
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "icon_url": "/icons/Meta.svg",
+      "tags": ["segmentation", "mask", "image-to-image"],
+      "category": "image"
+    },
+    {
+      "id": "meta/sam-3.1/image",
+      "object": "model",
+      "created": 1796774400,
+      "owned_by": "meta",
+      "name": "SAM 3.1 Image Segmentation",
+      "description": "Meta SAM 3.1 segments and isolates objects in images from text concepts, coordinate points, or bounding boxes. Return the masked image or raw segmentation mask(s), with optional confidence scores and normalized bounding boxes.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.01
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "icon_url": "/icons/Meta.svg",
+      "tags": ["segmentation", "mask", "image-to-image"],
+      "category": "image"
+    },
+    {
+      "id": "flux-pro/v1/erase",
+      "object": "model",
+      "created": 1793577600,
+      "owned_by": "flux",
+      "name": "FLUX.1 Pro Erase",
+      "description": "FLUX.1 Pro Erase by Black Forest Labs removes masked objects and text, filling the area with context-aware detail. Upload one image and a matching black-and-white mask: white removes, black preserves. Adjust mask expansion from 0 to 100 pixels and export JPEG or PNG. Accepts source images up to 4MP; larger outputs are resized to about 2MP. No text prompt is needed.",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.05
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "min_width": 64,
+            "min_height": 64,
+            "max_total_pixels": 4194304,
+            "formats": ["jpeg", "png", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT supports source images up to 4MP (1024² pixels per MP)."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "icon_url": "/icons/Flux.svg",
+      "icon_invert_dark": true,
+      "tags": ["image-edit", "object-removal", "inpainting"],
+      "category": "image"
+    },
+    {
+      "id": "bria/fibo-edit-1.5/eraser",
+      "object": "model",
+      "created": 1791936000,
+      "owned_by": "bria",
+      "name": "Bria FIBO 1.5 Erase",
+      "description": "Erase masked objects without a prompt. Context-aware removal also removes cast shadows and reflections. Preserve surroundings rebuilds only the mask at full source resolution. Use a same-size binary PNG mask: white removes, black preserves.",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "formats": ["jpeg", "png", "webp"],
+            "source": "provider-docs"
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "icon_url": "/icons/BriaAI.svg",
+      "tags": ["image-edit", "object-removal", "inpainting", "bria"],
+      "category": "image"
+    },
+    {
+      "id": "bria/fibo-edit-1.5/expand",
+      "object": "model",
+      "created": 1791936000,
+      "owned_by": "bria",
+      "name": "Bria FIBO 1.5 Expand",
+      "description": "Extend an image to an aspect ratio or custom canvas under 25MP. Prompt guidance for the new area is optional. Original pixels are preserved by default; generated areas start near 1MP and are scaled for larger canvases.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "formats": ["jpeg", "png", "webp"],
+            "source": "provider-docs"
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "icon_url": "/icons/BriaAI.svg",
+      "tags": ["image-edit", "outpainting", "bria"],
+      "category": "image"
+    },
+    {
+      "id": "flux-lora/inpainting",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "flux",
+      "name": "Flux LoRA Inpainting",
+      "description": "FLUX.1 [dev] inpainting model with LoRA support. Requires an image and mask for selective editing and improvements. Warning: results are often not great.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0595,
+          "1024x768": 0.0459,
+          "1024x576": 0.034,
+          "768x1024": 0.0459,
+          "576x1024": 0.034,
+          "1344x640": 0.0527,
+          "640x1344": 0.0527,
+          "1536x512": 0.0476,
+          "512x1536": 0.0476
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": true,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1024x1024",
+          "1024x768",
+          "1024x576",
+          "768x1024",
+          "576x1024",
+          "1344x640",
+          "640x1344",
+          "1536x512",
+          "512x1536"
+        ],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "icon_url": "/icons/Flux.svg",
+      "icon_invert_dark": true,
+      "tags": ["inpaint", "inpainting", "image-edit"],
+      "category": "More"
+    }
+  ]
+}

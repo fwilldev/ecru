@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria Replace Background for the editor's Replace background. Schema = `in_schema` of
+# https://api.deepinfra.com/models/Bria/replace_background (2026-12-18,
+# fixtures/raw/model-Bria_replace_background.json) without moderation switches, `webhook` and
+# `ref_images`: the schema lists `ref_images` as required but marks the field `required: false`; the
+# editor sends the prompt only (unverified that DeepInfra accepts that). 4 cents per image there.
+match: "Bria/replace_background"
+name: "Bria Replace Background"
+family: "bria"
+tasks: ["bg_replace"]
+pricing: [{ "unit": "per_image", "price": 0.04 }]
+schema_mode: replace
+schema:
+  type: object
+  required: [image]
+  properties:
+    image: { type: string, description: Base64-encoded image data. }
+    prompt:
+      {
+        type: string,
+        maxLength: 1000,
+        description: The prompt to guide the background replacement.,
+      }
+    negative_prompt: { type: string }
+    refine_prompt: { type: boolean, default: true }
+    original_quality: { type: boolean, default: false }
+    fast: { type: boolean, default: false }
+    seed: { type: integer }

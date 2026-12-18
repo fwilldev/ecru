@@ -514,6 +514,232 @@
       "tasks": [
         "text-to-image"
       ]
+    },
+    {
+      "family": "flux-fill",
+      "id": "image:bfl:1@2",
+      "modality": "image",
+      "name": "FLUX.1 Fill [pro]",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "CFGScale": {
+            "default": 60,
+            "maximum": 100,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "inputs.maskImage": {
+            "description": "Mask: white = edit, black = keep.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "inputs.seedImage": {
+            "base64 or UUID).": null,
+            "contentMediaType": "image/*",
+            "data URI": null,
+            "description": "Image to edit (URL",
+            "format": "uri",
+            "type": "string"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 15,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt",
+          "inputs.seedImage",
+          "inputs.maskImage"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "flux-erase",
+      "id": "image:bfl:flux@erase",
+      "modality": "image",
+      "name": "FLUX Erase",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "inputs.image": {
+            "description": "Image to erase from.",
+            "format": "uri",
+            "type": "string"
+          },
+          "inputs.mask": {
+            "description": "Mask: white = erase, black = keep.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "settings.dilatePixels": {
+            "default": 10,
+            "maximum": 25,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inputs.image",
+          "inputs.mask"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true
+        }
+      },
+      "tasks": [
+        "object-removal"
+      ]
+    },
+    {
+      "family": "flux-fill",
+      "id": "image:bfl:1@3",
+      "modality": "image",
+      "name": "FLUX.1 Expand [pro]",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "inputs.seedImage": {
+            "base64 or UUID).": null,
+            "contentMediaType": "image/*",
+            "data URI": null,
+            "description": "Image to expand (URL",
+            "format": "uri",
+            "type": "string"
+          },
+          "outpaint.bottom": {
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outpaint.left": {
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outpaint.right": {
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outpaint.top": {
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 15,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt",
+          "inputs.seedImage"
+        ],
+        "type": "object",
+        "x-ecru": {
+          "expand": {
+            "bottom": "outpaint.bottom",
+            "left": "outpaint.left",
+            "right": "outpaint.right",
+            "shape": "pixels_per_side",
+            "top": "outpaint.top"
+          }
+        }
+      },
+      "tasks": [
+        "outpainting"
+      ]
+    },
+    {
+      "family": "bria",
+      "id": "image:bria:11@1",
+      "modality": "image",
+      "name": "Bria Replace Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "inputs.image": {
+            "description": "Image whose background is replaced.",
+            "format": "uri",
+            "type": "string"
+          },
+          "negativePrompt": {
+            "type": "string"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inputs.image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "replace-background"
+      ]
     }
   ],
   "lora": null,

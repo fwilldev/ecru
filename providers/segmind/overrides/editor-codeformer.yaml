@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: CodeFormer for the editor's Restore faces (Segmind lists it under `upscale`). Schema =
+# `parameters_schema` of https://api.segmind.com/model/codeformer (2026-12-18,
+# fixtures/raw/model-codeformer.json); `scale` stays 1 so the result keeps the crop's size. Its pricing
+# route answers GPU-time rates (`fast_pricing` 0.0072, `slow_pricing` 0.001) without a unit, so no estimate.
+match: codeformer
+name: CodeFormer
+family: codeformer
+tasks: [face_restore]
+schema_mode: replace
+schema:
+  type: object
+  required: [image]
+  properties:
+    image: { type: string, format: uri, description: Image to enhance. }
+    scale: { type: integer, const: 1 }
+    fidelity:
+      {
+        type: number,
+        minimum: 0,
+        maximum: 1,
+        default: 0.5,
+        description: "Higher keeps more of the input, lower restores more.",
+      }
+    bg: { type: boolean, default: true, description: Also enhance the background. }
+    face: { type: boolean, default: true }

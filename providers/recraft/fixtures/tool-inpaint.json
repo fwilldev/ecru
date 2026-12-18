@@ -1,0 +1,44 @@
+{
+  "source": "Documented request and answer shape of POST /v1/images/inpaint (https://www.recraft.ai/docs/api-reference/tools/inpainting, 2026-12-18): JSON with image_url/mask_url/prompt, answer {created, credits, data: [{image_id, url}]}. URLs made up, not a real run: no key.",
+  "model": "tool:inpaint",
+  "input": {
+    "image_url": "https://img.example.com/photo.png",
+    "mask_url": "https://img.example.com/mask.png",
+    "prompt": "a red vintage bicycle with a rider"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://external.api.recraft.ai/v1/images/inpaint",
+        "headers": {
+          "authorization": "Bearer <RECRAFT_API_TOKEN>"
+        },
+        "body": {
+          "image_url": "https://img.example.com/photo.png",
+          "mask_url": "https://img.example.com/mask.png",
+          "prompt": "a red vintage bicycle with a rider"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1796640000,
+          "credits": 40,
+          "data": [
+            {
+              "image_id": "0e6a1b8c-5b1f-4a8e-9f3a-2c7d4e8b9a10",
+              "url": "https://img.recraft.ai/fixture-inpaint.webp"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://img.recraft.ai/fixture-inpaint.webp"],
+    "cost": 0.04
+  }
+}

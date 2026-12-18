@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../../config/schemas/catalog.schema.json
 # Live: DeepInfra's public model list (no key, https://docs.deepinfra.com/api-reference/models/models-list.md)
 # keeps current image and video models; video editing tools (masks, HDR, reframe, …) and image tools
-# Ecru has no task for are dropped. The list has no names, schemas or USD prices (cents per
+# Ecru has no task for are dropped. Bria gen_fill, erase, expand and replace_background are kept for the
+# image editor (overrides/bria-editor-*.yaml). The list has no names, schemas or USD prices (cents per
 # provider-specific unit), so `detail` loads the input schema from the public per-model endpoint, and
 # overrides/ give names, tasks and list prices per model.
 sources:
@@ -23,12 +24,8 @@ sources:
         not: true
         in:
           - Bria/blur_background
-          - Bria/erase
           - Bria/erase_foreground
-          - Bria/expand
-          - Bria/gen_fill
           - Bria/remove_background_guided
-          - Bria/replace_background
           - Lightricks/LTX-AlphaGen
           - Lightricks/LTX-Compositing
           - Lightricks/LTX-HDR

@@ -1,0 +1,79 @@
+{
+  "slug": "codeformer",
+  "name": "Codeformer",
+  "description": "CodeFormer is a robust face restoration algorithm for old photos or AI-generated faces.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "SEGMIND",
+  "thumbnail_url": "https://www.segmind.com/codeformer_output.png",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 49,
+  "category_percentile": 83,
+  "average_cost": 0.007247738709677419,
+  "latency_seconds": 4.83183,
+  "created_at": "2023-09-18 09:40:23.730060+00:00",
+  "operations": ["upscale"],
+  "features": [],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "image": {
+        "type": "string",
+        "format": "uri",
+        "x-file-metadata": { "allowed-types": ["image/*"] },
+        "title": "Input Image",
+        "description": "Image to Enhance",
+        "x-ui-metadata": { "order": 0, "advanced": false, "hidden": false }
+      },
+      "scale": {
+        "type": "integer",
+        "title": "Scale",
+        "description": "The final upsampling scale of the image",
+        "oneOf": [
+          { "const": 1, "title": "1" },
+          { "const": 2, "title": "2" },
+          { "const": 4, "title": "4" }
+        ],
+        "default": 1,
+        "x-ui-metadata": { "order": 1, "advanced": true, "hidden": false }
+      },
+      "fidelity": {
+        "type": "number",
+        "title": "Fidelity",
+        "description": "level of fidelity or quality desired for the generated image.",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "default": 0.5,
+        "x-ui-metadata": { "order": 2, "advanced": true, "hidden": false, "step": 0.1 }
+      },
+      "bg": {
+        "type": "boolean",
+        "title": "Bg",
+        "description": "refers to the enhancement of the background present in the image.",
+        "default": true,
+        "x-ui-metadata": { "order": 3, "advanced": true, "hidden": false }
+      },
+      "face": {
+        "type": "boolean",
+        "title": "Face",
+        "description": "refers to the enhancement of the face present in the image.",
+        "default": true,
+        "x-ui-metadata": { "order": 4, "advanced": true, "hidden": false }
+      }
+    },
+    "required": ["image"],
+    "examples": [
+      {
+        "image": "https://segmind.com/codeformer_input.png",
+        "scale": 1,
+        "fidelity": 0.5,
+        "bg": true,
+        "face": true
+      }
+    ]
+  }
+}

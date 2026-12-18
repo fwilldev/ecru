@@ -1,0 +1,114 @@
+{
+  "slug": "bria-expand-image",
+  "name": "Bria Expand Image",
+  "description": "Bria Expand enables precise image manipulation and enhancement with generative AI, trained exclusively on licensed data for safe, risk-free commercial use.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "BRIA",
+  "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/7701fefd-868f-4194-8d07-6c6a0f04e0bc-Expand_Background_1.png",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 43,
+  "category_percentile": 77,
+  "average_cost": 0.04,
+  "latency_seconds": 19.89819,
+  "created_at": "2025-08-18 21:47:28.144732+00:00",
+  "operations": ["expand"],
+  "features": [],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "image": {
+        "type": "string",
+        "format": "uri",
+        "x-file-metadata": { "allowed-types": ["image/*"] },
+        "title": "Image",
+        "description": "Input image for processing. Use an accessible URL or Base64 string.",
+        "default": "https://segmind-resources.s3.amazonaws.com/input/3f05def3-776b-4944-a0f6-c23cec41a09e-cbf61f2b859662c0.jpg",
+        "x-ui-metadata": { "order": 0, "advanced": false, "hidden": false }
+      },
+      "aspect_ratio": {
+        "type": "string",
+        "title": "Aspect Ratio",
+        "description": "Defines image aspect ratio. For landscapes use 16:9, for portraits use 2:3.",
+        "oneOf": [
+          { "const": "1:1", "title": "1:1" },
+          { "const": "2:3", "title": "2:3" },
+          { "const": "3:2", "title": "3:2" },
+          { "const": "3:4", "title": "3:4" },
+          { "const": "4:3", "title": "4:3" },
+          { "const": "4:5", "title": "4:5" },
+          { "const": "5:4", "title": "5:4" },
+          { "const": "9:16", "title": "9:16" },
+          { "const": "16:9", "title": "16:9" }
+        ],
+        "default": "4:3",
+        "x-ui-metadata": { "order": 1, "advanced": false, "hidden": false }
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text guidance for image expansion. Use keywords like 'sunset' or 'ocean'.",
+        "x-ui-metadata": { "order": 2, "advanced": false, "hidden": false }
+      },
+      "prompt_content_moderation": {
+        "type": "boolean",
+        "title": "Prompt Content Moderation",
+        "description": "Scans prompt for NSFW content. Keep enabled for safe usage.",
+        "default": true,
+        "x-ui-metadata": { "order": 3, "advanced": false, "hidden": false }
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "description": "Sets randomization seed for reproducibility. Use any integer for consistency.",
+        "default": 12345,
+        "x-ui-metadata": { "order": 4, "advanced": false, "hidden": false }
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "description": "Excludes elements in generating image. Use 'cityscapes' to avoid urban features.",
+        "default": "Do not include buildings or modern architecture",
+        "x-ui-metadata": { "order": 5, "advanced": false, "hidden": false }
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "title": "Preserve Alpha",
+        "description": "Keeps transparency in images. Use with PNGs to maintain transparency.",
+        "default": true,
+        "x-ui-metadata": { "order": 6, "advanced": false, "hidden": false }
+      },
+      "visual_input_content_moderation": {
+        "type": "boolean",
+        "title": "Visual Input Content Moderation",
+        "description": "Moderates input visuals for NSFW content. Enable for safer uploads.",
+        "default": false,
+        "x-ui-metadata": { "order": 7, "advanced": false, "hidden": false }
+      },
+      "visual_output_content_moderation": {
+        "type": "boolean",
+        "title": "Visual Output Content Moderation",
+        "description": "Moderates output visuals for NSFW content. Use to ensure clean results.",
+        "default": false,
+        "x-ui-metadata": { "order": 8, "advanced": false, "hidden": false }
+      }
+    },
+    "required": ["image"],
+    "examples": [
+      {
+        "image": "https://segmind-resources.s3.amazonaws.com/input/3f05def3-776b-4944-a0f6-c23cec41a09e-cbf61f2b859662c0.jpg",
+        "aspect_ratio": "4:3",
+        "prompt_content_moderation": true,
+        "seed": 12345,
+        "negative_prompt": "Do not include buildings or modern architecture",
+        "preserve_alpha": true,
+        "visual_input_content_moderation": false,
+        "visual_output_content_moderation": false
+      }
+    ]
+  }
+}

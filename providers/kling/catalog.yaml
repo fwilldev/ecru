@@ -5,6 +5,10 @@
 # router posts to (`/{{model}}`). Prices: the USD list price per unit on the pricing pages
 # (pricing_base_video.md, pricing_base_image.md). Prompts and frames go into the `contents` array
 # through `x-ecru` items; settings use dotted names (`settings.duration` → {settings: {duration}}).
+# Not wired (Editor Pro P7, 2026-12-18): outpainting `POST /v1/images/editing/expand`
+# (fixtures/raw/create-image-expand.md). Its `image` is a URL or raw base64 "without the data: prefix";
+# Kling has no upload and Ecru inlines local files as `data:` URIs. It also answers `data.task_id` /
+# `task_status` like the legacy API, which the router's Bearer route (`/data/id`, GET /tasks) does not read.
 models:
   # ---- Video -------------------------------------------------------------------------------
   - id: text-to-video/kling-4.0

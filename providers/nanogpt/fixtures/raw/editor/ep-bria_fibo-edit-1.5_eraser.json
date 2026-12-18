@@ -1,0 +1,65 @@
+{
+  "id": "bria/fibo-edit-1.5/eraser",
+  "endpoints": [
+    {
+      "provider_name": "Bria",
+      "provider_slug": "bria",
+      "provider_tag": null,
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": { "status": "not_applicable", "unit": null, "trim_whitespace": null },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": { "formats": ["jpeg", "png", "webp"], "source": "provider-docs" }
+        },
+        "fixed_image_count": 1
+      },
+      "allowed_passthrough_parameters": [],
+      "supports_streaming": false,
+      "pricing": [
+        {
+          "billable": "output_image",
+          "unit": "image",
+          "cost_usd": 0.04,
+          "currency": "USD",
+          "resolution": "auto"
+        }
+      ],
+      "public_pricing": { "per_image": { "auto": 0.04 }, "currency": "USD" },
+      "input_reference_constraints": {
+        "max_items": 1,
+        "route": {
+          "min_width": 8,
+          "min_height": 8,
+          "max_width": 16384,
+          "max_height": 16384,
+          "max_bytes": 31457280,
+          "formats": ["png", "jpeg", "webp"],
+          "source": "route-preflight",
+          "note": "NanoGPT route-level validation before provider submission."
+        },
+        "provider": { "formats": ["jpeg", "png", "webp"], "source": "provider-docs" }
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "bria-eraser",
+  "name": "Bria Eraser",
+  "description": "AI object removal with seamless context-aware inpainting.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "BRIA",
+  "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/bria-eraser-5506.webp",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 37,
+  "category_percentile": 70,
+  "average_cost": 0.04,
+  "latency_seconds": 16.06682,
+  "created_at": "2025-08-18 19:05:17.924423+00:00",
+  "operations": ["inpaint", "remove-object"],
+  "features": ["mask-input"],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "image": {
+        "title": "Image",
+        "description": "Source image URL (JPEG/PNG). Use high-resolution for best fill quality.",
+        "oneOf": [
+          { "type": "string", "format": "uri", "pattern": "^https?://" },
+          { "type": "string", "pattern": "^data:image/[^;]+;base64," }
+        ],
+        "default": "https://segmind-resources.s3.amazonaws.com/input/eb8b89ca-9506-4e67-8356-6214f5f6162e-4d423914-87ba-4e92-8f28-21538c9c6154.jpeg",
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 0 }
+      },
+      "mask": {
+        "title": "Mask Image",
+        "description": "Mask URL highlighting regions to erase. White areas are removed and refilled.",
+        "type": "string",
+        "format": "uri",
+        "default": "https://segmind-resources.s3.amazonaws.com/examples/sample-mask-img.jpg",
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 2 }
+      },
+      "mask_type": {
+        "title": "Mask Type",
+        "description": "manual for brush-defined masks; automatic for AI-detected object removal.",
+        "type": "string",
+        "default": "manual",
+        "enum": ["manual", "automatic"],
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 3 }
+      },
+      "visual_input_content_moderation": {
+        "title": "Visual Input Content Moderation",
+        "description": "Screens input image for inappropriate content. Enable for compliance pipelines.",
+        "type": "boolean",
+        "default": true,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 4 }
+      },
+      "visual_output_content_moderation": {
+        "title": "Visual Output Content Moderation",
+        "description": "Screens output image before return. Enable for public or regulated deliveries.",
+        "type": "boolean",
+        "default": true,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 5 }
+      }
+    },
+    "required": ["image", "mask"]
+  }
+}

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria Generate Background for the editor's Replace background. Schema =
+# `parameters_schema` of https://api.segmind.com/model/bria-replace-background (2026-12-18,
+# fixtures/raw/model-bria-replace-background.json) without reference images, example defaults and
+# moderation switches. Price from .../bria-replace-background/pricing (PER_INFERENCE 0.04).
+match: bria-replace-background
+name: Bria Generate Background
+family: bria
+tasks: [bg_replace]
+pricing: [{ unit: per_image, price: 0.04 }]
+schema_mode: replace
+schema:
+  type: object
+  required: [image]
+  properties:
+    image: { type: string, format: uri, description: The image whose background changes. }
+    prompt: { type: string, description: The new scene, e.g. "sunny beach with palm trees". }
+    negative_prompt: { type: string }
+    refine_prompt: { type: boolean, default: true }
+    original_quality: { type: boolean, default: false }
+    fast: { type: boolean, default: false }
+    seed: { type: integer }

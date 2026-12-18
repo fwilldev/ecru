@@ -680,6 +680,57 @@
       ]
     },
     {
+      "description": "Bria Background Generation allows for efficient swapping of backgrounds in images via text prompts or reference image, delivering realistic and polished results. Trained exclusively on licensed data for safe and risk-free commercial use.",
+      "detail": "https://api.deepinfra.com/models/Bria/replace_background",
+      "id": "Bria/replace_background",
+      "modality": "image",
+      "name": "Bria/replace_background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "fast": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "original_quality": {
+            "default": false,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the background replacement.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "refine_prompt": {
+            "default": true,
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
       "description": "The new top-tier image model from Black Forest Labs, significantly pushing image quality and editing consistency",
       "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-max",
       "id": "black-forest-labs/FLUX-2-max",
@@ -698,6 +749,66 @@
           }
         },
         "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Bria GenFill enables high-quality object addition or visual transformation. Trained exclusively on licensed data for safe and risk-free commercial use.",
+      "detail": "https://api.deepinfra.com/models/Bria/gen_fill",
+      "id": "Bria/gen_fill",
+      "modality": "image",
+      "name": "Bria/gen_fill",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Base64-encoded mask image data (white = fill).",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the image generation.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "mask",
           "prompt"
         ],
         "type": "object"
@@ -1338,6 +1449,59 @@
       ]
     },
     {
+      "description": "Bria Expand expands images beyond their borders in high quality. Resizing the image by generating new pixels to expand to the desired aspect ratio. Trained exclusively on licensed data for safe and risk-free commercial use.",
+      "detail": "https://api.deepinfra.com/models/Bria/expand",
+      "id": "Bria/expand",
+      "modality": "image",
+      "name": "Bria/expand",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "The aspect ratio of the expanded image.",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the image expansion.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "aspect_ratio"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
       "description": "The best quality-to-latency ratio, production apps model of the Flux 2 family. Frontier visual intelligence — state-of-the-art image generation and editing from Black Forest Labs",
       "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-klein-9b",
       "id": "black-forest-labs/FLUX-2-klein-9b",
@@ -1562,6 +1726,54 @@
         },
         "required": [
           "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Bria Eraser enables precise removal of unwanted objects from images while maintaining high-quality outputs. Trained exclusively on licensed data for safe and risk-free commercial use",
+      "detail": "https://api.deepinfra.com/models/Bria/erase",
+      "id": "Bria/erase",
+      "modality": "image",
+      "name": "Bria/erase",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Base64-encoded mask image data (white = erase).",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
         ],
         "type": "object"
       },
@@ -1903,6 +2115,229 @@
       ],
       "tasks": [
         "t2i"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/erase",
+      "name": "Bria Eraser",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Base64-encoded mask image data (white = erase).",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "erase"
+      ]
+    },
+    {
+      "expand": {
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "shape": "aspect_ratio"
+      },
+      "family": "bria",
+      "match": "Bria/expand",
+      "name": "Bria Expand",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "The aspect ratio of the expanded image.",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the image expansion.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "aspect_ratio"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "outpaint"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/gen_fill",
+      "name": "Bria GenFill",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Base64-encoded mask image data (white = fill).",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "white_edits"
+            }
+          },
+          "mask_type": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the image generation.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "mask",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "edit"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/replace_background",
+      "name": "Bria Replace Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "fast": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "Base64-encoded image data.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "original_quality": {
+            "default": false,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "The prompt to guide the background replacement.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "refine_prompt": {
+            "default": true,
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "schema_mode": "replace",
+      "tasks": [
+        "bg_replace"
       ]
     },
     {

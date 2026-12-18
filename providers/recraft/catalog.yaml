@@ -2,8 +2,8 @@
 # Static: Recraft has no model list endpoint (the model names are an enum in the OpenAPI,
 # https://www.recraft.ai/docs/api-reference/models_overview, 2026-12-08, fixtures/raw/). Prices per image
 # from https://www.recraft.ai/docs/api-reference/pricing (USD, $1 = 1,000 API units). Not listed: V2,
-# Styles models (need a style id or reference images), Utility and Pro-Vector variants, and the
-# multipart-only tools (inpaint, outpaint, upscale, vectorize, remove background).
+# Styles models (need a style id or reference images), Utility and Pro-Vector variants, upscale and
+# vectorize. The editor tools (inpaint, erase region, outpaint, backgrounds) are at the end.
 models:
   - id: recraftv4_1
     name: Recraft V4.1
@@ -235,3 +235,121 @@ models:
         style: { type: string }
         n: { type: integer, minimum: 1, maximum: 6, default: 1 }
         random_seed: { type: integer }
+  # Editor Pro P7 (2026-12-18): the V3 image tools for the editor, from the tool pages under
+  # https://www.recraft.ai/docs/api-reference/tools/ (fixtures/raw/tools/). Every tool takes JSON with
+  # `image_url`/`mask_url` as a URL or data URL, so the router's `data_uri` upload works; the `tool:`
+  # route posts to /v1/images/<name>. Masks: white (255) = change, black (0) = keep, pure b/w only.
+  # Erase region and remove background answer one `image`, the others a `data` list.
+  - id: tool:inpaint
+    name: Recraft V3 Inpaint
+    family: recraft-v3
+    modality: image
+    tasks: [inpainting]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [image_url, mask_url, prompt]
+      properties:
+        image_url: { type: string, format: uri, description: The image to change. }
+        mask_url:
+          {
+            type: string,
+            format: uri,
+            description: "Mask of the same size: white = regenerate, black = keep.",
+          }
+        prompt: { type: string, maxLength: 1000, description: What to draw in the white area. }
+        negative_prompt: { type: string }
+        style: { type: string, description: A V3 curated style for the new content. }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+  - id: tool:eraseRegion
+    name: Recraft Erase Region
+    family: recraft-tools
+    modality: image
+    tasks: [object-removal]
+    pricing: [{ unit: per_image, price: 0.002 }]
+    schema:
+      type: object
+      required: [image_url, mask_url]
+      properties:
+        image_url: { type: string, format: uri, description: The input image. }
+        mask_url:
+          {
+            type: string,
+            format: uri,
+            description: "Mask of the same size: white = erase, black = keep.",
+          }
+  - id: tool:outpaint
+    name: Recraft V3 Outpaint
+    family: recraft-v3
+    modality: image
+    tasks: [outpainting]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [image_url, prompt]
+      x-ecru:
+        expand:
+          {
+            shape: pixels_per_side,
+            left: expand_left,
+            right: expand_right,
+            top: expand_top,
+            bottom: expand_bottom,
+          }
+      properties:
+        image_url: { type: string, format: uri, description: The image to extend. }
+        prompt: { type: string, maxLength: 1000, description: What to draw in the new area. }
+        expand_left: { type: integer, minimum: 0, maximum: 4096 }
+        expand_right: { type: integer, minimum: 0, maximum: 4096 }
+        expand_top: { type: integer, minimum: 0, maximum: 4096 }
+        expand_bottom: { type: integer, minimum: 0, maximum: 4096 }
+        negative_prompt: { type: string }
+        style: { type: string, description: A V3 curated style for the new content. }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+  - id: tool:replaceBackground
+    name: Recraft V3 Replace Background
+    family: recraft-v3
+    modality: image
+    tasks: [replace-background]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [image_url, prompt]
+      properties:
+        image_url: { type: string, format: uri, description: The input image. }
+        prompt: { type: string, maxLength: 1000, description: What the new background looks like. }
+        negative_prompt: { type: string }
+        style: { type: string, description: A V3 curated style for the new background. }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+  - id: tool:generateBackground
+    name: Recraft V3 Generate Background
+    family: recraft-v3
+    modality: image
+    tasks: [replace-background]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [image_url, mask_url, prompt]
+      properties:
+        image_url: { type: string, format: uri, description: The input image. }
+        mask_url:
+          {
+            type: string,
+            format: uri,
+            description: "Mask of the same size: white = background to generate, black = keep.",
+          }
+        prompt: { type: string, maxLength: 1000, description: What the new background looks like. }
+        negative_prompt: { type: string }
+        style: { type: string, description: A V3 curated style for the new background. }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+  - id: tool:removeBackground
+    name: Recraft Remove Background
+    family: recraft-tools
+    modality: image
+    tasks: [remove-background]
+    pricing: [{ unit: per_image, price: 0.01 }]
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url: { type: string, format: uri, description: The input image. }

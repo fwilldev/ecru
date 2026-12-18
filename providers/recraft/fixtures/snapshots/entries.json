@@ -540,6 +540,297 @@
       "tasks": [
         "image-to-image"
       ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "tool:inpaint",
+      "modality": "image",
+      "name": "Recraft V3 Inpaint",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The image to change.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_url": {
+            "description": "Mask of the same size: white = regenerate, black = keep.",
+            "format": "uri",
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What to draw in the white area.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "style": {
+            "description": "A V3 curated style for the new content.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "mask_url",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "recraft-tools",
+      "id": "tool:eraseRegion",
+      "modality": "image",
+      "name": "Recraft Erase Region",
+      "pricing": [
+        {
+          "price": 0.002,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The input image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_url": {
+            "description": "Mask of the same size: white = erase, black = keep.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "mask_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "object-removal"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "tool:outpaint",
+      "modality": "image",
+      "name": "Recraft V3 Outpaint",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "expand_bottom": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expand_left": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expand_right": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expand_top": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "image_url": {
+            "description": "The image to extend.",
+            "format": "uri",
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What to draw in the new area.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "style": {
+            "description": "A V3 curated style for the new content.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ],
+        "type": "object",
+        "x-ecru": {
+          "expand": {
+            "bottom": "expand_bottom",
+            "left": "expand_left",
+            "right": "expand_right",
+            "shape": "pixels_per_side",
+            "top": "expand_top"
+          }
+        }
+      },
+      "tasks": [
+        "outpainting"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "tool:replaceBackground",
+      "modality": "image",
+      "name": "Recraft V3 Replace Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The input image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What the new background looks like.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "style": {
+            "description": "A V3 curated style for the new background.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "replace-background"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "tool:generateBackground",
+      "modality": "image",
+      "name": "Recraft V3 Generate Background",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The input image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_url": {
+            "description": "Mask of the same size: white = background to generate, black = keep.",
+            "format": "uri",
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What the new background looks like.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "style": {
+            "description": "A V3 curated style for the new background.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "mask_url",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "replace-background"
+      ]
+    },
+    {
+      "family": "recraft-tools",
+      "id": "tool:removeBackground",
+      "modality": "image",
+      "name": "Recraft Remove Background",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The input image.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "remove-background"
+      ]
     }
   ],
   "lora": null,

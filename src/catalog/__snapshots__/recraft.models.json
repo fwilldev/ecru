@@ -634,5 +634,385 @@
       "image_url",
       "strength"
     ]
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:inpaint",
+    "name": "Recraft V3 Inpaint",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "style": {
+        "type": "string",
+        "description": "A V3 curated style for the new content."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url",
+      "mask_url",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:eraseRegion",
+    "name": "Recraft Erase Region",
+    "family": "recraft-tools",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.002
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.002
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:outpaint",
+    "name": "Recraft V3 Outpaint",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "expand_bottom": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4096
+      },
+      "expand_left": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4096
+      },
+      "expand_right": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4096
+      },
+      "expand_top": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4096
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "style": {
+        "type": "string",
+        "description": "A V3 curated style for the new content."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url",
+      "prompt"
+    ],
+    "expand": {
+      "bottom": "expand_bottom",
+      "left": "expand_left",
+      "right": "expand_right",
+      "shape": "pixels_per_side",
+      "top": "expand_top"
+    }
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:replaceBackground",
+    "name": "Recraft V3 Replace Background",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "bg_replace"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "style": {
+        "type": "string",
+        "description": "A V3 curated style for the new background."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:generateBackground",
+    "name": "Recraft V3 Generate Background",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "bg_replace"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "style": {
+        "type": "string",
+        "description": "A V3 curated style for the new background."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url",
+      "mask_url",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "tool:removeBackground",
+    "name": "Recraft Remove Background",
+    "family": "recraft-tools",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
   }
 ]

@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria Expand Image for the editor's Expand. Schema = `parameters_schema` of
+# https://api.segmind.com/model/bria-expand-image (2026-12-18, fixtures/raw/model-bria-expand-image.json),
+# example defaults and moderation switches dropped. Segmind types `aspect_ratio` as a free string
+# (default "4:3"); the options are the ratios Bria's expand takes elsewhere (WaveSpeed bria/expand, P2
+# fixture), unverified for Segmind. Price from .../bria-expand-image/pricing (PER_INFERENCE 0.04).
+match: bria-expand-image
+name: Bria Expand Image
+family: bria
+tasks: [outpaint]
+pricing: [{ unit: per_image, price: 0.04 }]
+expand:
+  shape: aspect_ratio
+  field: aspect_ratio
+  options: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+schema_mode: replace
+schema:
+  type: object
+  required: [image]
+  properties:
+    image: { type: string, format: uri, description: Input image (URL or base64). }
+    aspect_ratio:
+      type: string
+      enum: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+      default: "4:3"
+    prompt: { type: string, description: Text guidance for the new area. }
+    negative_prompt: { type: string }
+    seed: { type: integer }
+    preserve_alpha: { type: boolean, default: true }

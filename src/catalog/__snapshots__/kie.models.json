@@ -1100,5 +1100,139 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "kie",
+    "model": "ideogram/v3-edit",
+    "name": "Ideogram V3 Edit",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "expand_prompt": {
+        "type": "boolean",
+        "description": "MagicPrompt.",
+        "default": true
+      },
+      "rendering_speed": {
+        "type": "string",
+        "default": "BALANCED",
+        "enum": [
+          "TURBO",
+          "BALANCED",
+          "QUALITY"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true,
+        "polarity": "black_edits",
+        "format": "bw"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0175
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "rendering_speed": "TURBO"
+          },
+          "unit": "image",
+          "usd": 0.0175
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED"
+          },
+          "unit": "image",
+          "usd": 0.035
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY"
+          },
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "kie",
+    "model": "recraft/remove-background",
+    "name": "Recraft Remove Background",
+    "family": "recraft",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image"
+    ]
   }
 ]

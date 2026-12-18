@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria Expand for the editor's Expand. Schema = `in_schema` of
+# https://api.deepinfra.com/models/Bria/expand (2026-12-18, fixtures/raw/model-Bria_expand.json), moderation
+# switches and `webhook` left out; 4 cents per image there. DeepInfra types `aspect_ratio` as a free
+# string; the options are the ratios Bria's expand takes elsewhere (WaveSpeed bria/expand, P2 fixture),
+# unverified for DeepInfra. Base64 `image` gets a data URI (unverified).
+match: "Bria/expand"
+name: "Bria Expand"
+family: "bria"
+tasks: ["outpaint"]
+pricing: [{ "unit": "per_image", "price": 0.04 }]
+expand:
+  shape: aspect_ratio
+  field: aspect_ratio
+  options: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+schema_mode: replace
+schema:
+  type: object
+  required: [image, aspect_ratio]
+  properties:
+    image: { type: string, description: Base64-encoded image data. }
+    aspect_ratio:
+      type: string
+      enum: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+      default: "1:1"
+      description: The aspect ratio of the expanded image.
+    prompt: { type: string, maxLength: 1000, description: The prompt to guide the image expansion. }
+    preserve_alpha: { type: boolean }

@@ -1,0 +1,122 @@
+{
+  "slug": "flux-fill-pro",
+  "name": "Flux Fill Pro",
+  "description": "Professional inpainting and outpainting model with state-of-the-art performance. Edit or extend images with natural, seamless results.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "BLACK FOREST LABS",
+  "thumbnail_url": "https://segmind-sd-models.s3.us-east-1.amazonaws.com/display_images/flux-tools/flux-fill-pro-op.png",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 39,
+  "category_percentile": 72,
+  "average_cost": 0.0625,
+  "latency_seconds": 43.75784,
+  "created_at": "2024-11-23 10:07:14.641678+00:00",
+  "operations": ["expand", "inpaint"],
+  "features": ["mask-input"],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text prompt for image generation",
+        "default": "flower pot on the table",
+        "x-ui-metadata": { "order": 0, "advanced": false, "hidden": false }
+      },
+      "image": {
+        "type": "string",
+        "format": "uri",
+        "x-file-metadata": { "allowed-types": ["image/*"] },
+        "title": "Image",
+        "description": "The image to inpaint. Can contain an alpha mask. Must be jpeg, png, or webp.",
+        "default": "https://segmind-sd-models.s3.us-east-1.amazonaws.com/display_images/flux-tools/flux-fill-pro-ip.jpg",
+        "x-ui-metadata": { "order": 1, "advanced": false, "hidden": false, "has-mask": "mask" }
+      },
+      "mask": {
+        "type": "string",
+        "format": "uri",
+        "x-file-metadata": { "allowed-types": ["image/*"] },
+        "title": "Mask",
+        "description": "A black-and-white image that describes the part of the image to inpaint. Black areas will be preserved while white areas will be inpainted. Must have the same size as image. Optional if you provide an alpha mask in the original image. Must be jpeg, png, or webp.",
+        "x-ui-metadata": {
+          "order": 2,
+          "advanced": false,
+          "hidden": false,
+          "is-mask": true,
+          "mask-for": "image"
+        }
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "description": "Random seed. Set for reproducible generation",
+        "default": 965222,
+        "x-ui-metadata": { "order": 3, "advanced": true, "hidden": false }
+      },
+      "steps": {
+        "type": "integer",
+        "title": "Steps",
+        "description": "Number of diffusion steps. Higher values yield finer details but increase processing time.",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 50,
+        "x-ui-metadata": { "order": 4, "advanced": true, "hidden": false }
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "title": "Prompt_Upsampling",
+        "description": "Automatically modify the prompt for more creative generation",
+        "default": false,
+        "x-ui-metadata": { "order": 5, "advanced": true, "hidden": false }
+      },
+      "guidance": {
+        "type": "number",
+        "title": "Guidance",
+        "description": "Controls the balance between adherence to the text prompt and image quality/diversity. Higher values make the output more closely match the prompt but may reduce overall image quality. Lower values allow for more creative freedom but might produce results less relevant to the prompt.",
+        "minimum": 2.0,
+        "maximum": 5.0,
+        "default": 3.0,
+        "x-ui-metadata": { "order": 6, "advanced": true, "hidden": false, "step": 0.01 }
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "title": "Safety_Tolerance",
+        "description": "Safety tolerance, 1 is most strict and 6 is most permissive",
+        "minimum": 1,
+        "maximum": 6,
+        "default": 2,
+        "x-ui-metadata": { "order": 7, "advanced": true, "hidden": false }
+      },
+      "output_format": {
+        "type": "string",
+        "title": "Output format",
+        "description": "Format of the output images.",
+        "oneOf": [
+          { "const": "jpg", "title": "jpg" },
+          { "const": "png", "title": "png" }
+        ],
+        "default": "jpg",
+        "x-ui-metadata": { "order": 8, "advanced": true, "hidden": false }
+      }
+    },
+    "required": ["mask", "image", "prompt"],
+    "examples": [
+      {
+        "prompt": "flower pot on the table",
+        "image": "https://segmind-sd-models.s3.us-east-1.amazonaws.com/display_images/flux-tools/flux-fill-pro-ip.jpg",
+        "mask": "https://segmind-sd-models.s3.us-east-1.amazonaws.com/display_images/flux-tools/flux-fill-pro-mask.jpeg",
+        "seed": 965222,
+        "steps": 50,
+        "prompt_upsampling": false,
+        "guidance": 3.0,
+        "safety_tolerance": 2,
+        "output_format": "jpg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "sam3-image",
+  "name": "Sam3 Image",
+  "description": "Precise object segmentation and tracking in images.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "META",
+  "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/sam3-image-2068.png",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 45,
+  "category_percentile": 78,
+  "average_cost": 0.003323149425287356,
+  "latency_seconds": 2.3849,
+  "created_at": "2025-11-25 19:03:14.478935+00:00",
+  "operations": ["segment"],
+  "features": ["structure-control"],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "image": {
+        "type": "string",
+        "title": "Input image",
+        "description": "Input image to segment. Use a high-resolution image for better accuracy.",
+        "format": "uri",
+        "x-file-metadata": { "allowed-types": ["image/*"] },
+        "x-ui-metadata": { "order": 0, "advanced": false, "hidden": false }
+      },
+      "text_prompt": {
+        "type": "string",
+        "title": "Text prompt",
+        "description": "Optional text prompt to guide what the model segments, e.g. \"animal\", \"plant\".",
+        "default": "",
+        "x-ui-metadata": { "order": 1, "advanced": false, "hidden": false, "placeholder": "animal" }
+      },
+      "return_preview": {
+        "type": "boolean",
+        "title": "Return preview mask",
+        "description": "Return a combined preview mask for a quick results check.",
+        "default": true,
+        "x-ui-metadata": { "order": 2, "advanced": false, "hidden": false }
+      },
+      "return_overlay": {
+        "type": "boolean",
+        "title": "Return overlay",
+        "description": "Return the masks overlaid on the input image, for visual assessment.",
+        "default": false,
+        "x-ui-metadata": { "order": 3, "advanced": false, "hidden": false }
+      },
+      "return_masks": {
+        "type": "boolean",
+        "title": "Return individual masks",
+        "description": "Return each detected mask separately.",
+        "default": false,
+        "x-ui-metadata": { "order": 4, "advanced": false, "hidden": false }
+      },
+      "points_input": {
+        "type": "string",
+        "title": "Point prompts",
+        "description": "Point coordinates to specify the object to segment, e.g. \"[[300, 400]]\" or \"[[150, 200], [300, 400]]\" for multiple points.",
+        "default": "",
+        "x-ui-metadata": {
+          "order": 5,
+          "advanced": true,
+          "hidden": false,
+          "placeholder": "[[300, 400]]"
+        }
+      },
+      "point_labels_input": {
+        "type": "string",
+        "title": "Point labels",
+        "description": "Labels for each point: 1 = foreground, 0 = background.",
+        "default": "[[1]]",
+        "x-ui-metadata": { "order": 6, "advanced": true, "hidden": false }
+      },
+      "boxes_input": {
+        "type": "string",
+        "title": "Box prompts",
+        "description": "Bounding box to specify the object to segment, e.g. \"[[100, 150, 200, 250]]\".",
+        "default": "",
+        "x-ui-metadata": {
+          "order": 7,
+          "advanced": true,
+          "hidden": false,
+          "placeholder": "[[100, 150, 200, 250]]"
+        }
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Detection threshold",
+        "description": "Confidence threshold for detection. 0.5 gives balanced results.",
+        "default": 0.5,
+        "minimum": 0.1,
+        "maximum": 1,
+        "x-ui-metadata": { "order": 8, "advanced": true, "hidden": false }
+      },
+      "points_per_side": {
+        "type": "integer",
+        "title": "Points per side",
+        "description": "Density for automatic mask creation. Higher values produce finer detail.",
+        "default": 32,
+        "minimum": 0,
+        "maximum": 128,
+        "x-ui-metadata": { "order": 9, "advanced": true, "hidden": false }
+      },
+      "pred_iou_thresh": {
+        "type": "number",
+        "title": "Prediction IoU threshold",
+        "description": "IoU score filter. Higher values enforce stricter mask quality.",
+        "default": 0.88,
+        "minimum": 0.5,
+        "maximum": 1,
+        "x-ui-metadata": { "order": 10, "advanced": true, "hidden": false }
+      },
+      "max_masks": {
+        "type": "integer",
+        "title": "Max masks",
+        "description": "Limit on the number of masks returned. 0 means no limit.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 100,
+        "x-ui-metadata": { "order": 11, "advanced": true, "hidden": false }
+      }
+    },
+    "required": ["image"],
+    "examples": [
+      {
+        "image": "https://segmind-resources.s3.amazonaws.com/input/6faa9243-e250-424b-b1b9-c5f1e5e93ab9-sample1.jpg",
+        "text_prompt": "plants",
+        "return_preview": true
+      }
+    ]
+  }
+}

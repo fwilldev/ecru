@@ -635,3 +635,58 @@ models:
             - 2K
             - 4K
           default: 1K
+  # Editor Pro P7 (2026-12-18): editor tools from docs.kie.ai/market (fixtures/raw/market/). Prices from
+  # kie.ai/ideogram/v3 ("3.5 credits ($0.0175) for Turbo, 7 credits ($0.035) for Balanced, or 10 credits
+  # (~$0.05) for Quality") and kie.ai/pricing (Recraft Remove Background from $0.005).
+  # Ideogram V3 Edit: the docs do not state the mask polarity; the documented example mask is black
+  # over the area that gets the hat and white elsewhere, which matches Ideogram's own "black = repaint".
+  - id: ideogram/v3-edit
+    name: Ideogram V3 Edit
+    family: ideogram
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - { variant: "rendering_speed=TURBO", unit: per_image, price: 0.0175 }
+      - { variant: "rendering_speed=BALANCED", unit: per_image, price: 0.035 }
+      - { variant: "rendering_speed=QUALITY", unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [prompt, image_url, mask_url]
+      properties:
+        prompt:
+          {
+            type: string,
+            maxLength: 5000,
+            description: The prompt to fill the masked part of the image.,
+          }
+        image_url:
+          {
+            type: string,
+            format: uri,
+            description: "The image to edit (JPEG, PNG or WebP, up to 10 MB); same size as the mask.",
+          }
+        mask_url:
+          {
+            type: string,
+            format: uri,
+            description: "Mask of the same size: black = repaint, white = keep.",
+            x-ecru: { polarity: black_edits, format: bw },
+          }
+        rendering_speed: { type: string, enum: [TURBO, BALANCED, QUALITY], default: BALANCED }
+        expand_prompt: { type: boolean, default: true, description: MagicPrompt. }
+        seed: { type: integer }
+  - id: recraft/remove-background
+    name: Recraft Remove Background
+    family: recraft
+    modality: image
+    tasks: [remove-background]
+    pricing:
+      - { unit: per_image, price: 0.005 }
+    schema:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: "Image to cut out (PNG, JPG or WebP, up to 5 MB and 16 MP, sides 256 to 4096 px)."

@@ -11,7 +11,10 @@ Ecru spec for router v0.1.0. Synchronous JSON API: POST /v1/images/generations a
 {created, credits, data: [{image_id, url}]} (`response_format: url` default, links live about 24 h and
 need no key). `credits` is the cost in API units ($1 = 1,000 units). `*_vector` models return an SVG
 file at the URL. Image-to-image (`edit:` prefix): POST /v1/images/imageToImage as JSON with `image_url`
-(URL or data URL). Built from the public docs and OpenAPI without a key (fixtures/README.md).
+(URL or data URL). Editor tools (`tool:` prefix): POST /v1/images/<inpaint|eraseRegion|outpaint|
+replaceBackground|generateBackground|removeBackground> as JSON with `image_url`/`mask_url` (URL or data
+URL); erase region and remove background answer {image: {url}}, the others {data: [{url}]}. Built from
+the public docs and OpenAPI without a key (fixtures/README.md).
 """
 
 [example]
@@ -50,4 +53,14 @@ models = ["edit:*"]
 url = "/v1/images/imageToImage"
 body = { "$merge" = "{{input}}", model = "{{model}}" }
 outputs = ["/data/*/url"]
+cost = "/credits"
+
+[[route]]
+strip_prefix = "tool:"
+models = ["tool:*"]
+
+[route.submit]
+url = "/v1/images/{{model}}"
+body = "{{input}}"
+outputs = ["/data/*/url", "/image/url"]
 cost = "/credits"

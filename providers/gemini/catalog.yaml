@@ -8,6 +8,10 @@
 # its `input` list via `x-ecru`; options go into `response_format`.
 # Image parts use `{type: image, uri}` (the docs only show base64 `data` + `mime_type`, which the
 # router has no upload for, so local reference files are an unverified gap).
+# Hard mask editing (Nano Banana 3, docs "Hard mask-based editing", fixtures/raw/hard-mask-editing.md,
+# 2026-12-18) is not wired: the mask is an `input` item with `annotations: [{type: image_metadata,
+# reference_type: mask}]` (the base image needs `base_image`), which a mask slot cannot template, and it
+# must be a PNG sent as base64 `data` + `mime_type`.
 sources:
   - url: https://generativelanguage.googleapis.com/v1beta/models
     items: /models

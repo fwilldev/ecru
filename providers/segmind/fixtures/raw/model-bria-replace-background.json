@@ -1,0 +1,121 @@
+{
+  "slug": "bria-replace-background",
+  "name": "Bria Generate Background",
+  "description": "Transform images through advanced background editing and generative content creation for diverse applications.",
+  "category": "imageToImage",
+  "modality": "image",
+  "input": "image",
+  "output": "image",
+  "provider": "BRIA",
+  "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/d5ca6574-f474-406d-af8d-94187fff70dc-Background_Generation_.png",
+  "is_new": false,
+  "coming_soon": false,
+  "popularity_score": 5,
+  "category_percentile": 35,
+  "average_cost": 0.04,
+  "latency_seconds": 23.82818,
+  "created_at": "2025-08-18 20:53:42.027569+00:00",
+  "operations": ["replace-background"],
+  "features": [],
+  "parameters_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "image": {
+        "title": "Image",
+        "description": "The primary image for processing; Keep quality high for best output. For example, use URLs like 'https://yourimage.com/main.jpg'.",
+        "oneOf": [
+          { "type": "string", "format": "uri", "pattern": "^https?://" },
+          { "type": "string", "pattern": "^data:image/[^;]+;base64," }
+        ],
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 0 }
+      },
+      "ref_images": {
+        "title": "Reference Image List",
+        "description": "Reference images for guidance; Use similar style images such as 'https://examples.com/ref1.jpg', 'https://examples.com/ref2.jpg'.",
+        "type": "string",
+        "format": "uri",
+        "default": null,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 3 }
+      },
+      "enhance_ref_images": {
+        "title": "Enhance Reference Images",
+        "description": "Improves reference image quality; Set true for enhanced images, false for original.",
+        "type": "boolean",
+        "default": true,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 2 }
+      },
+      "prompt": {
+        "title": "Prompt",
+        "description": "Defines desired scene; use clear, simple language like 'sunny beach with palm trees'.",
+        "type": "string",
+        "default": "In a parking lot",
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 3 }
+      },
+      "refine_prompt": {
+        "title": "Refine Prompt",
+        "description": "Refines complex descriptions; true for detailed prompts, false for straightforward.",
+        "type": "boolean",
+        "default": true,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 4 }
+      },
+      "prompt_content_moderation": {
+        "title": "Prompt Content Moderation",
+        "description": "Ensures prompt safety; always true for moderated content.",
+        "type": "boolean",
+        "default": true,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 5 }
+      },
+      "negative_prompt": {
+        "title": "Negative Prompt",
+        "description": "Excludes unwanted elements; specify like 'no cars'.",
+        "type": "string",
+        "default": "no cars",
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 6 }
+      },
+      "original_quality": {
+        "title": "Original Quality",
+        "description": "Retains original resolution; true for high-res, false for faster results.",
+        "type": "boolean",
+        "default": false,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 7 }
+      },
+      "force_background_detection": {
+        "title": "Force Background Detection",
+        "description": "Detects background with transparency; true improves control.",
+        "type": "boolean",
+        "default": false,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 8 }
+      },
+      "fast": {
+        "title": "Fast Mode",
+        "description": "Speeds up processing; use true for quick outputs.",
+        "type": "boolean",
+        "default": false,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 9 }
+      },
+      "visual_input_content_moderation": {
+        "title": "Visual Input Content Moderation",
+        "description": "Checks input for safety; enable during public demos.",
+        "type": "boolean",
+        "default": false,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 10 }
+      },
+      "visual_output_content_moderation": {
+        "title": "Visual Output Content Moderation",
+        "description": "Ensures output safety; turn on when unsure of results.",
+        "type": "boolean",
+        "default": false,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 11 }
+      },
+      "seed": {
+        "title": "Seed",
+        "description": "Sets result reproducibility; use specific numbers like '1234'.",
+        "type": "integer",
+        "default": 1234,
+        "x-ui-metadata": { "hidden": false, "advanced": false, "order": 12 }
+      }
+    },
+    "required": ["image"]
+  }
+}

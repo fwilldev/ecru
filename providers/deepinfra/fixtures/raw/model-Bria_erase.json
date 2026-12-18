@@ -1,0 +1,276 @@
+{
+  "model_name": "Bria/erase",
+  "type": "text-to-image",
+  "tags": ["no-free-anon"],
+  "reported_type": "text-to-image",
+  "version": "S6Cjs3F5",
+  "description": "Bria Eraser enables precise removal of unwanted objects from images while maintaining high-quality outputs. Trained exclusively on licensed data for safe and risk-free commercial use",
+  "mf_description": "Bria Eraser enables precise removal of unwanted objects from images while maintaining high-quality outputs. Trained exclusively on licensed data for safe and risk-free commercial use",
+  "featured": false,
+  "owner": false,
+  "public": true,
+  "curl_inv": "curl -X POST \\\n    -H \"Authorization: bearer $DEEPINFRA_API_KEY\"  \\\n    -F image=@my_image.jpg  \\\n    -F mask=@my_image.jpg  \\\n    'https://api.deepinfra.com/v1/inference/Bria/erase'",
+  "cmdline_inv": "",
+  "txt_docs": "parameters:\n  image     : binary. Base64-encoded image data.. image file bytes in supported format (jpg, png)\n  preserve_alpha: boolean. None\n  visual_input_content_moderation: boolean. None\n  visual_output_content_moderation: boolean. None\n  mask      : binary. Base64-encoded mask image data.. image file bytes in supported format (jpg, png)\n  mask_type : (Default: 'manual') string. None\n  webhook   : string. The webhook to call when inference is done, by default you will get the output in the response of your inference request\n\nsend the parameters as EITHER:\n- JSON object (one key: value per parameter, binary as base64 or Data URL)\n- HTTP multipart (one part per parameter).\n",
+  "out_example": "{\n  \"images\": [\n    \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12PQz3wAAAJDAXkkWn+MAAAAAElFTkSuQmCC\"\n  ],\n  \"request_id\": null,\n  \"inference_status\": {\n    \"status\": \"unknown\",\n    \"runtime_ms\": 0,\n    \"cost\": 0.0,\n    \"tokens_generated\": 0,\n    \"tokens_input\": 0,\n    \"output_length\": 0\n  }\n}\n",
+  "out_docs": "images: array[string]. a list of images, encoded in data-URL (png) format\nrequest_id: string. The request id\ninference_status: object. Object containing the status of the inference request\n",
+  "in_schema": {
+    "required": ["image", "mask"],
+    "title": "BriaImageMaskIn",
+    "type": "object",
+    "properties": {
+      "image": {
+        "description": "Base64-encoded image data.",
+        "format": "binary",
+        "is_image": true,
+        "title": "Image",
+        "type": "string"
+      },
+      "preserve_alpha": { "required": false, "title": "Preserve Alpha", "type": "boolean" },
+      "visual_input_content_moderation": {
+        "required": false,
+        "title": "Visual Input Content Moderation",
+        "type": "boolean"
+      },
+      "visual_output_content_moderation": {
+        "required": false,
+        "title": "Visual Output Content Moderation",
+        "type": "boolean"
+      },
+      "mask": {
+        "description": "Base64-encoded mask image data.",
+        "format": "binary",
+        "is_image": true,
+        "required": true,
+        "title": "Mask",
+        "type": "string"
+      },
+      "mask_type": {
+        "default": "manual",
+        "enum": ["manual", "automatic"],
+        "title": "Mask Type",
+        "type": "string"
+      },
+      "webhook": {
+        "description": "The webhook to call when inference is done, by default you will get the output in the response of your inference request",
+        "format": "uri",
+        "is_base_field": true,
+        "maxLength": 2083,
+        "minLength": 1,
+        "title": "Webhook",
+        "type": "string"
+      }
+    }
+  },
+  "out_schema": {
+    "definitions": {
+      "InferenceReplyStatus": {
+        "properties": {
+          "status": {
+            "choices": ["unknown", "queued", "running", "succeeded", "failed"],
+            "default": "succeeded",
+            "description": "Inference status",
+            "title": "Status",
+            "type": "string"
+          },
+          "runtime_ms": {
+            "default": 0,
+            "description": "runtime in milliseconds",
+            "title": "Runtime Ms",
+            "type": "integer"
+          },
+          "cost": {
+            "description": "estimated cost billed for the request in USD",
+            "title": "Cost",
+            "type": "number"
+          },
+          "tokens_generated": {
+            "description": "number of tokens generated",
+            "title": "Tokens Generated",
+            "type": "integer"
+          },
+          "tokens_input": {
+            "description": "number of input tokens",
+            "title": "Tokens Input",
+            "type": "integer"
+          },
+          "output_length": {
+            "description": "length of the output in seconds",
+            "title": "Output Length",
+            "type": "integer"
+          }
+        },
+        "required": ["cost"],
+        "title": "InferenceReplyStatus",
+        "type": "object"
+      }
+    },
+    "required": ["images"],
+    "title": "BriaImageEditOut",
+    "type": "object",
+    "properties": {
+      "images": {
+        "description": "a list of images, encoded in data-URL (png) format",
+        "items": { "format": "binary", "type": "string" },
+        "title": "Images",
+        "type": "array",
+        "example": [
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12PQz3wAAAJDAXkkWn+MAAAAAElFTkSuQmCC"
+        ]
+      },
+      "request_id": {
+        "description": "The request id",
+        "is_base_field": true,
+        "title": "Request Id",
+        "type": "string"
+      },
+      "inference_status": {
+        "$ref": "#/definitions/InferenceReplyStatus",
+        "description": "Object containing the status of the inference request",
+        "is_base_field": true,
+        "type": "object",
+        "title": "InferenceReplyStatus"
+      }
+    }
+  },
+  "in_fields": [
+    {
+      "name": "image",
+      "parent": null,
+      "ftype": "string",
+      "description": "Base64-encoded image data.",
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "preserve_alpha",
+      "parent": null,
+      "ftype": "boolean",
+      "description": null,
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "visual_input_content_moderation",
+      "parent": null,
+      "ftype": "boolean",
+      "description": null,
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "visual_output_content_moderation",
+      "parent": null,
+      "ftype": "boolean",
+      "description": null,
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "mask",
+      "parent": null,
+      "ftype": "string",
+      "description": "Base64-encoded mask image data.",
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "mask_type",
+      "parent": null,
+      "ftype": "string",
+      "description": null,
+      "allowed": ["manual", "automatic"],
+      "default": "manual",
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    },
+    {
+      "name": "webhook",
+      "parent": null,
+      "ftype": "file",
+      "description": "The webhook to call when inference is done, by default you will get the output in the response of your inference request",
+      "allowed": null,
+      "default": null,
+      "examples": [],
+      "minimum": null,
+      "exclusiveMinimum": null,
+      "maximum": null,
+      "exclusiveMaximum": null
+    }
+  ],
+  "pricing": {
+    "discount": null,
+    "discount_ends_at": null,
+    "short": null,
+    "full": null,
+    "table": null,
+    "type": "image_units",
+    "cents_per_image_unit": 4.0,
+    "default_width": 0,
+    "default_height": 0,
+    "default_iterations": 0,
+    "default_price_cents": null,
+    "usage_from_cost": false
+  },
+  "doc_blocks": [
+    { "key": "js-text-to-img", "url": "/models/Bria/erase/docs/js-text-to-img.md" },
+    { "key": "openai-images-http", "url": "/models/Bria/erase/docs/openai-images-http.md" },
+    { "key": "openai-images-js", "url": "/models/Bria/erase/docs/openai-images-js.md" },
+    { "key": "openai-images-python", "url": "/models/Bria/erase/docs/openai-images-python.md" },
+    { "key": "http", "url": "/models/Bria/erase/docs/http.md" }
+  ],
+  "short_doc_block": null,
+  "schemas": [
+    { "key": "openai-images", "url": "/models/Bria/erase/schema/openai-images" },
+    {
+      "key": "openai-images-variations",
+      "url": "/models/Bria/erase/schema/openai-images-variations"
+    },
+    { "key": "openai-images-edits", "url": "/models/Bria/erase/schema/openai-images-edits" },
+    { "key": "default", "url": "/models/Bria/erase/schema/default" }
+  ],
+  "meta": {
+    "cover_img_url": "https://shared.deepinfra.com/models/Bria/erase/cover_image.33bc4fc44b84034eacbc417c64757680e93498ecab8a057d870ad689d251939a.webp"
+  },
+  "max_tokens": null,
+  "max_output_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "import_time": null,
+  "is_partner": true,
+  "is_custom_deployable": false,
+  "mf_name": null,
+  "mf_title": null,
+  "zdr": false
+}

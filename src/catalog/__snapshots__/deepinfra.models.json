@@ -934,6 +934,74 @@
   },
   {
     "provider": "deepinfra",
+    "model": "Bria/replace_background",
+    "name": "Bria Replace Background",
+    "modality": "image",
+    "tasks": [
+      "bg_replace"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "fast": {
+        "type": "boolean",
+        "default": false
+      },
+      "original_quality": {
+        "type": "boolean",
+        "default": false
+      },
+      "refine_prompt": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Bria Background Generation allows for efficient swapping of backgrounds in images via text prompts or reference image, delivering realistic and polished results. Trained exclusively on licensed data for safe and risk-free commercial use.",
+    "required": [
+      "image"
+    ],
+    "family": "bria"
+  },
+  {
+    "provider": "deepinfra",
     "model": "black-forest-labs/FLUX-2-max",
     "name": "FLUX.2 Max",
     "modality": "image",
@@ -967,6 +1035,81 @@
       "prompt"
     ],
     "family": "flux.2"
+  },
+  {
+    "provider": "deepinfra",
+    "model": "Bria/gen_fill",
+    "name": "Bria GenFill",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mask_type": {
+        "type": "string",
+        "default": "manual",
+        "enum": [
+          "manual",
+          "automatic"
+        ]
+      },
+      "preserve_alpha": {
+        "type": "boolean"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true,
+        "polarity": "white_edits",
+        "format": "bw"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Bria GenFill enables high-quality object addition or visual transformation. Trained exclusively on licensed data for safe and risk-free commercial use.",
+    "required": [
+      "image",
+      "mask",
+      "prompt"
+    ],
+    "family": "bria"
   },
   {
     "provider": "deepinfra",
@@ -1849,6 +1992,89 @@
   },
   {
     "provider": "deepinfra",
+    "model": "Bria/expand",
+    "name": "Bria Expand",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "preserve_alpha": {
+        "type": "boolean"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Bria Expand expands images beyond their borders in high quality. Resizing the image by generating new pixels to expand to the desired aspect ratio. Trained exclusively on licensed data for safe and risk-free commercial use.",
+    "required": [
+      "image",
+      "aspect_ratio"
+    ],
+    "family": "bria",
+    "expand": {
+      "field": "aspect_ratio",
+      "options": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9"
+      ],
+      "shape": "aspect_ratio"
+    }
+  },
+  {
+    "provider": "deepinfra",
     "model": "black-forest-labs/FLUX-2-klein-9b",
     "name": "FLUX.2 Klein 9B",
     "modality": "image",
@@ -2188,6 +2414,71 @@
     "description": "Bria 3.2 is the next-generation commercial-ready text-to-image model. With just 4 billion parameters, it provides exceptional aesthetics and text rendering, evaluated to be on par to leading open-source models, and outperforming other …",
     "required": [
       "prompt"
+    ],
+    "family": "bria"
+  },
+  {
+    "provider": "deepinfra",
+    "model": "Bria/erase",
+    "name": "Bria Eraser",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "mask_type": {
+        "type": "string",
+        "default": "manual",
+        "enum": [
+          "manual",
+          "automatic"
+        ]
+      },
+      "preserve_alpha": {
+        "type": "boolean"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true,
+        "polarity": "white_edits",
+        "format": "bw"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "description": "Bria Eraser enables precise removal of unwanted objects from images while maintaining high-quality outputs. Trained exclusively on licensed data for safe and risk-free commercial use",
+    "required": [
+      "image",
+      "mask"
     ],
     "family": "bria"
   },

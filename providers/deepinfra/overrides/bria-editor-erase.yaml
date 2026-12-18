@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: Bria Eraser for the editor's Remove. Schema = `in_schema` of
+# https://api.deepinfra.com/models/Bria/erase (2026-12-18, fixtures/raw/model-Bria_erase.json), moderation
+# switches and `webhook` left out; 4 cents per image there. Base64 fields get data URIs (unverified);
+# white = erase is Bria's convention, not stated by DeepInfra (unverified).
+match: "Bria/erase"
+name: "Bria Eraser"
+family: "bria"
+tasks: ["erase"]
+pricing: [{ "unit": "per_image", "price": 0.04 }]
+schema_mode: replace
+schema:
+  type: object
+  required: [image, mask]
+  properties:
+    image: { type: string, description: Base64-encoded image data. }
+    mask:
+      type: string
+      description: Base64-encoded mask image data (white = erase).
+      x-ecru: { polarity: white_edits, format: bw }
+    mask_type: { type: string, enum: [manual, automatic], default: manual }
+    preserve_alpha: { type: boolean }

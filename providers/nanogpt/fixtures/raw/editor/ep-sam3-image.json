@@ -1,0 +1,35 @@
+{
+  "id": "sam3-image",
+  "endpoints": [
+    {
+      "provider_name": "Meta",
+      "provider_slug": "meta",
+      "provider_tag": null,
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": { "status": "unknown", "unit": null, "trim_whitespace": null },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "allowed_passthrough_parameters": [],
+      "supports_streaming": false,
+      "pricing": [
+        {
+          "billable": "output_image",
+          "unit": "image",
+          "cost_usd": 0.005,
+          "currency": "USD",
+          "resolution": "auto"
+        }
+      ],
+      "public_pricing": { "per_image": { "auto": 0.005 }, "currency": "USD" },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      }
+    }
+  ]
+}

@@ -891,6 +891,106 @@
       "tasks": [
         "image-to-image"
       ]
+    },
+    {
+      "family": "ideogram",
+      "id": "ideogram/v3-edit",
+      "modality": "image",
+      "name": "Ideogram V3 Edit",
+      "pricing": [
+        {
+          "price": 0.0175,
+          "unit": "per_image",
+          "variant": "rendering_speed=TURBO"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "rendering_speed=BALANCED"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "rendering_speed=QUALITY"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "expand_prompt": {
+            "default": true,
+            "description": "MagicPrompt.",
+            "type": "boolean"
+          },
+          "image_url": {
+            "description": "The image to edit (JPEG, PNG or WebP, up to 10 MB); same size as the mask.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_url": {
+            "description": "Mask of the same size: black = repaint, white = keep.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "format": "bw",
+              "polarity": "black_edits"
+            }
+          },
+          "prompt": {
+            "description": "The prompt to fill the masked part of the image.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "rendering_speed": {
+            "default": "BALANCED",
+            "enum": [
+              "TURBO",
+              "BALANCED",
+              "QUALITY"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_url",
+          "mask_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "recraft",
+      "id": "recraft/remove-background",
+      "modality": "image",
+      "name": "Recraft Remove Background",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "Image to cut out (PNG, JPG or WebP, up to 5 MB and 16 MP, sides 256 to 4096 px).",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "remove-background"
+      ]
     }
   ],
   "lora": null,
