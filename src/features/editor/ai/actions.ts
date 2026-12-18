@@ -6,6 +6,8 @@
 import { buildInput, type Values } from "../../../catalog/input";
 import { denoiseValue, refinerOf, sizeFor } from "../../../catalog/refiner";
 import type { CatalogModel, ExpandSpec, MaskSpec, Task } from "../../../catalog/types";
+import { isLocal } from "../local/catalog";
+import type { Purpose } from "../local/models";
 
 export const ACTIONS = [
   "fill",
@@ -19,6 +21,8 @@ export const ACTIONS = [
   "upscale",
   "instruct",
   "select_text",
+  "select_subject",
+  "select_parts",
   "extract",
   "split",
 ] as const;
@@ -37,6 +41,8 @@ export interface ActionDef {
   result: "layer" | "selection" | "layers" | "masked_copy" | "local";
   /** Prompt sent to edit models that stand in, when the user gives none. */
   autoPrompt?: string;
+  /** Local models of this purpose run it too (free, on this computer). */
+  local?: Purpose;
 }
 
 export const ACTION_DEFS: Record<ActionId, ActionDef> = {
@@ -56,6 +62,7 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: true,
     result: "layer",
     autoPrompt: "Remove the object in the marked area and continue the background naturally.",
+    local: "erase",
   },
   expand: {
     id: "expand",
@@ -81,6 +88,7 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: ["bg_remove"],
     editFallback: false,
     result: "masked_copy",
+    local: "subject",
   },
   relight: {
     id: "relight",
@@ -130,6 +138,24 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: false,
     result: "selection",
   },
+  select_subject: {
+    id: "select_subject",
+    selection: "none",
+    prompt: "none",
+    tasks: ["bg_remove"],
+    editFallback: false,
+    result: "selection",
+    local: "subject",
+  },
+  select_parts: {
+    id: "select_parts",
+    selection: "none",
+    prompt: "none",
+    tasks: [],
+    editFallback: false,
+    result: "selection",
+    local: "parts",
+  },
   extract: {
     id: "extract",
     selection: "need",
@@ -151,19 +177,25 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
 /** Image refiners for "Improve detail": a strength field on an image input (`catalog/refiner.ts`). */
 const refines = (m: CatalogModel) => !m.tasks.includes("upscale") && !!refinerOf(m);
 
-/** Models that can run `a`, models with a mask field first among the edit stand-ins. */
+/**
+ * Models that can run `a`, models with a mask field first among the edit stand-ins. Local models of
+ * the action's purpose lead when installed (free, offline) and close the list when not.
+ */
 export function modelsFor(a: ActionId, catalog: CatalogModel[]): CatalogModel[] {
   const def = ACTION_DEFS[a];
-  const images = catalog.filter((m) => m.modality === "image");
+  const local = catalog.filter(isLocal).filter((m) => m.purpose === def.local);
+  const ready = local.filter((m) => m.installed);
+  const later = local.filter((m) => !m.installed);
+  const images = catalog.filter((m) => m.modality === "image" && !isLocal(m));
   if (a === "detail") return images.filter(refines);
   const own = images.filter((m) => def.tasks.some((t) => m.tasks.includes(t)));
-  if (!def.editFallback) return own;
+  if (!def.editFallback) return [...ready, ...own, ...later];
   const edit = images.filter(
     (m) => m.tasks.includes("edit") && !own.includes(m) && !!m.media.images?.length,
   );
   // Without a mask field an edit model cannot keep the unmasked area itself; Ecru composites it.
   const masked = edit.filter((m) => m.media.mask);
-  return [...own, ...masked, ...edit.filter((m) => !m.media.mask)];
+  return [...ready, ...own, ...masked, ...edit.filter((m) => !m.media.mask), ...later];
 }
 
 export type Unavailable =

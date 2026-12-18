@@ -5,6 +5,7 @@ import { Button, Section, Tooltip } from "../../components";
 import { appInfo, type AppInfo } from "../../core";
 import { inTauri } from "../../shell/window-controls";
 import { ModelDataRow } from "./ModelData";
+import { NoticesDialog } from "./Terms";
 import { checkForUpdate, installUpdate, useUpdatePhase } from "./update";
 
 export function AboutSection() {
@@ -65,6 +66,13 @@ export function AboutSection() {
         )}
       </div>
       <ModelDataRow />
+      <div className="settings-row">
+        <div>
+          <p className="t-strong">{t("about.notices")}</p>
+          <p className="fg-2">{t("about.noticesHint")}</p>
+        </div>
+        <NoticesDialog trigger={<Button>{t("about.noticesShow")}</Button>} />
+      </div>
     </Section>
   );
 }

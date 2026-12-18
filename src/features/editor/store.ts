@@ -24,6 +24,7 @@ export type ToolId =
   | "polygon"
   | "selbrush"
   | "wand"
+  | "object"
   | "hand"
   | "zoom";
 

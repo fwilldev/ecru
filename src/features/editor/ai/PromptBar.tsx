@@ -43,6 +43,10 @@ import { snapSize, sidesForAspect } from "./region";
 import { chooseVariant, estimate } from "./run";
 import { EDITOR_SAMPLES } from "./samples";
 import { setAi, startRun, useAi } from "./state";
+import { isLocal, localOffers } from "../local/catalog";
+import { modelsState, useLocalModels } from "../local/models";
+import { PART_CLASSES, type Part } from "../local/infer";
+import { DownloadButton } from "../local/ModelDownload";
 
 const EXPAND_PRESETS = ["grow", "16:9", "4:5", "1:1", "9:16"] as const;
 type ExpandPreset = (typeof EXPAND_PRESETS)[number];
@@ -62,7 +66,11 @@ export function expandSides(p: ExpandPreset, w: number, h: number): Sides {
 export function useEditorCatalog(): CatalogModel[] {
   const live = useStudio((s) => s.scenario === "live");
   const cat = useStudio((s) => catalogOf(s));
-  return useMemo(() => (live ? cat : [...cat, ...EDITOR_SAMPLES]), [live, cat]);
+  const locals = useLocalModels((s) => s.list);
+  return useMemo(
+    () => [...(live ? cat : [...cat, ...EDITOR_SAMPLES]), ...localOffers(locals)],
+    [live, cat, locals],
+  );
 }
 
 /** The task a model runs an action as (for the picker's grouping). */
@@ -78,8 +86,10 @@ export function PromptBar({ c }: { c: Ctx }) {
   const ai = useAi();
   const catalog = useEditorCatalog();
   const hasSel = !!sel && !isEmpty(sel);
-  const [open, setOpen] = useState(true);
-  const [picked, setAction] = useState<ActionId | null>(null);
+  const open = ai.open;
+  const setOpen = (o: boolean) => setAi({ open: o });
+  const picked = ai.pick;
+  const setAction = (a: ActionId) => setAi({ pick: a });
   // Without a pick: Fill on a selection, an edit of the whole image without one.
   const action: ActionId =
     picked && !(ACTION_DEFS[picked].selection === "need" && !hasSel)
@@ -93,6 +103,8 @@ export function PromptBar({ c }: { c: Ctx }) {
   const [strength, setStrength] = useState(30);
   const [preset, setPreset] = useState<ExpandPreset>("grow");
   const [fillHole, setFillHole] = useState(false);
+  const [part, setPart] = useState<Part>("face");
+  const [invert, setInvert] = useState(false);
   const [refs, setRefs] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const def = ACTION_DEFS[action];
@@ -119,9 +131,14 @@ export function PromptBar({ c }: { c: Ctx }) {
     strength: strength / 100,
     sides,
     fillHole,
+    part,
+    invert,
   };
-  const price = spec ? estimate(spec, size) : null;
+  const onDevice = !!model && isLocal(model);
+  const missing = model && isLocal(model) && !model.installed ? model : null;
+  const price = spec && !onDevice ? estimate(spec, size) : null;
   const local = def.result === "local";
+  const remover = modelsFor("remove", catalog).find((m) => !isLocal(m) || m.installed);
   const slots = (model?.media.images ?? []).reduce((n, s) => n + s.max, 0);
   const needsPrompt = def.prompt === "required" && !prompt.trim();
   const running = ai.phase !== null;
@@ -136,7 +153,6 @@ export function PromptBar({ c }: { c: Ctx }) {
         references: [],
         strength: 0,
       });
-      const remover = modelsFor("remove", catalog)[0];
       if (fillHole && remover && c.store.s.sel)
         await startRun(c, {
           action: "remove",
@@ -257,6 +273,30 @@ export function PromptBar({ c }: { c: Ctx }) {
               }))}
             />
           )}
+          {action === "select_subject" && (
+            <Select
+              compact
+              aria-label={t("editorLocal.target")}
+              value={invert ? "background" : "subject"}
+              onValueChange={(v) => setInvert(v === "background")}
+              options={(["subject", "background"] as const).map((k) => ({
+                value: k,
+                label: t(`editorLocal.targets.${k}`),
+              }))}
+            />
+          )}
+          {action === "select_parts" && (
+            <Select
+              compact
+              aria-label={t("editorLocal.part")}
+              value={part}
+              onValueChange={(v) => setPart(v as Part)}
+              options={(Object.keys(PART_CLASSES) as Part[]).map((k) => ({
+                value: k,
+                label: t(`editorLocal.parts.${k}`),
+              }))}
+            />
+          )}
           {action === "detail" && (
             <Select
               compact
@@ -273,7 +313,7 @@ export function PromptBar({ c }: { c: Ctx }) {
             <Checkbox
               label={t("editorAi.fillHole")}
               checked={fillHole}
-              disabled={!modelsFor("remove", catalog).length}
+              disabled={!remover}
               onCheckedChange={setFillHole}
             />
           )}
@@ -306,24 +346,30 @@ export function PromptBar({ c }: { c: Ctx }) {
           <span className="ed-grow" />
           <span className="t-mono fg-2 edp-ai-price">
             {local
-              ? fillHole
+              ? fillHole && remover && !isLocal(remover)
                 ? t("editorAi.priceUnknown")
                 : t("editorAi.free")
               : running
                 ? t(`editorAi.phase.${ai.phase}` as TKey)
-                : price !== null
+                : onDevice
+                  ? t("editorLocal.free")
+                  : price !== null
                   ? t("editorAi.price", { usd: formatUsd(price) })
                   : t("editorAi.priceUnknown")}
           </span>
-          <Button
-            size="sm"
-            variant="primary"
-            loading={running}
-            disabled={running || needsPrompt || (!local && !model)}
-            onClick={() => void run()}
-          >
-            {t("editorAi.run")}
-          </Button>
+          {missing ? (
+            <DownloadButton id={missing.model} />
+          ) : (
+            <Button
+              size="sm"
+              variant="primary"
+              loading={running}
+              disabled={running || needsPrompt || (!local && !model)}
+              onClick={() => void run()}
+            >
+              {t("editorAi.run")}
+            </Button>
+          )}
         </div>
       )}
       <AssetPicker
@@ -429,7 +475,10 @@ export function VariantsStrip({ c }: { c: Ctx }) {
 
 function modelOf(l: GenerativeLayer): CatalogModel | undefined {
   const cat = catalogOf(getState());
-  const all = getState().scenario === "live" ? cat : [...cat, ...EDITOR_SAMPLES];
+  const all = [
+    ...(getState().scenario === "live" ? cat : [...cat, ...EDITOR_SAMPLES]),
+    ...localOffers(modelsState().list),
+  ];
   return all.find((m) => m.provider === l.gen.provider && m.model === l.gen.model);
 }
 
@@ -454,6 +503,7 @@ function regenSpec(l: GenerativeLayer, prompt: string) {
 /** Price of one more variant, for the label next to Regenerate. */
 function regenPrice(l: GenerativeLayer, prompt: string, t: TFunction) {
   const spec = regenSpec(l, prompt);
+  if (spec && isLocal(spec.model)) return t("editorLocal.free");
   const usd = spec ? estimate(spec, snapSize(l.gen.region.w, l.gen.region.h)) : null;
   return usd !== null ? t("editorAi.price", { usd: formatUsd(usd) }) : t("editorAi.priceUnknown");
 }

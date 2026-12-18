@@ -41,6 +41,7 @@ import { maskId, ctx2d } from "./pixels";
 import { useEd, type EdState, type Patch } from "./store";
 import { aspectValue } from "./aspects";
 import { CREAM, MAGENTA, NAVY } from "./colors";
+import * as obj from "./tools/objectSelect";
 
 type Drag =
   | { kind: "pan"; from: Pt; pan: Pt }
@@ -55,7 +56,7 @@ type Drag =
       toTarget: (p: Pt) => Pt;
       sel?: HTMLCanvasElement;
     }
-  | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" }
+  | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" | "object" }
   | { kind: "lasso"; pts: Pt[] }
   | { kind: "gradient"; from: Pt; to: Pt };
 
@@ -151,6 +152,8 @@ export function Stage({
   const drawRef = useRef(draw);
   drawRef.current = draw;
 
+  useEffect(() => obj.subscribeObj(() => drawRef.current()), []);
+
   useEffect(() => {
     const unsub = store.subscribe(() => drawRef.current());
     drawRef.current();
@@ -201,6 +204,8 @@ export function Stage({
       g.drawImage(tint, x0, y0, Dd.w * s.view.zoom, Dd.h * s.view.zoom);
       g.restore();
     } else if (s.sel) drawAnts(g, s.sel, (x, y) => cssToDoc(s.view, Dd, box, x, y));
+
+    if (s.tool === "object") drawObject(g, toCss);
 
     const l = findLayer(s.doc.layers, s.active);
     // Transform box of the active layer.
@@ -310,6 +315,67 @@ export function Stage({
       g.beginPath();
       g.arc(cx, cy, Math.max(1, size / 2 - 1), 0, Math.PI * 2);
       g.stroke();
+    }
+  }
+
+  const hoverCache = useRef<{ plane: obj.ObjState["hover"]; c: HTMLCanvasElement } | null>(null);
+  /** Object select: the hover preview as a tint, the session's points and box. */
+  function drawObject(
+    g: CanvasRenderingContext2D,
+    toCss: (x: number, y: number) => [number, number],
+  ) {
+    const o = obj.objState();
+    const s = store.s;
+    if (o.hover && !drag.current) {
+      if (hoverCache.current?.plane !== o.hover) {
+        const { w, h, data } = o.hover;
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const img = new ImageData(w, h);
+        for (let i = 0; i < data.length; i++) {
+          img.data[i * 4] = 120;
+          img.data[i * 4 + 1] = 200;
+          img.data[i * 4 + 2] = 255;
+          img.data[i * 4 + 3] = data[i] ?? 0;
+        }
+        ctx2d(cv).putImageData(img, 0, 0);
+        hoverCache.current = { plane: o.hover, c: cv };
+      }
+      const [x0, y0] = toCss(0, 0);
+      g.save();
+      g.globalAlpha = 0.4;
+      g.drawImage(hoverCache.current.c, x0, y0, s.doc.width * s.view.zoom, s.doc.height * s.view.zoom);
+      g.restore();
+    }
+    const se = o.session;
+    if (!se) return;
+    if (se.box) {
+      const [ax, ay] = toCss(se.box[0], se.box[1]);
+      const [bx, by] = toCss(se.box[2], se.box[3]);
+      g.setLineDash([4, 4]);
+      g.strokeStyle = CREAM;
+      g.strokeRect(ax, ay, bx - ax, by - ay);
+      g.setLineDash([]);
+    }
+    for (const [x, y, label] of se.points) {
+      const [cx, cy] = toCss(x, y);
+      g.beginPath();
+      g.arc(cx, cy, 5, 0, Math.PI * 2);
+      g.fillStyle = label ? CREAM : MAGENTA;
+      g.fill();
+      g.strokeStyle = NAVY;
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(cx - 3, cy);
+      g.lineTo(cx + 3, cy);
+      if (label) {
+        g.moveTo(cx, cy - 3);
+        g.lineTo(cx, cy + 3);
+      }
+      g.stroke();
+      g.lineWidth = 1;
     }
   }
 
@@ -555,12 +621,9 @@ export function Stage({
       case "marquee":
       case "ellipse":
       case "shape":
-        drag.current = {
-          kind: "rect",
-          from: p,
-          to: p,
-          shape: s.tool === "shape" ? "shape" : s.tool,
-        };
+      case "object":
+        drag.current = { kind: "rect", from: p, to: p, shape: s.tool };
+        if (s.tool === "object") void obj.hover(c, null);
         return;
       case "lasso":
         drag.current = { kind: "lasso", pts: [p] };
@@ -641,6 +704,7 @@ export function Stage({
     if (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush" || s.tool === "polygon")
       setCursor(p);
     const d = drag.current;
+    if (!d && s.tool === "object") void obj.hover(c, p);
     if (!d) return;
     switch (d.kind) {
       case "pan":
@@ -765,6 +829,13 @@ export function Stage({
         return;
       }
       case "rect": {
+        if (d.shape === "object") {
+          const r = dragRect(d.from, d.to, false, false);
+          // A small drag is a click (pointers jitter a few pixels).
+          if (r.w * s.view.zoom < 5 && r.h * s.view.zoom < 5) void obj.click(c, d.from, e.altKey);
+          else void obj.box(c, r);
+          return;
+        }
         const r = dragRect(d.from, d.to, e.shiftKey && d.shape !== "marquee", false);
         if (d.shape === "shape") {
           if (r.w < 2 && r.h < 2) return;
@@ -906,7 +977,10 @@ export function Stage({
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      onPointerLeave={() => setCursor(null)}
+      onPointerLeave={() => {
+        setCursor(null);
+        void obj.hover(c, null);
+      }}
       onDoubleClick={(e) => onDouble(e)}
       data-active={active ?? ""}
       data-target={target}

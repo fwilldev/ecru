@@ -85,6 +85,11 @@ export const SETTINGS: SettingEntry[] = [
     keywords: ["comfyui", "runpod", "local", "gpu", "vram", "training", "workflow", "import"],
   },
   {
+    id: "local.editorModels",
+    label: "editorLocal.settingsTitle",
+    keywords: ["models", "download", "sam", "segment", "background removal", "depth", "offline"],
+  },
+  {
     id: "local.promptAi",
     label: "local.promptAi",
     keywords: ["ollama", "lm studio", "local llm", "offline"],

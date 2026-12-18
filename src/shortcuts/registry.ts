@@ -67,6 +67,7 @@ export const SHORTCUTS = {
   "editor.lasso": { keys: "shift+l", group: "editor" },
   "editor.polygon": { keys: "alt+l", group: "editor" },
   "editor.wand": { keys: "w", group: "editor" },
+  "editor.object": { keys: "shift+w", group: "editor" },
   "editor.selbrush": { keys: "q", group: "editor" },
   "editor.crop": { keys: "c", group: "editor" },
   "editor.eyedropper": { keys: "shift+i", group: "editor" },

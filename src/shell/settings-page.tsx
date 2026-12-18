@@ -19,6 +19,7 @@ import { BudgetsSection } from "../features/settings/Budgets";
 import { DataSection } from "../features/settings/DataTransfer";
 import { ActivitySettings } from "../features/activity/ActivitySettings";
 import { LocalSection } from "../features/settings/Local";
+import { LocalModelsSection } from "../features/editor/local/ModelDownload";
 import { McpServerSection } from "../features/settings/McpServer";
 import { PromptsSection, TextProvidersSection } from "../features/settings/PromptAi";
 import { ContentSettings, ProvidersSection } from "../features/settings/Providers";
@@ -228,7 +229,12 @@ function CategoryContent({ category }: { category: Category }) {
     case "prompts":
       return <PromptsSection />;
     case "local":
-      return <LocalSection />;
+      return (
+        <>
+          <LocalSection />
+          <LocalModelsSection />
+        </>
+      );
     case "content":
       return (
         <>

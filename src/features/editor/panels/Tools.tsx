@@ -10,6 +10,7 @@ import {
   Highlighter,
   Lasso,
   Move,
+  MousePointerClick,
   PaintBucket,
   Pentagon,
   Pipette,
@@ -27,6 +28,7 @@ import { useEd, type BrushOpts, type EdStore, type ToolId } from "../store";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
 import { CROP_ASPECTS, aspectValue } from "../aspects";
+import { ObjectOptions } from "../local/ObjectOptions";
 
 export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "move", icon: <Move /> },
@@ -36,6 +38,7 @@ export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "polygon", icon: <Pentagon />, mask: true },
   { id: "selbrush", icon: <Highlighter />, mask: true },
   { id: "wand", icon: <WandSparkles />, mask: true },
+  { id: "object", icon: <MousePointerClick />, mask: true },
   { id: "crop", icon: <Crop /> },
   { id: "brush", icon: <Brush /> },
   { id: "eraser", icon: <Eraser /> },
@@ -277,6 +280,14 @@ export function ToolOptions({ c }: { c: Ctx }) {
             checked={wand.allLayers}
             onCheckedChange={(allLayers) => store.set({ wand: { ...wand, allLayers } })}
           />
+        </>
+      );
+      break;
+    case "object":
+      body = (
+        <>
+          <SelectModeOption store={store} />
+          <ObjectOptions c={c} />
         </>
       );
       break;

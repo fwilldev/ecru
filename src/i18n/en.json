@@ -174,7 +174,8 @@
         "fit": "Fit to window",
         "actualSize": "Actual size",
         "compare": "Hold to see the original",
-        "save": "Save as new image"
+        "save": "Save as new image",
+        "object": "Object select"
       }
     }
   },
@@ -777,7 +778,10 @@
     "modelDataCheck": "Check now",
     "modelDataRepo": "Data repo on GitHub",
     "modelDataNewer": "Model data updated to version {{version}}",
-    "modelDataNewerBody": "New picks, notes and content-filter levels are in use."
+    "modelDataNewerBody": "New picks, notes and content-filter levels are in use.",
+    "notices": "Third-party notices",
+    "noticesHint": "Licences of the components Ecru bundles and of the models the editor downloads.",
+    "noticesShow": "Show"
   },
   "prototype": {
     "notWired": "Prototype: this action is wired up in a later phase.",
@@ -4031,7 +4035,8 @@
       "text": "Text",
       "shape": "Shape",
       "hand": "Hand (or hold Space)",
-      "zoom": "Zoom"
+      "zoom": "Zoom",
+      "object": "Object select"
     },
     "opt": {
       "size": "Size",
@@ -4330,7 +4335,12 @@
       "ai_detail": "Improve detail",
       "ai_face": "Restore face",
       "ai_upscale": "Upscale",
-      "ai_instruct": "Edit by instruction"
+      "ai_instruct": "Edit by instruction",
+      "objectSelect": "Object select",
+      "selectSubject": "Select subject",
+      "selectParts": "Select person parts",
+      "refineEdge": "Refine edge",
+      "depthRange": "Depth range"
     },
     "menu": {
       "image": "Image",
@@ -4419,7 +4429,8 @@
       "prepare": "Preparing…",
       "upload": "Uploading…",
       "queue": "Waiting for the provider…",
-      "composite": "Compositing…"
+      "composite": "Compositing…",
+      "local": "Running on this computer…"
     },
     "actions": {
       "fill": "Fill",
@@ -4434,7 +4445,9 @@
       "instruct": "Edit by instruction",
       "select_text": "Select by text",
       "extract": "Extract to layer",
-      "split": "Split into layers"
+      "split": "Split into layers",
+      "select_subject": "Select subject",
+      "select_parts": "Select person parts"
     },
     "placeholder": {
       "fill": "What should appear in the selection?",
@@ -4451,7 +4464,9 @@
       "bg_remove": "Cuts out the subject into a new layer with a mask.",
       "face": "Restores faces in the selection or the whole image.",
       "upscale": "Upscales the selection or the whole image into a sharper layer.",
-      "extract": "Copies the selected pixels to a new layer."
+      "extract": "Copies the selected pixels to a new layer.",
+      "select_subject": "Selects the main subject (or everything around it).",
+      "select_parts": "Selects a part of the person in the photo."
     },
     "variantsTitle": "Variants",
     "variantOf": "Variant {{n}} of {{count}}",
@@ -4466,5 +4481,72 @@
     "modelGone": "The model is no longer in the catalog.",
     "variantsN_one": "1 variant",
     "variantsN_other": "{{count}} variants"
+  },
+  "editorLocal": {
+    "group": "Local",
+    "free": "Free · on this computer",
+    "target": "Select",
+    "targets": {
+      "subject": "Subject",
+      "background": "Background"
+    },
+    "part": "Part",
+    "parts": {
+      "face": "Face",
+      "hair": "Hair",
+      "skin": "Skin",
+      "clothes": "Clothes",
+      "background": "Background"
+    },
+    "download": "Download {{name}} ({{size}})",
+    "downloadHint": "Downloads the model once from Hugging Face ({{licence}}); it then runs offline on this computer.",
+    "downloading": "Downloading… {{pct}} %",
+    "downloadFailed": "Download failed",
+    "delete": "Delete",
+    "deleteFailed": "Could not delete the model",
+    "default": "Default",
+    "meta": "{{size}} · {{licence}}",
+    "purpose": {
+      "object": "Object select",
+      "subject": "Subject and background",
+      "parts": "Face, hair, skin, clothes",
+      "depth": "Depth",
+      "erase": "Remove"
+    },
+    "settingsTitle": "Editor models",
+    "settingsIntro": "Models the image editor runs on this computer: free, offline once downloaded. Each downloads on first use; delete them here to free the space.",
+    "storage": "Stored in {{dir}} · {{size}} used",
+    "storageUsed": "{{size}} used",
+    "objectNeedsModel": "Object select needs SAM 2.1 tiny.",
+    "objectHint": "Click to add, ⌥/Alt-click to remove, drag a box. Enter finishes.",
+    "objectFailed": "Object select failed: {{error}}",
+    "analysing": "Analysing the image…",
+    "prompts_one": "{{count}} prompt",
+    "prompts_other": "{{count}} prompts",
+    "clearPoints": "Clear points",
+    "done": "Done",
+    "refineEdge": "Refine edge",
+    "refineEdgeMenu": "Refine edge…",
+    "refineEdgeHint": "Soften, smooth or move the edge of the selection; put the result into a layer with a mask.",
+    "smooth": "Smooth",
+    "feather": "Feather",
+    "shiftEdge": "Shift edge",
+    "output": "Output",
+    "outputSelection": "Selection",
+    "outputLayer": "New layer with mask",
+    "decontaminate": "Decontaminate colours",
+    "subjectMenu": "Subject…",
+    "partsMenu": "Person parts…",
+    "depthRangeMenu": "Depth range…",
+    "depthRange": "Depth range",
+    "depthRangeHint": "Selects by distance from the camera, estimated on this computer.",
+    "depthNeedsModel": "Depth range needs Depth Anything V2 Small.",
+    "depthFailed": "Depth estimation failed",
+    "near": "Nearest",
+    "far": "Farthest",
+    "softness": "Softness",
+    "select": "Select",
+    "depthMask": "Add as layer mask",
+    "depthMaskHint": "Adds the depth range as a mask to the active layer (it must not have one yet)."
   }
 }

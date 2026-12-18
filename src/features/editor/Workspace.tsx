@@ -67,6 +67,7 @@ import { PropertiesPanel } from "./panels/Properties";
 import { HistoryPanel } from "./panels/History";
 import { PromptBar, VariantsStrip } from "./ai/PromptBar";
 import { setAi } from "./ai/state";
+import { DepthRangeDialog, RefineEdgeDialog } from "./local/SelectDialogs";
 import type { Ctx } from "./actions";
 import * as act from "./actions";
 import { loadSource } from "./renderer";
@@ -218,7 +219,7 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
     return () => {
       gone = true;
       window.clearTimeout(timer);
-      setAi({ strip: null, phase: null });
+      setAi({ strip: null, phase: null, pick: null, open: true });
       setEdStore(null);
       comp?.dispose();
     };
@@ -471,6 +472,8 @@ function Ready({
   const [picking, setPicking] = useState(false);
   const [modify, setModify] = useState<null | "grow" | "shrink" | "feather" | "smooth">(null);
   const [range, setRange] = useState(false);
+  const [refine, setRefine] = useState(false);
+  const [depthOpen, setDepthOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const changed = index > 0 || historyLen > 1;
   const mask = s.mode === "mask";
@@ -599,6 +602,24 @@ function Ready({
               </MenuItem>
             ))}
             <MenuItem onSelect={() => setRange(true)}>{t("editorPro.colorRange")}</MenuItem>
+            <MenuItem disabled={!sel} onSelect={() => setRefine(true)}>
+              {t("editorLocal.refineEdgeMenu")}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem onSelect={() => store.set({ tool: "object" })}>
+              {t("editorPro.tool.object")}
+            </MenuItem>
+            {!mask && (
+              <>
+                <MenuItem onSelect={() => setAi({ pick: "select_subject", open: true })}>
+                  {t("editorLocal.subjectMenu")}
+                </MenuItem>
+                <MenuItem onSelect={() => setAi({ pick: "select_parts", open: true })}>
+                  {t("editorLocal.partsMenu")}
+                </MenuItem>
+              </>
+            )}
+            <MenuItem onSelect={() => setDepthOpen(true)}>{t("editorLocal.depthRangeMenu")}</MenuItem>
             {!mask && (
               <>
                 <MenuSeparator />
@@ -805,6 +826,19 @@ function Ready({
         }}
       />
       <ModifyDialog c={c} op={modify} onClose={() => setModify(null)} />
+      <RefineEdgeDialog
+        key={refine ? "refine-open" : "refine-shut"}
+        c={c}
+        open={refine}
+        selectionOnly={mask}
+        onClose={() => setRefine(false)}
+      />
+      <DepthRangeDialog
+        key={depthOpen ? "depth-open" : "depth-shut"}
+        c={c}
+        open={depthOpen}
+        onClose={() => setDepthOpen(false)}
+      />
       <ColorRangeDialog
         key={range ? "open" : "shut"}
         c={c}

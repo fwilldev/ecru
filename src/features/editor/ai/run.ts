@@ -31,6 +31,8 @@ import { blobGet, blobPut } from "../storage";
 import { ACTION_DEFS, jobInput, maskMode, maskSpec, type ActionId, type Sides } from "./actions";
 import { decodeMask, encodeMask } from "./mask";
 import { mockResults } from "./mock";
+import { isLocal, type LocalOffer } from "../local/catalog";
+import * as local from "../local/infer";
 import {
   blendLayer,
   contextRegion,
@@ -42,7 +44,7 @@ import {
   type Rect,
 } from "./region";
 
-export type Phase = "prepare" | "upload" | "queue" | "composite";
+export type Phase = "prepare" | "upload" | "queue" | "local" | "composite";
 
 export interface RunSpec {
   action: ActionId;
@@ -60,6 +62,10 @@ export interface RunSpec {
   fillHole?: boolean;
   /** Layer name when there is no prompt. */
   name?: string;
+  /** Select person parts: which part. */
+  part?: local.Part;
+  /** Selection results: select the rest instead (Select subject → background). */
+  invert?: boolean;
 }
 
 export interface RunResult {
@@ -207,7 +213,7 @@ async function plan(c: Ctx, spec: RunSpec): Promise<Plan> {
 }
 
 /** Crop of `doc` at `r`, flattened onto grey where transparent when `flatten`. */
-function renderCrop(c: Ctx, doc: EditorDocument, r: Rect, flatten: boolean) {
+export function renderCrop(c: Ctx, doc: EditorDocument, r: Rect, flatten: boolean) {
   const full = c.comp.exportCanvas(doc);
   const out = canvasOf(r.w, r.h);
   const x = ctx2d(out);
@@ -255,6 +261,17 @@ async function generate(
           bottom: spec.sides.bottom * k,
         }
       : undefined;
+  if (isLocal(m)) {
+    onPhase("local");
+    const canvases = [await localResult(m, spec, crop, modelMask)];
+    const refs: PixelRef[] = [];
+    for (const cv of canvases) {
+      const file = `gen-${newId()}`;
+      await blobPut(c.store.s.docId, file, await toBlob(cv));
+      refs.push({ file });
+    }
+    return { canvases, refs, jobIds: [] };
+  }
   if (!isLive()) {
     onPhase("queue");
     await new Promise((ok) => setTimeout(ok, 400));
@@ -335,6 +352,44 @@ async function generate(
   return { canvases, refs: made.map((a) => ({ asset: a.id })), jobIds: ids };
 }
 
+/**
+ * A local model's result for the crop: the filled crop (erase), or the crop with the matte or the
+ * person part as its alpha (cut-outs and selections read the alpha).
+ */
+async function localResult(
+  m: LocalOffer,
+  spec: RunSpec,
+  crop: HTMLCanvasElement,
+  mask: Uint8Array,
+): Promise<HTMLCanvasElement> {
+  const { width: w, height: h } = crop;
+  if (m.purpose === "erase") {
+    const send = local.rgbaOf(crop, local.SEND.erase);
+    const hole = resizeCoverage(mask, w, h, send.w, send.h);
+    for (let i = 0; i < hole.length; i++) send.data[i * 4 + 3] = hole[i] ?? 0;
+    const out = await local.inpaint(m.model, send);
+    return resized(imageCanvas(out, send.w, send.h), w, h);
+  }
+  const kind = m.purpose === "parts" ? "parts" : "subject";
+  const send = local.rgbaOf(crop, local.SEND[kind]);
+  const plane =
+    m.purpose === "parts"
+      ? await local.parts(send, spec.part ?? "face")
+      : await local.matte(m.model, send);
+  const alpha = resizeCoverage(plane.data, plane.w, plane.h, w, h);
+  const x = ctx2d(crop);
+  const img = x.getImageData(0, 0, w, h);
+  for (let i = 0; i < alpha.length; i++) img.data[i * 4 + 3] = alpha[i] ?? 0;
+  x.putImageData(img, 0, 0);
+  return crop;
+}
+
+function imageCanvas(rgba: Uint8ClampedArray, w: number, h: number) {
+  const c = canvasOf(w, h);
+  ctx2d(c).putImageData(imageData(rgba, w, h), 0, 0);
+  return c;
+}
+
 /** A result as layer pixels over `region`: resized (upscale keeps its resolution) and blended. */
 function blendResult(result: HTMLCanvasElement, region: Rect, blend: Uint8Array, upscale: boolean) {
   const k = upscale ? Math.max(1, Math.min(4, result.width / region.w)) : 1;
@@ -370,12 +425,18 @@ export async function runAction(
     const res = out.canvases[0];
     if (!res) throw new Error("no result");
     const sized = resized(res, region.w, region.h);
-    const cov = decodeMask(ctx2d(sized).getImageData(0, 0, region.w, region.h).data, {});
+    const px = ctx2d(sized).getImageData(0, 0, region.w, region.h).data;
+    // Segmentation endpoints answer with a b/w mask; cut-outs and local mattes carry it as alpha.
+    let cov = decodeMask(px, spec.action === "select_text" ? {} : { format: "alpha" });
+    if (spec.invert) cov = cov.map((v) => 255 - v);
     const { width: W, height: H } = c.store.s.doc;
     const sel: Sel = { w: W, h: H, data: new Uint8Array(W * H) };
     for (let y = 0; y < region.h; y++)
       sel.data.set(cov.subarray(y * region.w, (y + 1) * region.w), (region.y + y) * W + region.x);
-    c.store.commitSel(combine(c.store.s.sel, sel, c.store.s.selectMode), "selectByText");
+    const label = { select_subject: "selectSubject", select_parts: "selectParts" }[
+      spec.action as string
+    ];
+    c.store.commitSel(combine(c.store.s.sel, sel, c.store.s.selectMode), label ?? "selectByText");
     return { count: 1 };
   }
 
@@ -395,37 +456,14 @@ export async function runAction(
   if (def.result === "masked_copy") {
     const res = out.canvases[0];
     if (!res) throw new Error("no result");
-    const copy = renderCrop(c, p.source, region, false);
-    const id = newId();
-    c.pixels.put(id, copy);
     const alpha = ctx2d(resized(res, region.w, region.h)).getImageData(0, 0, region.w, region.h);
-    const mask = canvasOf(region.w, region.h);
-    const mi = new ImageData(region.w, region.h);
-    for (let i = 0; i < region.w * region.h; i++) {
-      const a = alpha.data[i * 4 + 3] ?? 0;
-      mi.data[i * 4] = mi.data[i * 4 + 1] = mi.data[i * 4 + 2] = a;
-      mi.data[i * 4 + 3] = 255;
-    }
-    ctx2d(mask).putImageData(mi, 0, 0);
-    c.pixels.put(`${id}:mask`, mask);
-    const l = rasterLayer(spec.model.name, { file: id }, region.w, region.h, {
-      x: region.x + region.w / 2,
-      y: region.y + region.h / 2,
-    });
-    addLayer(
+    const cov = new Uint8Array(region.w * region.h).map((_, i) => alpha.data[i * 4 + 3] ?? 0);
+    const id = addMaskedLayer(
       c,
-      {
-        ...l,
-        id,
-        mask: {
-          ref: { file: `${id}.mask` },
-          ...region,
-          enabled: true,
-          invert: false,
-          feather: 0,
-          density: 1,
-        },
-      },
+      renderCrop(c, p.source, region, false),
+      cov,
+      region,
+      spec.model.name,
       "removeBackground",
     );
     return { layerId: id, count: 1 };
@@ -502,6 +540,41 @@ export async function runAction(
   c.store.set({ active: top });
   addLayer(c, layer, `ai-${spec.action}`);
   return { layerId: id, count: out.canvases.length };
+}
+
+/** A new raster layer holding `copy` over `region`, with `cov` as its mask (non-destructive cut-out). */
+export function addMaskedLayer(
+  c: Ctx,
+  copy: HTMLCanvasElement,
+  cov: Uint8Array,
+  region: Rect,
+  name: string,
+  label: string,
+) {
+  const id = newId();
+  c.pixels.put(id, copy);
+  c.pixels.put(`${id}:mask`, coverageCanvas(cov, region.w, region.h));
+  const l = rasterLayer(name, { file: id }, region.w, region.h, {
+    x: region.x + region.w / 2,
+    y: region.y + region.h / 2,
+  });
+  addLayer(
+    c,
+    {
+      ...l,
+      id,
+      mask: {
+        ref: { file: `${id}.mask` },
+        ...region,
+        enabled: true,
+        invert: false,
+        feather: 0,
+        density: 1,
+      },
+    },
+    label,
+  );
+  return id;
 }
 
 /** Shows variant `i` of a generative layer (re-blended from the raw result), one undo step. */

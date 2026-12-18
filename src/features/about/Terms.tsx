@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../components";
 import source from "../../../docs/terms.md?raw";
+import notices from "../../../docs/third-party-notices.md?raw";
 
 type Block = { kind: "h" | "p"; text: string } | { kind: "ul"; items: string[] };
 
@@ -20,11 +21,30 @@ export function parseTerms(md: string): Block[] {
 }
 
 const blocks = parseTerms(source);
+const noticeBlocks = parseTerms(notices);
 
 export function TermsDialog({ trigger }: { trigger: ReactElement }) {
   const { t } = useTranslation();
+  return <DocDialog trigger={trigger} title={t("terms.title")} blocks={blocks} />;
+}
+
+/** docs/third-party-notices.md: bundled components and the editor's downloadable models. */
+export function NoticesDialog({ trigger }: { trigger: ReactElement }) {
+  const { t } = useTranslation();
+  return <DocDialog trigger={trigger} title={t("about.notices")} blocks={noticeBlocks} />;
+}
+
+function DocDialog({
+  trigger,
+  title,
+  blocks,
+}: {
+  trigger: ReactElement;
+  title: string;
+  blocks: Block[];
+}) {
   return (
-    <Dialog trigger={trigger} title={t("terms.title")} wide>
+    <Dialog trigger={trigger} title={title} wide>
       <div className="terms">
         {blocks.map((b, i) =>
           b.kind === "h" ? (
