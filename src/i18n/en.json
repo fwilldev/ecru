@@ -4520,7 +4520,14 @@
     "madeWith": "{{action}} with {{model}}",
     "modelGone": "The model is no longer in the catalog.",
     "variantsN_one": "1 variant",
-    "variantsN_other": "{{count}} variants"
+    "variantsN_other": "{{count}} variants",
+    "lorasN_one": "{{count}} LoRA",
+    "lorasN_other": "{{count}} LoRAs",
+    "scope": "Apply to",
+    "scopes": {
+      "image": "Whole image",
+      "layer": "Active layer"
+    }
   },
   "editorLocal": {
     "group": "Local",

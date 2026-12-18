@@ -13,6 +13,11 @@ export interface AssetRef {
   field: string;
 }
 
+/** Tag of the crops and masks the editor uploads for an AI run: hidden from the library grid and the
+ * Studio, still in the activity log and the lineage view. */
+export const EDITOR_INPUT_TAG = "editor-input";
+export const isEditorInput = (a: { tags: string[] }) => a.tags.includes(EDITOR_INPUT_TAG);
+
 export interface Asset {
   id: string;
   kind: AssetKind;

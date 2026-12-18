@@ -8,6 +8,7 @@
 import type { CatalogModel } from "../../../catalog/types";
 import { estimateCost } from "../../../catalog/price";
 import { actions, awaitJob, getState, live } from "../../../data/store";
+import { EDITOR_INPUT_TAG } from "../../../data/assets";
 import { fullOf } from "../../references/common";
 import type { Ctx } from "../actions";
 import { addLayer } from "../actions";
@@ -28,7 +29,16 @@ import { GREY } from "../colors";
 import { loadSource } from "../renderer";
 import { combine, isEmpty, selBounds, type Sel } from "../selection/selection";
 import { blobGet, blobPut } from "../storage";
-import { ACTION_DEFS, jobInput, maskMode, maskSpec, type ActionId, type Sides } from "./actions";
+import {
+  ACTION_DEFS,
+  jobInput,
+  maskMode,
+  maskSpec,
+  sizeRule,
+  type ActionId,
+  type Sides,
+} from "./actions";
+import { layerBox } from "../actions";
 import { decodeMask, encodeMask } from "./mask";
 import { mockResults } from "./mock";
 import { isLocal, type LocalOffer } from "../local/catalog";
@@ -66,6 +76,10 @@ export interface RunSpec {
   part?: local.Part;
   /** Selection results: select the rest instead (Select subject → background). */
   invert?: boolean;
+  /** Instruct / Upscale: this layer alone instead of the whole image. */
+  target?: string;
+  /** LoRAs for models that take them. */
+  loras?: { ref: string; scale: number }[];
 }
 
 export interface RunResult {
@@ -132,19 +146,24 @@ function docBelow(doc: EditorDocument, layerId?: string): EditorDocument {
   return updateLayer(doc, layerId, (l) => ({ ...l, visible: false }));
 }
 
-/** Price of a run: the catalog estimate for one job times the count; null when unknown. */
-export function estimate(spec: Omit<RunSpec, "layerId">, size: [number, number]): number | null {
-  const input = jobInput({
+/** The job input a run would send, with placeholders for the uploads (price and quote). */
+export function priceInput(spec: Omit<RunSpec, "layerId">, size: [number, number]) {
+  return jobInput({
     action: spec.action,
     model: spec.model,
     prompt: spec.prompt,
     image: "estimate",
     mask: spec.model.media.mask ? "estimate" : undefined,
-    size,
+    size: snapSize(size[0], size[1], sizeRule(spec.model)),
     sides: spec.sides,
     strength: spec.strength,
+    loras: spec.loras,
   });
-  return estimateCost(spec.model, input, spec.count)?.totalUsd ?? null;
+}
+
+/** Price of a run: the catalog estimate for one job times the count; null when unknown. */
+export function estimate(spec: Omit<RunSpec, "layerId">, size: [number, number]): number | null {
+  return estimateCost(spec.model, priceInput(spec, size), spec.count)?.totalUsd ?? null;
 }
 
 interface Plan {
@@ -196,6 +215,24 @@ async function plan(c: Ctx, spec: RunSpec): Promise<Plan> {
   }
   const { width: W, height: H } = s.doc;
   const whole = { x: 0, y: 0, w: W, h: H };
+  const target = spec.target ? findLayer(s.doc.layers, spec.target) : null;
+  if (target) {
+    // The layer alone, over its own box (clipped to the canvas).
+    const b = layerBox(target, s.doc);
+    const x = Math.max(0, Math.floor(b?.x ?? 0));
+    const y = Math.max(0, Math.floor(b?.y ?? 0));
+    const region = {
+      x,
+      y,
+      w: Math.max(1, Math.min(W, Math.ceil((b?.x ?? 0) + (b?.w ?? W))) - x),
+      h: Math.max(1, Math.min(H, Math.ceil((b?.y ?? 0) + (b?.h ?? H))) - y),
+    };
+    return {
+      region,
+      cov: new Uint8Array(region.w * region.h).fill(255),
+      source: { ...s.doc, layers: [{ ...target, visible: true, opacity: 1 }] },
+    };
+  }
   const sel = s.sel && !isEmpty(s.sel) ? s.sel : null;
   if (sel && spec.action === "bg_replace") {
     // The selection is the subject: the background around it changes.
@@ -236,7 +273,7 @@ async function generate(
   const m = spec.model;
   const outpaint = spec.action === "expand" && !!m.expand && !!p.inner;
   const area = outpaint && p.inner ? p.inner : p.region;
-  const [sw, sh] = snapSize(area.w, area.h);
+  const [sw, sh] = snapSize(area.w, area.h, sizeRule(m));
   const k = sw / area.w;
   const mode = maskMode(m);
   const crop = resized(
@@ -289,6 +326,7 @@ async function generate(
   const imageId = await actions.importAsset(
     new File([await toBlob(crop)], `editor-${spec.action}-${stamp}.png`, { type: "image/png" }),
     "editor",
+    [EDITOR_INPUT_TAG],
   );
   if (!imageId) throw new Error("upload");
   let maskId: string | undefined;
@@ -299,6 +337,7 @@ async function generate(
       (await actions.importAsset(
         new File([await toBlob(mc)], `editor-mask-${stamp}.png`, { type: "image/png" }),
         "editor",
+        [EDITOR_INPUT_TAG],
       )) ?? undefined;
   }
   const input = jobInput({
@@ -311,6 +350,7 @@ async function generate(
     size: [sw, sh],
     sides,
     strength: spec.strength,
+    loras: spec.loras,
   });
   onPhase("queue");
   const ids = await live.run(
@@ -537,8 +577,15 @@ export async function runAction(
     },
   };
   const top = c.store.s.doc.layers[c.store.s.doc.layers.length - 1]?.id ?? null;
-  c.store.set({ active: top });
+  const target = spec.target && findLayer(c.store.s.doc.layers, spec.target) ? spec.target : null;
+  c.store.set({ active: target ?? top });
   addLayer(c, layer, `ai-${spec.action}`);
+  // The result stands in for the layer it was made from; the original stays, hidden.
+  if (target)
+    c.store.commit(
+      updateLayer(c.store.s.doc, target, (l) => ({ ...l, visible: false })),
+      `ai-${spec.action}`,
+    );
   return { layerId: id, count: out.canvases.length };
 }
 

@@ -1,6 +1,6 @@
 /** Library filters (Phase 9): the same facets as the timeline plus rating, review, tags, collection, date. */
 import type { ContentLevel } from "../../catalog/types";
-import type { Asset, AssetKind } from "../../data/assets";
+import { EDITOR_INPUT_TAG, isEditorInput, type Asset, type AssetKind } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 
 export type ReviewState = NonNullable<Asset["reviewStatus"]>;
@@ -90,6 +90,7 @@ export function fieldMatch(a: Asset, q: Query): boolean {
  * review notes and matches whole words); an asset passes the free words when either side finds it.
  */
 export function matches(a: Asset, f: LibraryFilter, hits: Set<string> | null = null): boolean {
+  if (isEditorInput(a) && !f.tags.includes(EDITOR_INPUT_TAG)) return false;
   if (f.kinds.length && !f.kinds.includes(a.kind)) return false;
   if (f.providers.length && !f.providers.includes(a.provider)) return false;
   if (f.models.length && !f.models.includes(a.modelName)) return false;

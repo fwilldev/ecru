@@ -960,7 +960,11 @@ export const actions = {
    * Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). The entry
    * begins here (so it carries the source) and is handed to `asset_import`, which logs into it.
    */
-  async importAsset(file: File, source: ActivitySource = "library"): Promise<string | null> {
+  async importAsset(
+    file: File,
+    source: ActivitySource = "library",
+    tags: string[] = [],
+  ): Promise<string | null> {
     if (state.scenario !== "live") {
       const rnd = rng(Date.now());
       const a = localAsset(
@@ -976,7 +980,7 @@ export const actions = {
         file.name,
         rnd,
       );
-      set((s) => ({ assets: [...s.assets, a] }));
+      set((s) => ({ assets: [...s.assets, { ...a, tags: [...a.tags, ...tags] }] }));
       return a.id;
     }
     try {
@@ -998,6 +1002,10 @@ export const actions = {
         throw e;
       });
       const a = toAsset(item, catalog(), state.project);
+      if (tags.length) {
+        a.tags = [...new Set([...a.tags, ...tags])];
+        await assetsTag([a.id], tags, []).catch(() => undefined);
+      }
       set((s) => ({ assets: [...s.assets.filter((x) => x.id !== a.id), a] }));
       return a.id;
     } catch (e) {

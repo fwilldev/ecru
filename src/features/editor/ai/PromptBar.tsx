@@ -40,7 +40,9 @@ import type { Ctx } from "../actions";
 import { blobGet } from "../storage";
 import { ACTIONS, ACTION_DEFS, modelsFor, unavailable, type ActionId, type Sides } from "./actions";
 import { snapSize, sidesForAspect } from "./region";
-import { chooseVariant, estimate } from "./run";
+import { chooseVariant, estimate, priceInput } from "./run";
+import { LoraPick, loraInput, type PickedLora } from "./LoraPick";
+import { live } from "../../../data/store";
 import { EDITOR_SAMPLES } from "./samples";
 import { setAi, startRun, useAi } from "./state";
 import { isLocal, localOffers } from "../local/catalog";
@@ -108,6 +110,15 @@ export function PromptBar({ c }: { c: Ctx }) {
   const [invert, setInvert] = useState(false);
   const [refs, setRefs] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+  const [loras, setLoras] = useState<PickedLora[]>([]);
+  const [scope, setScope] = useState<"image" | "layer">("image");
+  const activeId = useEd(store, (s) => s.active);
+  const activeLayer = doc.layers.find((l) => l.id === activeId);
+  // Instruct and Upscale can take the active pixel layer alone.
+  const scoped =
+    (picked === "instruct" || picked === "upscale" || (!picked && !hasSel)) &&
+    doc.layers.length > 1 &&
+    (activeLayer?.kind === "raster" || activeLayer?.kind === "generative");
   const def = ACTION_DEFS[action];
   // One prompt per action: a selection text is not a fill prompt.
   const prompt = prompts[action] ?? "";
@@ -134,10 +145,41 @@ export function PromptBar({ c }: { c: Ctx }) {
     fillHole,
     part,
     invert,
+    target:
+      scoped && scope === "layer" && (action === "instruct" || action === "upscale")
+        ? (activeId ?? undefined)
+        : undefined,
+    loras: model?.lora ? loraInput(loras) : [],
   };
   const onDevice = !!model && isLocal(model);
   const missing = model && isLocal(model) && !model.installed ? model : null;
-  const price = spec && !onDevice ? estimate(spec, size) : null;
+  const catalogPrice = spec && !onDevice ? estimate(spec, size) : null;
+  const quoteKey =
+    spec && !onDevice
+      ? `${offerKey(spec.model)}|${JSON.stringify(priceInput(spec, size))}|${spec.count}`
+      : "";
+  const [quoted, setQuoted] = useState<{ key: string; usd: number | null } | null>(null);
+  useEffect(() => {
+    if (!spec || onDevice || getState().scenario !== "live") return;
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      // The provider's free quote where it has one, as in the Composer; the catalog price otherwise.
+      void live
+        .quote(spec.model, priceInput(spec, size))
+        .then(
+          (usd) =>
+            !stale && setQuoted({ key: quoteKey, usd: usd === null ? null : usd * spec.count }),
+        )
+        .catch(() => undefined);
+    }, 400);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+    // The key covers model, input and count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey]);
+  const price = quoted?.key === quoteKey && quoted.usd !== null ? quoted.usd : catalogPrice;
   const local = def.result === "local";
   const remover = modelsFor("remove", catalog).find((m) => !isLocal(m) || m.installed);
   const slots = (model?.media.images ?? []).reduce((n, s) => n + s.max, 0);
@@ -281,6 +323,21 @@ export function PromptBar({ c }: { c: Ctx }) {
                 onValueChange={(v) => setOffers((o) => ({ ...o, [action]: v }))}
               />
             </div>
+          )}
+          {model && !local && model.lora && (
+            <LoraPick model={model} value={loras} onChange={setLoras} />
+          )}
+          {scoped && (action === "instruct" || action === "upscale") && (
+            <Select
+              compact
+              aria-label={t("editorAi.scope")}
+              value={scope}
+              onValueChange={(v) => setScope(v as "image" | "layer")}
+              options={(["image", "layer"] as const).map((k) => ({
+                value: k,
+                label: t(`editorAi.scopes.${k}`),
+              }))}
+            />
           )}
           {action === "expand" && (
             <Select

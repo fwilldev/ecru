@@ -52,7 +52,7 @@ import {
   toast,
 } from "../../components";
 import { formatUsd } from "../../catalog/price";
-import type { Asset } from "../../data/assets";
+import { isEditorInput, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
@@ -153,6 +153,7 @@ function TimelineInner({
   const visible = useMemo(() => {
     let list = assets.filter(
       (a) =>
+        (lineageOnly || !isEditorInput(a)) &&
         pass(filters.kind, a.kind) &&
         pass(filters.model, a.modelName) &&
         pass(filters.provider, a.provider) &&

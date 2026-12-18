@@ -4,7 +4,8 @@
  * size, refine strength). The runner (`run.ts`) renders the pixels and sends the job.
  */
 import { buildInput, type Values } from "../../../catalog/input";
-import { denoiseValue, refinerOf, sizeFor } from "../../../catalog/refiner";
+import { denoiseValue, optionMp, refinerOf, sizeFor } from "../../../catalog/refiner";
+import { DEFAULT_RULE, type SizeRule } from "./region";
 import type { CatalogModel, ExpandSpec, MaskSpec, Task } from "../../../catalog/types";
 import { isLocal } from "../local/catalog";
 import type { Purpose } from "../local/models";
@@ -190,8 +191,13 @@ export function modelsFor(a: ActionId, catalog: CatalogModel[]): CatalogModel[] 
   if (a === "detail") return images.filter(refines);
   const own = images.filter((m) => def.tasks.some((t) => m.tasks.includes(t)));
   if (!def.editFallback) return [...ready, ...own, ...later];
+  // Instruction edits have no selection: inpaint-only models (a required mask) cannot run them.
   const edit = images.filter(
-    (m) => m.tasks.includes("edit") && !own.includes(m) && !!m.media.images?.length,
+    (m) =>
+      m.tasks.includes("edit") &&
+      !own.includes(m) &&
+      !!m.media.images?.length &&
+      !(def.selection === "none" && a !== "expand" && m.media.mask?.required),
   );
   // Without a mask field an edit model cannot keep the unmasked area itself; Ecru composites it.
   const masked = edit.filter((m) => m.media.mask);
@@ -299,6 +305,29 @@ export function expandFields(spec: ExpandSpec, w: number, h: number, sides: Side
   }
 }
 
+/**
+ * The size rule of a model from its catalog entry: the largest resolution option bounds area and
+ * side; width / height inputs give their own limits; ComfyUI templates take multiples of 8.
+ */
+export function sizeRule(m: CatalogModel): SizeRule {
+  const r: SizeRule = { ...DEFAULT_RULE };
+  if (isLocal(m)) return r;
+  if (m.workflow) r.multiple = 8;
+  const res = m.controls.find((c) => c.kind === "resolution");
+  const opts = (res?.options ?? []).flatMap((o) => optionMp(o) ?? []);
+  if (opts.length) {
+    r.maxMp = Math.max(...opts.map((o) => o.mp));
+    r.maxSide = Math.max(...opts.map((o) => o.side));
+  }
+  for (const k of ["width", "height", "image_width", "image_height"]) {
+    const spec = m.extra[k];
+    if (spec?.maximum) r.maxSide = Math.min(r.maxSide, spec.maximum);
+    if (spec?.minimum) r.minSide = Math.min(r.maxSide, Math.max(r.minSide, spec.minimum));
+  }
+  r.minSide = Math.min(r.minSide, r.maxSide);
+  return r;
+}
+
 export interface JobParts {
   action: ActionId;
   model: CatalogModel;
@@ -315,6 +344,8 @@ export interface JobParts {
   /** Improve detail: 0…1. */
   strength?: number;
   values?: Values;
+  /** LoRAs for models that take them (`{{lora:id}}` refs, resolved by the core). */
+  loras?: { ref: string; scale: number }[];
 }
 
 /** The job input for one model and action. */
@@ -340,7 +371,7 @@ export function jobInput(p: JobParts): Record<string, unknown> {
     images,
     videos: [],
     ...(p.mask && maskMode(m) === "field" ? { mask: p.mask } : {}),
-    loras: [],
+    loras: m.lora ? (p.loras ?? []) : [],
   });
   const outpaint = p.action === "expand" && !!m.expand;
   // An output size near the crop: the size option reaching it, or the model's own choice.
