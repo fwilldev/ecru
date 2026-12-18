@@ -49,6 +49,8 @@ import { AssetPicker, fullOf } from "../references/common";
 import { Compositor, contentKey, TEXTURE_BUDGET } from "./compositor/compositor";
 import {
   DOC_MAX,
+  DOC_VERSION,
+  rasterLayer,
   newDocument,
   newId,
   parseDocument,
@@ -68,11 +70,13 @@ import { HistoryPanel } from "./panels/History";
 import { PromptBar, VariantsStrip } from "./ai/PromptBar";
 import { setAi } from "./ai/state";
 import { DepthRangeDialog, RefineEdgeDialog } from "./local/SelectDialogs";
+import { ExportDialog } from "./panels/ExportDialog";
+import { BatchDialog } from "./panels/BatchDialog";
 import type { Ctx } from "./actions";
 import * as act from "./actions";
 import { loadSource } from "./renderer";
 import { saveEdit, exportType, type SaveFormat } from "./save";
-import { docDelete, docGet, docPut, docSaved } from "./storage";
+import { blobPut, docDelete, docGet, docPut, docSaved, THUMB, THUMB_FILE } from "./storage";
 import { combine, isEmpty } from "./selection/selection";
 import { encodeMask } from "./ai/mask";
 import { stepZoom, zoomAt } from "./tools/view";
@@ -84,11 +88,14 @@ import { BLACK, WHITE } from "./colors";
 
 export type OpenAs =
   | { kind: "new" }
+  /** A new canvas without a source asset; `color` null = transparent. */
+  | { kind: "blank"; w: number; h: number; color: string | null }
   | { kind: "draft"; docId: string }
   | { kind: "recipe"; recipe: Recipe }
   | { kind: "local"; ops: LocalOp[] };
 
 export interface Session {
+  /** The asset the document edits; "" for a blank canvas or an imported PSD. */
   sourceId: string;
   open: OpenAs;
   mode: "full" | "mask";
@@ -105,10 +112,16 @@ type Loaded =
 const AUTOSAVE_MS = 1200;
 
 async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string) {
-  const asset = findAsset(s.sourceId);
-  const url = (asset && fullOf(asset.id)) ?? `media://asset/${s.sourceId}`;
-  const { bitmap, original } = await loadSource(url, Math.min(DOC_MAX, comp.maxTexture));
-  const [bw, bh] = [bitmap.width, bitmap.height];
+  let bitmap: ImageBitmap | null = null;
+  let original: [number, number] | null = null;
+  if (s.sourceId) {
+    const asset = findAsset(s.sourceId);
+    const url = (asset && fullOf(asset.id)) ?? `media://asset/${s.sourceId}`;
+    const r = await loadSource(url, Math.min(DOC_MAX, comp.maxTexture));
+    bitmap = r.bitmap;
+    original = r.original;
+  }
+  const [bw, bh] = bitmap ? [bitmap.width, bitmap.height] : [0, 0];
   let docId = newId();
   let doc: EditorDocument;
   switch (s.open.kind) {
@@ -139,29 +152,69 @@ async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string
       doc = fromLocalOps(ops, s.sourceId, bw, bh, logos, measurer(ctx));
       break;
     }
+    case "blank":
+      doc = blankDocument(s.open, t("editorHome.background"));
+      break;
     default:
+      if (!bitmap) throw new Error(t("editor.loadFailed"));
       doc = newDocument(s.sourceId, bw, bh);
   }
   const pixels = new Pixels(comp, docId);
-  // The opened source: "before" of compare, and the background's pixels when they still are the source.
-  const canvas = document.createElement("canvas");
-  canvas.width = bw;
-  canvas.height = bh;
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  comp.upload(contentKey("before"), canvas, bw, bh);
-  for (const l of doc.layers)
-    if (
-      l.kind === "raster" &&
-      !l.look &&
-      "asset" in l.pixels &&
-      l.pixels.asset === s.sourceId &&
-      l.w === bw &&
-      l.h === bh
-    )
-      pixels.seed(l.id, canvas);
+  if (bitmap) {
+    // The opened source: "before" of compare, and the background's pixels when they still are it.
+    const canvas = document.createElement("canvas");
+    canvas.width = bw;
+    canvas.height = bh;
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    comp.upload(contentKey("before"), canvas, bw, bh);
+    for (const l of doc.layers)
+      if (
+        l.kind === "raster" &&
+        !l.look &&
+        "asset" in l.pixels &&
+        l.pixels.asset === s.sourceId &&
+        l.w === bw &&
+        l.h === bh
+      )
+        pixels.seed(l.id, canvas);
+  }
+  if (s.open.kind === "blank") {
+    const bg = doc.layers[0];
+    const canvas = document.createElement("canvas");
+    canvas.width = doc.width;
+    canvas.height = doc.height;
+    const ctx = canvas.getContext("2d");
+    if (ctx && s.open.color) {
+      ctx.fillStyle = s.open.color;
+      ctx.fillRect(0, 0, doc.width, doc.height);
+    }
+    if (bg) pixels.put(bg.id, canvas);
+  }
   await pixels.sync(doc);
-  return { docId, doc, pixels, original, work: [bw, bh] as [number, number] };
+  const size: [number, number] = [doc.width, doc.height];
+  return {
+    docId,
+    doc,
+    pixels,
+    original: original ?? size,
+    work: bitmap ? ([bw, bh] as [number, number]) : size,
+  };
+}
+
+/** A blank canvas: one pixel layer, filled with `color` or transparent. */
+function blankDocument(o: { w: number; h: number; color: string | null }, name: string) {
+  const w = Math.round(Math.min(DOC_MAX, Math.max(1, o.w)));
+  const h = Math.round(Math.min(DOC_MAX, Math.max(1, o.h)));
+  const id = newId();
+  const doc: EditorDocument = {
+    v: DOC_VERSION,
+    width: w,
+    height: h,
+    layers: [{ ...rasterLayer(name, { file: id }, w, h), id }],
+    seed: 1,
+  };
+  return doc;
 }
 
 export function Workspace({ session: s, onClose }: { session: Session; onClose: () => void }) {
@@ -288,7 +341,11 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
 
 async function persist(c: Ctx, source: string) {
   const doc = await c.pixels.persist(c.store.s.doc);
-  await docPut(c.store.s.docId, source, serializeDocument(doc));
+  await docPut(c.store.s.docId, source || null, serializeDocument(doc));
+  // The Editor page shows drafts with this thumbnail (JPEG, small).
+  const thumb = c.comp.thumbnail(c.store.s.doc, THUMB);
+  const blob = await new Promise<Blob | null>((ok) => thumb.toBlob(ok, "image/jpeg", 0.8));
+  if (blob) await blobPut(c.store.s.docId, THUMB_FILE, blob).catch(() => undefined);
 }
 
 function handleKey(
@@ -440,8 +497,22 @@ function runShortcut(id: ShortcutId, c: Ctx) {
     case "editor.save":
       document.querySelector<HTMLButtonElement>(".edp-save")?.click();
       return;
+    case "editor.export":
+      window.dispatchEvent(new Event(EXPORT_EVENT));
+      return;
+    case "editor.rulers":
+      return store.set({ rulers: !s.rulers });
+    case "editor.grid":
+      return store.set({ grid: { ...s.grid, show: !s.grid.show } });
+    case "editor.guides":
+      return store.set({ guidesShown: !s.guidesShown });
+    case "editor.snap":
+      return store.set({ snap: !s.snap });
   }
 }
+
+const EXPORT_EVENT = "ecru-editor-export";
+const GRID_SIZES = [8, 16, 32, 64, 128, 256];
 
 function Ready({
   c,
@@ -477,6 +548,17 @@ function Ready({
   const [range, setRange] = useState(false);
   const [refine, setRefine] = useState(false);
   const [depthOpen, setDepthOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [batching, setBatching] = useState(false);
+  const rulers = useEd(store, (x) => x.rulers);
+  const grid = useEd(store, (x) => x.grid);
+  const guidesShown = useEd(store, (x) => x.guidesShown);
+  const snap = useEd(store, (x) => x.snap);
+  useEffect(() => {
+    const open = () => !mask && setExporting(true);
+    window.addEventListener(EXPORT_EVENT, open);
+    return () => window.removeEventListener(EXPORT_EVENT, open);
+  });
   const fileInput = useRef<HTMLInputElement>(null);
   const changed = index > 0 || historyLen > 1;
   const mask = s.mode === "mask";
@@ -488,36 +570,45 @@ function Ready({
         toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
       );
 
+  const asset = findAsset(s.sourceId);
+  const assetName = asset
+    ? t("editorPro.assetName", { name: asset.modelName })
+    : t("editorHome.untitled");
+
+  /** A rendered image as a new library asset with the document behind it (then closes). */
+  const toLibrary = async (blob: Blob, webp: boolean) => {
+    await persist(c, s.sourceId);
+    const project = getState().project;
+    const item = await saveEdit(blob, {
+      sourceId: s.sourceId,
+      recipe: null,
+      doc: store.s.docId,
+      webp,
+      project,
+      name: assetName,
+    });
+    await docSaved(store.s.docId, item.id);
+    const made = toAsset(item, [], project);
+    markFinished([made.id]);
+    actions.addAssets([made]);
+    toast({ tone: "ok", title: t("editor.saved") });
+    onClose();
+  };
+
   const save = async (format: SaveFormat) => {
     if (getState().scenario !== "live") {
       toast({ tone: "info", title: t("editor.save"), description: t("prototype.notWired") });
       return;
     }
-    const asset = findAsset(s.sourceId);
     setSaving(true);
     try {
-      await persist(c, s.sourceId);
       const canvas = c.comp.exportCanvas(store.s.doc);
       const type = format === "image/webp" ? "image/png" : format;
       const blob = await new Promise<Blob>((ok, fail) =>
         canvas.toBlob((b) => (b ? ok(b) : fail(new Error("encode"))), type, 0.95),
       );
       canvas.width = canvas.height = 0;
-      const project = getState().project;
-      const item = await saveEdit(blob, {
-        sourceId: s.sourceId,
-        recipe: null,
-        doc: store.s.docId,
-        webp: format === "image/webp",
-        project,
-        name: t("editorPro.assetName", { name: asset?.modelName ?? "" }),
-      });
-      await docSaved(store.s.docId, item.id);
-      const made = toAsset(item, [], project);
-      markFinished([made.id]);
-      actions.addAssets([made]);
-      toast({ tone: "ok", title: t("editor.saved") });
-      onClose();
+      await toLibrary(blob, format === "image/webp");
     } catch (e) {
       toast({ tone: "err", title: t("editor.saveFailed"), description: String(e) });
       setSaving(false);
@@ -580,6 +671,50 @@ function Ready({
                   {t("editorPro.tool.crop")}
                 </MenuItem>
                 <MenuItem onSelect={() => act.flattenAll(c)}>{t("editorPro.flatten")}</MenuItem>
+                <MenuSeparator />
+                <MenuItem onSelect={() => setExporting(true)}>{t("editorExport.menu")}</MenuItem>
+                <MenuItem onSelect={() => setBatching(true)}>{t("editorBatch.menu")}</MenuItem>
+              </MenuContent>
+            </Menu>
+            <Menu>
+              <MenuTrigger asChild>
+                <Button size="sm" variant="ghost" icon={<ChevronDown />}>
+                  {t("editorView.menu")}
+                </Button>
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem onSelect={() => store.set({ rulers: !rulers })}>
+                  {t(rulers ? "editorView.hideRulers" : "editorView.showRulers")}
+                </MenuItem>
+                <MenuItem onSelect={() => store.set({ guidesShown: !guidesShown })}>
+                  {t(guidesShown ? "editorView.hideGuides" : "editorView.showGuides")}
+                </MenuItem>
+                <MenuItem onSelect={() => store.set({ grid: { ...grid, show: !grid.show } })}>
+                  {t(grid.show ? "editorView.hideGrid" : "editorView.showGrid")}
+                </MenuItem>
+                <MenuItem onSelect={() => store.set({ snap: !snap })}>
+                  {t(snap ? "editorView.snapOff" : "editorView.snapOn")}
+                </MenuItem>
+                <MenuSeparator />
+                {GRID_SIZES.map((n) => (
+                  <MenuItem
+                    key={n}
+                    onSelect={() => store.set({ grid: { show: true, size: n } })}
+                  >
+                    {t(grid.size === n ? "editorView.gridSizeOn" : "editorView.gridSize", { n })}
+                  </MenuItem>
+                ))}
+                <MenuSeparator />
+                <MenuItem
+                  disabled={!doc.guides?.length}
+                  onSelect={() => {
+                    const next = { ...store.s.doc };
+                    delete next.guides;
+                    store.commit(next, "guidesClear");
+                  }}
+                >
+                  {t("editorView.clearGuides")}
+                </MenuItem>
               </MenuContent>
             </Menu>
           </>
@@ -727,7 +862,12 @@ function Ready({
             {t("mask.save")}
           </Button>
         ) : (
-          <SaveButton saving={saving} defaultFormat={defaultFormat} onSave={(f) => void save(f)} />
+          <SaveButton
+            saving={saving}
+            defaultFormat={defaultFormat}
+            onSave={(f) => void save(f)}
+            onExport={() => setExporting(true)}
+          />
         )}
       </div>
       <ToolOptions c={c} />
@@ -831,6 +971,24 @@ function Ready({
         }}
       />
       <ModifyDialog c={c} op={modify} onClose={() => setModify(null)} />
+      {!mask && (
+        <ExportDialog
+          key={exporting ? "export-open" : "export-shut"}
+          c={c}
+          open={exporting}
+          onClose={() => setExporting(false)}
+          name={assetName}
+          toLibrary={toLibrary}
+        />
+      )}
+      {!mask && (
+        <BatchDialog
+          key={batching ? "batch-open" : "batch-shut"}
+          c={c}
+          open={batching}
+          onClose={() => setBatching(false)}
+        />
+      )}
       <RefineEdgeDialog
         key={refine ? "refine-open" : "refine-shut"}
         c={c}
@@ -894,10 +1052,12 @@ function SaveButton({
   saving,
   defaultFormat,
   onSave,
+  onExport,
 }: {
   saving: boolean;
   defaultFormat: SaveFormat;
   onSave: (f: SaveFormat) => void;
+  onExport: () => void;
 }) {
   const { t } = useTranslation();
   const FORMATS: SaveFormat[] = ["image/png", "image/jpeg", "image/webp"];
@@ -923,6 +1083,8 @@ function SaveButton({
               {t(`editorPro.format.${f.slice(6)}` as TKey)}
             </MenuItem>
           ))}
+          <MenuSeparator />
+          <MenuItem onSelect={onExport}>{t("editorExport.menu")}</MenuItem>
         </MenuContent>
       </Menu>
     </div>

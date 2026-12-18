@@ -5,6 +5,7 @@ export const TABS = [
   "chat",
   "templates",
   "library",
+  "editor",
   "tools",
   "references",
   "loras",

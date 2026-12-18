@@ -834,6 +834,44 @@ export class Compositor {
     return out;
   }
 
+  /** The whole canvas scaled to fit `max` pixels (draft thumbnails); one compositor run. */
+  thumbnail(doc: EditorDocument, max: number): HTMLCanvasElement {
+    const gl = this.gl;
+    const k = Math.min(1, max / Math.max(doc.width, doc.height));
+    const view: View = {
+      ox: 0,
+      oy: 0,
+      scale: k,
+      width: Math.max(1, Math.round(doc.width * k)),
+      height: Math.max(1, Math.round(doc.height * k)),
+    };
+    const acc = this.stack(doc.layers, doc, view);
+    const t8 = must(gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, t8);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, view.width, view.height);
+    const f8 = must(gl.createFramebuffer());
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f8);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t8, 0);
+    const p = this.progs.output;
+    this.use(p, view, doc.seed);
+    this.bindTex(0, acc.t);
+    gl.uniform1i(p.u("uSrc"), 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f8);
+    gl.viewport(0, 0, view.width, view.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8ClampedArray(view.width * view.height * 4);
+    gl.readPixels(0, 0, view.width, view.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.deleteFramebuffer(f8);
+    gl.deleteTexture(t8);
+    this.release(acc);
+    this.trim(this.canvas.width, this.canvas.height);
+    const out = document.createElement("canvas");
+    out.width = view.width;
+    out.height = view.height;
+    out.getContext("2d")?.putImageData(new ImageData(px, view.width, view.height), 0, 0);
+    return out;
+  }
+
   /** RGBA of the composite under one canvas pixel (eyedropper). */
   sample(doc: EditorDocument, x: number, y: number): [number, number, number, number] {
     const px = this.readRect(doc, { x: Math.floor(x), y: Math.floor(y), w: 1, h: 1 }, 0);

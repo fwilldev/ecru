@@ -17,6 +17,10 @@ export interface DocRow {
   data?: string;
 }
 
+/** Draft thumbnail: a small JPEG beside the document's pixel files. */
+export const THUMB_FILE = "thumb.jpg";
+export const THUMB = 320;
+
 const mem = { docs: new Map<string, DocRow>(), blobs: new Map<string, Blob>() };
 
 export const docList = (): Promise<DocRow[]> =>

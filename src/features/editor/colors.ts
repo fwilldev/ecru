@@ -14,3 +14,7 @@ export const CREAM = "rgb(252 241 208)";
 export const NAVY = "rgb(1 7 54)";
 /** Selection overlay and snap guides. */
 export const MAGENTA = "rgb(224 86 155)";
+/** Default colours of new layer effects and blank canvases. */
+export const GLOW = hex(255, 243, 196);
+export const PINK = hex(224, 86, 155);
+export const INK = hex(27, 34, 56);

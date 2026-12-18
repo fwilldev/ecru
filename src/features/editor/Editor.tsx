@@ -6,11 +6,12 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getState, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { EDIT_FIELD, storedEdit } from "./save";
-import { docCopy, docList, type DocRow } from "./storage";
+import { blobPut, docCopy, docList, docPut, type DocRow } from "./storage";
 import { Workspace, type Session } from "./Workspace";
 import type { LocalOp } from "./localEdit";
 import { edStore, type EdState } from "./store";
 import { docToCss } from "./tools/view";
+import { newId, serializeDocument } from "./document";
 
 let session: Session | null = null;
 const listeners = new Set<() => void>();
@@ -29,10 +30,54 @@ const useSession = () =>
   );
 
 let drafts: DocRow[] = [];
+let allDocs: DocRow[] = [];
 const draftListeners = new Set<() => void>();
-async function refreshDrafts() {
-  drafts = (await docList().catch(() => [])).filter((d) => !d.savedAssetId);
+export async function refreshDrafts() {
+  allDocs = await docList().catch(() => []);
+  drafts = allDocs.filter((d) => !d.savedAssetId);
   for (const l of draftListeners) l();
+}
+
+/** Every stored document (drafts and saved ones), newest first: the Editor page's list. */
+export function useEditorDocs(): DocRow[] {
+  useEffect(() => void refreshDrafts(), []);
+  return useSyncExternalStore(
+    (l) => {
+      draftListeners.add(l);
+      return () => draftListeners.delete(l);
+    },
+    () => allDocs,
+  );
+}
+
+/** Continues a stored draft (with or without a source asset). */
+export function openDraft(row: DocRow) {
+  setSession({
+    sourceId: row.sourceAssetId && canAdjust(row.sourceAssetId) ? row.sourceAssetId : "",
+    open: { kind: "draft", docId: row.id },
+    mode: "full",
+    notice: "continued",
+  });
+}
+
+/** A new canvas without a source image. */
+export function openBlank(w: number, h: number, color: string | null) {
+  setSession({ sourceId: "", open: { kind: "blank", w, h, color }, mode: "full" });
+}
+
+/** Imports a PSD as a new draft and opens it; returns what could not be kept. */
+export async function openPsd(file: File) {
+  const { importPsd } = await import("./psd");
+  const { doc, files, lost } = importPsd(await file.arrayBuffer());
+  const id = newId();
+  for (const [name, canvas] of files) {
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
+    if (blob) await blobPut(id, name, blob);
+  }
+  await docPut(id, null, serializeDocument(doc));
+  await refreshDrafts();
+  setSession({ sourceId: "", open: { kind: "draft", docId: id }, mode: "full" });
+  return lost;
 }
 let draftsLoaded = false;
 

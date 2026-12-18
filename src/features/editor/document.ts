@@ -7,6 +7,7 @@
 import { BLEND_MODES, type BlendMode } from "./compositor/blend";
 import { parseAdjustment, parseFilter, type Adjustment, type Filter } from "./adjustments";
 import type { ShapeOp, TextOp } from "./localEdit";
+import { BLACK, GLOW, PINK } from "./colors";
 
 /** v2 (P4) adds layer effects, perspective quads, liquify fields, guides and linked masks. */
 export const DOC_VERSION = 2;
@@ -90,7 +91,7 @@ export interface Effect {
 export const defaultEffect = (type: EffectType): Effect => ({
   type,
   enabled: true,
-  color: type === "outer_glow" ? "#fff3c4" : type === "color_overlay" ? "#e0569b" : "#000000",
+  color: type === "outer_glow" ? GLOW : type === "color_overlay" ? PINK : BLACK,
   opacity: type === "drop_shadow" ? 0.6 : type === "outer_glow" ? 0.75 : 1,
   size: type === "stroke" ? 3 : 12,
   distance: type === "drop_shadow" ? 10 : 0,

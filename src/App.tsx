@@ -20,6 +20,7 @@ import { DeleteDialog } from "./features/library/Trash";
 import { HiresDialog } from "./features/hires/HiresDialog";
 import { TagsHost } from "./features/library/Library";
 import { EditorHost } from "./features/editor/Editor";
+import { EditorPage } from "./features/editor/home/EditorHome";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
 import { EditPromptHost } from "./features/prompt-ai/EditPrompt";
 import { startMcpBridge } from "./features/mcp/bridge";
@@ -41,6 +42,7 @@ const PAGES: Record<Route, ComponentType> = {
   chat: ChatPage,
   templates: TemplatesPage,
   library: LibraryPage,
+  editor: EditorPage,
   tools: ToolsPage,
   references: ReferencesPage,
   loras: LorasPage,
@@ -90,6 +92,7 @@ export default function App() {
   useShortcut("nav.chat", () => navigate("chat"));
   useShortcut("nav.templates", () => navigate("templates"));
   useShortcut("nav.models", () => navigate("models"));
+  useShortcut("nav.editor", () => navigate("editor"));
   useEffect(() => void loadFavorites(), []);
   useEffect(() => loadModelNotes(), []);
 

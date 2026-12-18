@@ -24,6 +24,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Spline,
+  SquarePen,
   UserSquare,
   Wrench,
 } from "lucide-react";
@@ -55,6 +56,7 @@ const TAB_ICON: Record<Tab, ReactNode> = {
   chat: <MessagesSquare />,
   templates: <LayoutTemplate />,
   library: <Images />,
+  editor: <SquarePen />,
   tools: <Wrench />,
   references: <UserSquare />,
   loras: <Layers />,
