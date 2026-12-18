@@ -474,10 +474,10 @@ export function Stage({
     g.translate(ox, oy);
     g.scale(z, z);
     g.lineWidth = 1 / z;
-    g.strokeStyle = "#fff";
+    g.strokeStyle = "white";
     g.setLineDash([]);
     g.stroke(ants.current.path);
-    g.strokeStyle = "#000";
+    g.strokeStyle = "black";
     g.setLineDash([4 / z, 4 / z]);
     g.lineDashOffset = -phase.current / z;
     g.stroke(ants.current.path);
