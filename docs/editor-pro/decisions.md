@@ -233,3 +233,60 @@ build), libx264, libx265, libsvtav1, libvpx, VideoToolbox, AudioToolbox; 488 fil
    is not called because it would need the uploads first.
 8. **Browser preview and sample scenarios** run `ai/mock.ts` (synthetic results, no uploads, no jobs)
    with `ai/samples.ts` models; the live scenario never does.
+
+## D7 Local selection and erase: models, defaults, where things run (P3)
+
+Measured on the same Apple M6 (CPU EP, release build, `local_ai::tests::bench` on a 1024 × 768
+image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at the downloads).
+
+| Model (file)                             | Download | Cold   | Warm   | Used for                        |
+| ---------------------------------------- | -------- | ------ | ------ | ------------------------------- |
+| SAM 2.1 tiny encoder, fp32               | 134 MB   | 0.77 s | 0.51 s | Object select, once per state   |
+| SAM 2.1 tiny encoder, fp16               | 67 MB    | 1.06 s | 0.92 s | rejected (slower on the CPU EP) |
+| SAM 2.1 tiny decoder, fp32               | 21 MB    | ~0.1 s | ~10 ms | every click and the hover       |
+| BiRefNet lite, fp16 (fixed 1024²)        | 115 MB   | 12.0 s | 14.4 s | Select subject, Remove bg       |
+| BiRefNet lite, fp32                      | 224 MB   | 14.2 s | 10.7 s | rejected (2× download, same ~s) |
+| MODNet, fp32 (512 long side)             | 26 MB    | 0.28 s | 58 ms  | portrait subject (fast option)  |
+| MediaPipe selfie multiclass (256²)       | 16 MB    | 61 ms  | 26 ms  | face, hair, skin, clothes, bg   |
+| Depth Anything V2 Small, fp16 (518 long) | 50 MB    | 0.64 s | 0.24 s | Depth range                     |
+| MI-GAN pipeline v2 (any size)            | 28 MB    | 0.37 s | 0.20 s | Remove (default)                |
+| LaMa, fp32 (fixed 512²)                  | 208 MB   | 4.0 s  | 1.15 s | Remove, higher quality          |
+
+1. **Everything runs in the core on the CPU EP** (`local_ai.rs`, D1), on every OS. Windows does not
+   try DirectML: one code path, and the CPU numbers above are acceptable for every model but
+   BiRefNet. `DirectML.dll` still ships next to `ecru.exe` because pyke's static ONNX Runtime links
+   it (`build.rs` copies it from the ort-sys output to `binaries/`; resource in
+   `tauri.windows.conf.json`).
+2. **Defaults per purpose** (`config/local-models.json`, one `default` each): SAM 2.1 tiny fp32
+   (faster than fp16 on the CPU EP, which converts fp16 back to fp32 around most ops), BiRefNet lite
+   fp16 (general subjects; slow, so the bar shows "Running on this computer…" and MODNet is the
+   portrait option), MediaPipe selfie multiclass, Depth Anything V2 Small fp16, MI-GAN. Downloads are
+   pinned to a Hugging Face commit and checked by SHA-256 while streaming (`.part`, renamed on
+   success).
+3. **MediaPipe runs through `ort` too**: Google's selfie multiclass weights exist as an ONNX
+   conversion under Apache-2.0 (`senty-au/selfie_multiclass_256x256-ONNX`), so no WASM in the WebView
+   and no CSP change. Face = class 3, hair = 1, skin = 2 + 3, clothes = 4, background = 0 (softmax
+   in the core).
+4. **SAM embedding cache**: key = document id + a serial per document object + the pixel tick
+   (`tools/objectSelect.ts › embedKey`), so any edit re-embeds on the next click; the core keeps the
+   last two embeddings. The image is the composite of all layers, stretched to 1024² as the SAM 2
+   processor does. The decoder's logits are upscaled by hand (the `image` crate clamps f32 pixels to
+   0…1 when resizing) and squashed with a sigmoid: soft one-pixel edges.
+5. **Local offers in the pickers**: `local/catalog.ts` turns the list into catalog offers of provider
+   `local` with a `purpose`; `ActionDef.local` names the purpose an action takes. Installed local
+   models lead the list (free, offline), missing ones close it and the bar shows **Download (size)**
+   in place of Run. They never reach the router, the price estimate or the job path.
+6. **Remove runs the P2 pipeline**: region, snapping, masks and blending are the same as for cloud
+   models; the crop (≤ 1536 px long side) goes with the model mask in its alpha, the core fills it
+   (MI-GAN any size, LaMa resized to 512² and back) and returns the crop with only the hole changed.
+   The result is a generative layer like any other (Regenerate works; free).
+7. **Selections from mattes**: Select subject and person parts use the selection result path of P2
+   and read the result's alpha (cloud `bg_remove` cut-outs work the same way, so cloud models are
+   offered for Select subject too). Select by text keeps reading a b/w mask.
+8. **Depth range and Refine edge are dialogs** that preview on the live selection (no history step)
+   and commit one step; Cancel restores. Depth as a mask = the range's coverage added as the active
+   layer's mask. Decontaminate grows the colours of fully selected pixels ring by ring over the edge
+   band (12 px) into the new layer's pixels; alpha comes from the mask.
+9. **macOS minimum 13.4** (`bundle.macOS.minimumSystemVersion`, `MACOSX_DEPLOYMENT_TARGET` in
+   `src-tauri/.cargo/config.toml`) and `libclang_rt.osx.a` linked by `build.rs`, as D1 planned; ort
+   needs Rust 1.92, so `rust-version` moved from 1.89 to 1.92.

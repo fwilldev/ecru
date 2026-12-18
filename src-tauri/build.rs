@@ -27,8 +27,9 @@ fn clang_runtime() {
 }
 
 /// pyke's Windows ONNX Runtime links `DirectML.dll` without delay-loading, so `ecru.exe` does not
-/// start without it next to the exe. ort-sys (feature `copy-dylibs`) put it into the profile dir;
-/// copy it to `binaries/` for the bundle resource in `tauri.windows.conf.json`.
+/// start without it next to the exe. ort-sys (feature `copy-dylibs`) put it into the profile dir
+/// (ort-sys is a direct dependency, so its build script has run); copy it to `binaries/` for the
+/// bundle resource in `tauri.windows.conf.json`.
 fn direct_ml() {
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     // OUT_DIR = target/<profile>/build/ecru-<hash>/out

@@ -10,7 +10,7 @@ Tauri 2 desktop app (React + TypeScript + Vite frontend, Rust core in `src-tauri
 - **Frontend talks only to the Rust core** via Tauri commands/events. Never directly to the router, providers, or the file system.
 - **Router is pinned and unmodified.** Change the version only via `scripts/router.lock.json` (version + SHA256 per target) and `scripts/fetch-router`. Never commit binaries (`src-tauri/binaries/` is gitignored).
 - **No upstream PRs** to ai-media-router or other projects. Specs and adaptations stay in this repo (`providers/`).
-- **Package manager is pnpm.** Rust toolchain ≥ 1.89.
+- **Package manager is pnpm.** Rust toolchain ≥ 1.92.
 - Never trigger paid generations in tests or CI.
 
 ## Checks before committing

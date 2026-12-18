@@ -108,6 +108,7 @@ Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 | Eyedropper                                                            | samples the composite; Alt picks the background colour                                                                                                              |
 | Text, shape                                                           | add text and shape layers (local-edit drawing); edit them in Properties                                                                                             |
 | Rectangle, ellipse, lasso, polygon lasso, selection brush, magic wand | Shift adds, Alt subtracts, Shift+Alt intersects; the options bar sets the default mode                                                                              |
+| Object select (⇧W)                                                    | local SAM 2.1: click adds, Alt-click removes, drag a box; the hover shows what a click would pick; Enter or Esc finishes; see "Local models"                        |
 
 Painting tools work on pixel layers and masks only; other layers say "rasterize first". Every tool
 respects the selection.
@@ -154,10 +155,33 @@ copy with a mask, Split into layers adds one layer per result, Extract to layer 
 pixels locally and can fill the hole with Remove. Details and the pipeline:
 [editor-pro/README.md](editor-pro/README.md#ai-actions-p2).
 
+## Local models
+
+The editor can select and erase on this computer for free, offline once a model is downloaded
+(details: [editor-pro/README.md](editor-pro/README.md#local-models-p3)). Each model downloads on
+first use; where one is missing, the editor shows **Download _name_ (size)** in its place.
+Settings › Local › Editor models lists them with size and licence, shows the folder and deletes
+them.
+
+- **Object select** (tool ⇧W or Select menu): click the object, Alt-click what should not belong,
+  or drag a box around it. The first use analyses the image (about half a second), later clicks
+  answer at once. The options bar's mode (new / add / subtract / intersect) applies to the result.
+- **Select subject / background** and **Select person parts** (face, hair, skin, clothes,
+  background) are prompt-bar actions (also under Select › Subject… and Person parts…). Local models
+  are marked _Local_ and cost nothing; cloud background removers work too.
+- **Remove** and **Remove background** offer MI-GAN / LaMa and BiRefNet lite / MODNet next to the
+  provider models.
+- **Select › Depth range…** selects by distance (nearest / farthest / softness) or adds the range
+  as a mask to the active layer.
+- **Select › Refine edge…** smooths, feathers or moves the selection's edge and can put the result
+  into a new layer with a mask, with the edge colours decontaminated.
+
 ## Tests
 
 - Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,
-  `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`; Rust `editor::tests`, `db::tests`.
+  `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`, `ai/ai.test.ts`, `local/local.test.ts`;
+  Rust `editor::tests`, `db::tests`, `local_models::tests`, `local_ai::tests` (the real models run
+  with `--include-ignored`, see the feature README).
 - Browser: `scripts/smoke-editor-p1.mjs` (Playwright WebKit against `pnpm exec vite`), screenshots in
   `docs/report-editor-pro/p1/`. It also checks all 16 blend modes through the real compositor
   against the TypeScript reference (`compositor/check.ts`, dev builds only).

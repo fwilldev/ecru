@@ -6,7 +6,7 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome. The ea
 
 Prerequisites:
 
-- Rust ≥ 1.89 via [rustup](https://rustup.rs): `rustup default stable && rustup component add rustfmt clippy`
+- Rust ≥ 1.92 via [rustup](https://rustup.rs): `rustup default stable && rustup component add rustfmt clippy`
 - Node.js ≥ 24 and [pnpm](https://pnpm.io) (version pinned in `package.json`, e.g. via `corepack enable`)
 - Platform dependencies for Tauri: see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
 

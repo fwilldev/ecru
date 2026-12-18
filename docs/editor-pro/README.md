@@ -96,6 +96,29 @@ half) → a generative layer at the region whose `gen` keeps action, prompt, mod
 file, every variant and the job ids. Regenerate re-renders the layers below from the document, never
 from the flattened file.
 
+## Local models (P3)
+
+Free, offline selection and erase on this computer (decisions D7). Rust: `local_models.rs` (list
+from `config/local-models.json`, download into `<app data>/models/<id>/` with progress events
+`local-model-progress` and a SHA-256 check, delete) and `local_ai.rs` (`ort` sessions, one lock;
+commands `local_matte`, `local_parts`, `local_depth`, `local_sam_embed` / `local_sam_has` /
+`local_sam_decode`, `local_inpaint`; raw RGBA in, one byte per pixel out; a missing model answers
+`model_missing:<id>`). Frontend: `src/features/editor/local/` (`models.ts` store and bindings,
+`infer.ts` bindings and input sizes, `catalog.ts` picker offers, `refine.ts` depth range / refine
+edge / decontaminate, `mock.ts` preview stand-ins, `ModelDownload.tsx` download button and Settings
+section, `SelectDialogs.tsx`, `ObjectOptions.tsx`) and `tools/objectSelect.ts`.
+
+| Feature                                             | Where                              | Model (default first)        |
+| --------------------------------------------------- | ---------------------------------- | ---------------------------- |
+| Object select (click, ⌥, box)                       | tool ⇧W, Select › Object select    | SAM 2.1 tiny                 |
+| Select subject / background                         | prompt bar, Select › Subject…      | BiRefNet lite, MODNet, cloud |
+| Remove background (local)                           | prompt bar                         | BiRefNet lite, MODNet, cloud |
+| Face, hair, skin, clothes, bg                       | prompt bar, Select › Person parts… | MediaPipe selfie multiclass  |
+| Depth range, depth as layer mask                    | Select › Depth range…              | Depth Anything V2 Small      |
+| Remove (crop-and-stitch)                            | prompt bar                         | MI-GAN, LaMa, cloud          |
+| Refine edge (smooth, feather, shift, decontaminate) | Select › Refine edge…              | – (pure TypeScript)          |
+| Model manager                                       | Settings › Local › Editor models   | all of the above             |
+
 ## State per phase
 
 - **P1 (done):** the layer editor itself, see [docs/editor.md](../editor.md) (document format,
@@ -108,6 +131,9 @@ from the flattened file.
 - **P2 (done, chat and new ComfyUI templates left for later):** AI actions on the image, see above
   and `docs/phase-reports/editor-pro-p2.md`.
 
+- **P3 (done):** local smart selection and erase, see "Local models (P3)" and
+  `docs/phase-reports/editor-pro-p3.md`.
+
 ## Tools for re-measuring
 
 - `docs/editor-pro/spikes/ort-bench/`: standalone Cargo project (not part of the app) timing SAM 2.1
@@ -117,6 +143,14 @@ from the flattened file.
   modes through the real compositor vs the TypeScript reference. Start `pnpm exec vite --port 5651`,
   then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`. The P0
   compositor spike page was removed in P1 (its numbers stay in decisions D2).
+- `src-tauri/src/local_ai.rs › tests::real_models` and `tests::bench` (`#[ignore]`): every local
+  model on a synthetic image, with latencies. Download the files of `config/local-models.json` into
+  `<dir>/<model id>/`, then `ECRU_TEST_MODELS=<dir> cargo test --release --lib local_ai:: --
+--include-ignored --nocapture` (`bench` reads `ECRU_BENCH=sam:<file>,migan:<file>,…` relative to
+  the directory).
+- `scripts/smoke-editor-p3.mjs`: object select, select subject / parts, depth range, refine edge,
+  local Remove and the Settings section against the preview's stand-ins (`pnpm exec vite --port
+5653`, then `node scripts/smoke-editor-p3.mjs http://localhost:5653 docs/report-editor-pro/p3`).
 - `scripts/smoke-editor-p2.mjs`: every AI action against the browser preview's stand-in results
   (`pnpm exec vite --port 5652`, then `node scripts/smoke-editor-p2.mjs http://localhost:5652
 docs/report-editor-pro/p2`).
