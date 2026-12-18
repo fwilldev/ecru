@@ -3,7 +3,7 @@
  * straighten (about the centre, zoomed so no empty corners show) → crop. The shader gets the inverse:
  * one affine map from an output pixel to a source texture coordinate.
  */
-import type { AspectId, Crop, Geometry } from "./recipe";
+import type { Crop, Geometry } from "./recipe";
 
 /** x' = a·x + b·y + c, y' = d·x + e·y + f */
 export interface Affine {
@@ -77,22 +77,6 @@ export function outToSrc(srcW: number, srcH: number, g: Geometry, crop: Crop = g
 /** Column-major mat3 for `uniformMatrix3fv`. */
 export const mat3 = (m: Affine) => new Float32Array([m.a, m.d, 0, m.b, m.e, 0, m.c, m.f, 1]);
 
-const ASPECT_VALUE: Partial<Record<AspectId, number>> = {
-  "1:1": 1,
-  "4:5": 4 / 5,
-  "3:2": 3 / 2,
-  "16:9": 16 / 9,
-  "9:16": 9 / 16,
-};
-
-/** Width / height of the crop in normalised frame units for an aspect preset, null for free. */
-export function aspectRatioN(aspect: AspectId, ow: number, oh: number): number | null {
-  if (aspect === "free") return null;
-  if (aspect === "original") return 1;
-  const r = ASPECT_VALUE[aspect] ?? 1;
-  return (r * oh) / ow;
-}
-
 /** The largest crop of ratio `rn` inside `c`, centred on it. */
 export function fitAspect(c: Crop, rn: number | null): Crop {
   if (rn === null) return c;
@@ -110,45 +94,3 @@ export const turnCrop = (c: Crop, dir: 1 | -1): Crop =>
 
 export const flipCrop = (c: Crop, axis: "h" | "v"): Crop =>
   axis === "h" ? { ...c, x: 1 - c.x - c.w } : { ...c, y: 1 - c.y - c.h };
-
-export type Handle = "move" | "nw" | "ne" | "sw" | "se";
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** Crop after dragging `handle` by (dx, dy) normalised units from `start`; stays inside the frame. */
-export function dragCrop(
-  start: Crop,
-  handle: Handle,
-  dx: number,
-  dy: number,
-  rn: number | null,
-  min = 0.05,
-): Crop {
-  if (handle === "move") {
-    return {
-      ...start,
-      x: clamp(start.x + dx, 0, 1 - start.w),
-      y: clamp(start.y + dy, 0, 1 - start.h),
-    };
-  }
-  const west = handle.includes("w");
-  const north = handle.includes("n");
-  const ax = west ? start.x + start.w : start.x;
-  const ay = north ? start.y + start.h : start.y;
-  const maxW = west ? ax : 1 - ax;
-  const maxH = north ? ay : 1 - ay;
-  let w = clamp(west ? start.w - dx : start.w + dx, min, maxW);
-  let h = clamp(north ? start.h - dy : start.h + dy, min, maxH);
-  if (rn !== null) {
-    h = w / rn;
-    if (h > maxH) {
-      h = maxH;
-      w = h * rn;
-    }
-    if (h < min) {
-      h = min;
-      w = Math.min(maxW, h * rn);
-    }
-  }
-  return { x: west ? ax - w : ax, y: north ? ay - h : ay, w, h };
-}

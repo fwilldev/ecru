@@ -101,3 +101,11 @@ export function EditorHost() {
   useShortcut("asset.adjust", () => selected && void openEditor(selected), !s && adjustable);
   return s ? <Workspace key={`${s.sourceId}:${s.mode}`} session={s} onClose={() => setSession(null)} /> : null;
 }
+
+declare global {
+  interface Window {
+    /** Dev builds only: lets the smoke test open the mask mode without an inpaint model. */
+    ecruEditor?: { openMaskEditor: typeof openMaskEditor };
+  }
+}
+if (import.meta.env.DEV) window.ecruEditor = { openMaskEditor };

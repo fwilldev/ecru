@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import en from "../../i18n/en.json";
 import {
   apply,
-  aspectRatioN,
-  dragCrop,
   fitAspect,
   flipCrop,
   outToSrc,
@@ -11,7 +9,6 @@ import {
   straightenScale,
   turnCrop,
 } from "./geometry";
-import { edit, history, redo, seal, undo } from "./history";
 import { PRESETS, activePreset, presetAdjust } from "./presets";
 import {
   ADJUST,
@@ -104,45 +101,13 @@ describe("geometry", () => {
     }
   });
 
-  it("fits aspect presets, turns, flips and drags crops", () => {
-    const rn = aspectRatioN("1:1", 400, 200);
-    expect(rn).toBe(0.5);
-    expect(fitAspect({ x: 0, y: 0, w: 1, h: 1 }, rn)).toEqual({ x: 0.25, y: 0, w: 0.5, h: 1 });
-    expect(aspectRatioN("free", 400, 200)).toBeNull();
+  it("fits aspect ratios, turns and flips crops", () => {
+    expect(fitAspect({ x: 0, y: 0, w: 1, h: 1 }, 0.5)).toEqual({ x: 0.25, y: 0, w: 0.5, h: 1 });
     const c = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
     const back = turnCrop(turnCrop(c, 1), -1);
     for (const k of ["x", "y", "w", "h"] as const) expect(back[k]).toBeCloseTo(c[k]);
     const twice = flipCrop(flipCrop(c, "h"), "h");
     expect(twice.x).toBeCloseTo(c.x);
-    const moved = dragCrop(c, "move", 2, 0, null);
-    expect(moved.x).toBeCloseTo(0.7);
-    const grown = dragCrop(c, "se", 1, 1, null);
-    expect(grown.x + grown.w).toBeCloseTo(1);
-    expect(grown.y + grown.h).toBeCloseTo(1);
-    const square = dragCrop(c, "nw", -0.05, 0, 1);
-    expect(square.w).toBeCloseTo(square.h);
-    expect(square.x + square.w).toBeCloseTo(c.x + c.w);
-  });
-});
-
-describe("history", () => {
-  it("coalesces a drag into one step and undoes/redoes", () => {
-    let h = history(0);
-    h = edit(h, 1, "exposure");
-    h = edit(h, 2, "exposure");
-    h = seal(h);
-    h = edit(h, 3, "exposure");
-    expect(h.past).toEqual([0, 2]);
-    h = undo(h);
-    expect(h.present).toBe(2);
-    h = undo(h);
-    expect(h.present).toBe(0);
-    h = undo(h);
-    expect(h.present).toBe(0);
-    h = redo(redo(h));
-    expect(h.present).toBe(3);
-    h = edit(undo(h), 9);
-    expect(h.future).toEqual([]);
   });
 });
 

@@ -162,6 +162,7 @@
   background: var(--bg-0);
   border-right: 1px solid var(--line);
   overflow-y: auto;
+  scrollbar-width: none;
 }
 .edp-tool {
   display: grid;
@@ -603,5 +604,22 @@
   }
   .edp-opt .slider-row {
     width: 110px;
+  }
+}
+
+@media (max-height: 760px) {
+  .edp-tool {
+    height: 24px;
+  }
+  .edp-tool svg {
+    width: 15px;
+    height: 15px;
+  }
+  .edp-tools {
+    gap: 0;
+    padding: var(--sp-1) 0;
+  }
+  .edp-colors {
+    margin-top: var(--sp-1);
   }
 }

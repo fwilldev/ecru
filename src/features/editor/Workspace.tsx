@@ -261,7 +261,8 @@ function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, space: { current: b
   const s = store.s;
   const typing = isEditable(e.target);
   if (typing) {
-    if (e.key === "Escape") (e.target as HTMLElement).blur();
+    // Esc leaves the field and gives the keys back to the editor.
+    if (e.key === "Escape") e.currentTarget.focus();
     return;
   }
   if (e.key === " ") {
@@ -470,7 +471,8 @@ function Ready({
     }, "image/png");
   };
 
-  const close = () => (changed && !mask ? setConfirm(true) : onClose());
+  // A continued or reopened draft asks too, so it can be discarded without editing it first.
+  const close = () => (!mask && (changed || s.open.kind === "draft") ? setConfirm(true) : onClose());
   const notice = original[0] > work[0] ? t("editor.downscaled", { w: work[0], h: work[1], ow: original[0], oh: original[1] }) : null;
   const heavy = c.comp.textureBytes > TEXTURE_BUDGET;
   const defaultFormat = exportType(findAsset(s.sourceId)?.file.format ?? "image/png");
