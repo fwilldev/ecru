@@ -304,7 +304,7 @@ pub fn inpaint(model: &str, s: &mut Session, img: &RgbaImage) -> Result<Vec<u8>,
             d.to_vec()
         }
         "lama" => {
-            // Fixed 512² input: 0…1 image, 1 = hole; output 0…255.
+            // The export takes only 512²; it is resized there and back.
             let small = image::imageops::resize(img, 512, 512, FilterType::Triangle);
             let k = 512 * 512;
             let mut im = vec![0f32; 3 * k];

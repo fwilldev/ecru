@@ -1,6 +1,5 @@
-// Editor Pro P3 smoke in WebKit against the browser preview: local models (download stand-ins in
-// memory, synthetic results from `local/mock.ts`), Object select, Select subject / person parts,
-// Depth range, Refine edge, local Remove and Settings › Local › Editor models, with screenshots.
+// Editor Pro P3 smoke (WebKit, browser preview with `local/mock.ts` stand-ins): local selection,
+// Remove, refine edge, depth range and Settings › Editor models, with screenshots.
 // Usage: `pnpm exec vite --port 5653`, then
 // `node scripts/smoke-editor-p3.mjs http://localhost:5653 docs/report-editor-pro/p3`.
 /* global document, window */
