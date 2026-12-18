@@ -39,7 +39,8 @@ export function parts(img: Img, part: Part) {
 
 export function depth(img: Img) {
   const out = new Uint8Array(img.w * img.h);
-  for (let y = 0; y < img.h; y++) out.fill(Math.round((y / img.h) * 255), y * img.w, (y + 1) * img.w);
+  for (let y = 0; y < img.h; y++)
+    out.fill(Math.round((y / img.h) * 255), y * img.w, (y + 1) * img.w);
   return out;
 }
 

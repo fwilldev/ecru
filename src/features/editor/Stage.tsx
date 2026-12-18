@@ -345,7 +345,13 @@ export function Stage({
       const [x0, y0] = toCss(0, 0);
       g.save();
       g.globalAlpha = 0.4;
-      g.drawImage(hoverCache.current.c, x0, y0, s.doc.width * s.view.zoom, s.doc.height * s.view.zoom);
+      g.drawImage(
+        hoverCache.current.c,
+        x0,
+        y0,
+        s.doc.width * s.view.zoom,
+        s.doc.height * s.view.zoom,
+      );
       g.restore();
     }
     const se = o.session;

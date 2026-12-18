@@ -619,7 +619,9 @@ function Ready({
                 </MenuItem>
               </>
             )}
-            <MenuItem onSelect={() => setDepthOpen(true)}>{t("editorLocal.depthRangeMenu")}</MenuItem>
+            <MenuItem onSelect={() => setDepthOpen(true)}>
+              {t("editorLocal.depthRangeMenu")}
+            </MenuItem>
             {!mask && (
               <>
                 <MenuSeparator />

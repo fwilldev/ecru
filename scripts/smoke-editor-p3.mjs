@@ -75,12 +75,19 @@ await p.keyboard.press("Shift+W");
 await pause(300);
 const opts = p.locator(".edp-options");
 check((await opts.innerText()).includes("Object select needs SAM 2.1 tiny"), "SAM missing");
-check(await opts.getByRole("button", { name: /Download SAM 2.1 tiny \(155/ }).isVisible(), "download offered with its size");
+check(
+  await opts.getByRole("button", { name: /Download SAM 2.1 tiny \(155/ }).isVisible(),
+  "download offered with its size",
+);
 await shot("1-object-needs-model");
 
 /* 2. Download, then click, ⌥-click and drag a box */
 await download(opts);
-await p.waitForFunction(() => document.querySelector(".edp-options")?.textContent?.includes("Click to add"), null, { timeout: 10000 });
+await p.waitForFunction(
+  () => document.querySelector(".edp-options")?.textContent?.includes("Click to add"),
+  null,
+  { timeout: 10000 },
+);
 check(true, "model installed, image analysed");
 const s = await stage();
 await p.mouse.move(...s.at(0.5, 0.45));
@@ -109,7 +116,10 @@ check((await selected()) > 0, "selection kept");
 await selectMenu("Refine edge…");
 const dlg = p.getByRole("dialog");
 await dlg.getByRole("radio", { name: "New layer with mask" }).click();
-check(await dlg.getByRole("checkbox", { name: "Decontaminate colours" }).isVisible(), "decontaminate option");
+check(
+  await dlg.getByRole("checkbox", { name: "Decontaminate colours" }).isVisible(),
+  "decontaminate option",
+);
 await shot("3-refine-edge");
 const n0 = (await layerNames()).length;
 await dlg.getByRole("button", { name: "Apply" }).click();

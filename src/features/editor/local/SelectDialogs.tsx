@@ -130,22 +130,47 @@ export function RefineEdgeDialog({
         </Button>
       }
     >
-      <Row label={t("editorLocal.smooth")} value={smooth} min={0} max={20} unit=" px" onChange={setSmooth} />
-      <Row label={t("editorLocal.feather")} value={feather} min={0} max={60} unit=" px" onChange={setFeather} />
-      <Row label={t("editorLocal.shiftEdge")} value={shift} min={-40} max={40} unit=" px" onChange={setShift} />
+      <Row
+        label={t("editorLocal.smooth")}
+        value={smooth}
+        min={0}
+        max={20}
+        unit=" px"
+        onChange={setSmooth}
+      />
+      <Row
+        label={t("editorLocal.feather")}
+        value={feather}
+        min={0}
+        max={60}
+        unit=" px"
+        onChange={setFeather}
+      />
+      <Row
+        label={t("editorLocal.shiftEdge")}
+        value={shift}
+        min={-40}
+        max={40}
+        unit=" px"
+        onChange={setShift}
+      />
       {!selectionOnly && (
         <Segmented
-        aria-label={t("editorLocal.output")}
-        value={output}
-        onValueChange={(v) => setOutput(v as typeof output)}
-        options={[
-          { value: "selection", label: t("editorLocal.outputSelection") },
-          { value: "layer", label: t("editorLocal.outputLayer") },
-        ]}
+          aria-label={t("editorLocal.output")}
+          value={output}
+          onValueChange={(v) => setOutput(v as typeof output)}
+          options={[
+            { value: "selection", label: t("editorLocal.outputSelection") },
+            { value: "layer", label: t("editorLocal.outputLayer") },
+          ]}
         />
       )}
       {output === "layer" && !selectionOnly && (
-        <Checkbox label={t("editorLocal.decontaminate")} checked={clean} onCheckedChange={setClean} />
+        <Checkbox
+          label={t("editorLocal.decontaminate")}
+          checked={clean}
+          onCheckedChange={setClean}
+        />
       )}
     </Dialog>
   );
@@ -261,9 +286,30 @@ export function DepthRangeDialog({
         </p>
       ) : (
         <>
-          <Row label={t("editorLocal.near")} value={near} min={0} max={100} unit="%" onChange={setNear} />
-          <Row label={t("editorLocal.far")} value={far} min={0} max={100} unit="%" onChange={setFar} />
-          <Row label={t("editorLocal.softness")} value={soft} min={0} max={50} unit="%" onChange={setSoft} />
+          <Row
+            label={t("editorLocal.near")}
+            value={near}
+            min={0}
+            max={100}
+            unit="%"
+            onChange={setNear}
+          />
+          <Row
+            label={t("editorLocal.far")}
+            value={far}
+            min={0}
+            max={100}
+            unit="%"
+            onChange={setFar}
+          />
+          <Row
+            label={t("editorLocal.softness")}
+            value={soft}
+            min={0}
+            max={50}
+            unit="%"
+            onChange={setSoft}
+          />
         </>
       )}
     </Dialog>

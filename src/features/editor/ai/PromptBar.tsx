@@ -354,8 +354,8 @@ export function PromptBar({ c }: { c: Ctx }) {
                 : onDevice
                   ? t("editorLocal.free")
                   : price !== null
-                  ? t("editorAi.price", { usd: formatUsd(price) })
-                  : t("editorAi.priceUnknown")}
+                    ? t("editorAi.price", { usd: formatUsd(price) })
+                    : t("editorAi.priceUnknown")}
           </span>
           {missing ? (
             <DownloadButton id={missing.model} />

@@ -115,7 +115,11 @@ describe("refine", () => {
 
 describe("preview stand-ins", () => {
   it("fill the hole and keep known pixels", () => {
-    const img = { w: 3, h: 1, data: Uint8ClampedArray.from([10, 10, 10, 0, 0, 0, 0, 255, 30, 30, 30, 0]) };
+    const img = {
+      w: 3,
+      h: 1,
+      data: Uint8ClampedArray.from([10, 10, 10, 0, 0, 0, 0, 255, 30, 30, 30, 0]),
+    };
     const out = mock.inpaint(img);
     expect([...out.slice(4, 8)]).toEqual([20, 20, 20, 255]);
     expect([...out.slice(0, 4)]).toEqual([10, 10, 10, 255]);
@@ -127,8 +131,14 @@ describe("preview stand-ins", () => {
     for (let x = 0; x < w; x++) data.set(x < 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], x * 4);
     const img = { w, h: 1, data };
     expect([...mock.sam(img, { points: [[0, 0, 1]], box: null })]).toEqual([255, 255, 0, 0]);
-    expect([...mock.sam(img, { points: [[0, 0, 1], [3, 0, 0]], box: [0, 0, 0, 0] })]).toEqual([
-      255, 0, 0, 0,
-    ]);
+    expect([
+      ...mock.sam(img, {
+        points: [
+          [0, 0, 1],
+          [3, 0, 0],
+        ],
+        box: [0, 0, 0, 0],
+      }),
+    ]).toEqual([255, 0, 0, 0]);
   });
 });

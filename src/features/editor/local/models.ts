@@ -96,7 +96,7 @@ const cancelled = new Set<string>();
 /** Downloads `id`; resolves true when installed (false when cancelled or failed). */
 export async function downloadModel(id: string): Promise<boolean> {
   if (id in state.progress) return false;
-  const without = <T,>(o: Record<string, T>) =>
+  const without = <T>(o: Record<string, T>) =>
     Object.fromEntries(Object.entries(o).filter(([k]) => k !== id));
   set({ progress: { ...state.progress, [id]: 0 }, errors: without(state.errors) });
   const done = (error?: string) =>
