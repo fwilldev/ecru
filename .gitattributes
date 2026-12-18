@@ -6,3 +6,4 @@ scripts/lib/fixtures/** -text
 engines/** text eol=lf
 providers/*/agent.py text eol=lf
 *.sh text eol=lf
+*.png binary
