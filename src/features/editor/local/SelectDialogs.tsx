@@ -179,7 +179,7 @@ export function RefineEdgeDialog({
 let depthCache: { key: string; plane: local.Plane } | null = null;
 
 /** Depth of the composite at document size (255 = near), cached per document state. */
-async function depthOf(c: Ctx): Promise<Uint8Array> {
+export async function depthOf(c: Ctx): Promise<Uint8Array> {
   const key = embedKey(c);
   const { width: W, height: H } = c.store.s.doc;
   if (depthCache?.key !== key) {

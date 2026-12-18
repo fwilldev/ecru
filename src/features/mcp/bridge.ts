@@ -65,6 +65,7 @@ import {
 import { fontInfo, reloadFonts } from "../editor/fonts";
 import { saveEdit } from "../editor/save";
 import { fullOf } from "../references/common";
+import type { ChatOp, StepArgs } from "../editor/chat";
 
 export const MCP_TASKS = {
   "text-to-image": "t2i",
@@ -460,6 +461,22 @@ async function answer(op: string, args: Record<string, unknown>): Promise<unknow
       return preview(args as unknown as PreviewArgs);
     case "character":
       return saveCharacterStep(args as unknown as CharacterStepArgs);
+    case "editor_step":
+      return import("../editor/chat").then((m) => m.editorStep(args as unknown as StepArgs));
+    case "editor_quote":
+      return import("../editor/chat").then((m) =>
+        m.editorQuote(String(args.source ?? ""), (args.ops ?? []) as ChatOp[]),
+      );
+    case "editor_get":
+      return import("../editor/chat").then((m) => m.editorGet(String(args.asset_id ?? "")));
+    case "editor_preview":
+      return import("../editor/chat").then((m) =>
+        m.editorPreview(
+          String(args.asset_id ?? ""),
+          (args.ops ?? []) as ChatOp[],
+          Number(args.max ?? 768),
+        ),
+      );
     default:
       throw new Error(`unknown bridge op ${op}`);
   }

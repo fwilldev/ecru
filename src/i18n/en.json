@@ -3071,7 +3071,8 @@
       "svg": "Draw SVG",
       "local_edit": "Local edit · free",
       "template": "Template",
-      "brand": "Brand kit"
+      "brand": "Brand kit",
+      "editor": "Editor"
     },
     "tag": {
       "photoreal": "photoreal",
@@ -3290,6 +3291,23 @@
       "installs": "Installs {{names}} from the free font catalog when it runs",
       "fromTemplate": "Started from this template and changed freely",
       "layer": "Layer {{id}}"
+    },
+    "editor": {
+      "free": "free · on this computer",
+      "ops": "{{count}} edits",
+      "openHint": "Lands as layers you can open in the Editor.",
+      "op": {
+        "select": "Select {{by}}",
+        "ai": "{{action}}",
+        "text": "Text “{{text}}”",
+        "shape": "Shape",
+        "adjustment": "Adjustment: {{type}}",
+        "set_layer": "Change layer {{layer}}",
+        "remove_layer": "Remove layer {{layer}}",
+        "move_layer": "Move layer {{layer}} {{to}}",
+        "rerun": "Re-run {{layer}}"
+      },
+      "prompt": "“{{prompt}}”"
     }
   },
   "crash": {

@@ -77,7 +77,15 @@ export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay
  */
 export interface PlanStepArgs {
   action:
-    "generate" | "edit" | "local_edit" | "vectorize" | "svg" | "character" | "template" | "brand";
+    | "generate"
+    | "edit"
+    | "local_edit"
+    | "editor"
+    | "vectorize"
+    | "svg"
+    | "character"
+    | "template"
+    | "brand";
   label?: string;
   reason?: string;
   model?: string;

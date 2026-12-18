@@ -14,6 +14,7 @@ mod diagnostics;
 #[cfg(test)]
 mod e2e;
 mod editor;
+mod editor_step;
 mod engines;
 mod ffmpeg;
 mod fonts;

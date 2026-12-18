@@ -641,6 +641,7 @@ impl Session {
                 "propose_plan" => self.propose(s, &args).await,
                 "ask_user" => Ok(self.ask(&args)),
                 "preview_design" => self.preview(s, &args).await,
+                "preview_document" => self.preview_document(s, &args).await,
                 _ => self.read_tool(s, name, args.clone()).await,
             },
         };
@@ -652,7 +653,9 @@ impl Session {
             Ok(Output {
                 image: Some((mime, b64)),
                 ..
-            }) if name == "preview_design" => Some(format!("data:{mime};base64,{b64}")),
+            }) if name == "preview_design" || name == "preview_document" => {
+                Some(format!("data:{mime};base64,{b64}"))
+            }
             _ => None,
         };
         self.turn.lock().unwrap().tools.push(ToolLog {
@@ -719,6 +722,22 @@ impl Session {
             data = json!({});
         }
         data["ops"] = json!(ops);
+        Ok(Output { data, image })
+    }
+
+    /// `preview_document`: free editor ops on a throwaway copy (counts against the preview limit).
+    async fn preview_document(&self, s: &Server, args: &Value) -> Result<Output, String> {
+        {
+            let mut t = self.turn.lock().unwrap();
+            if t.previews >= MAX_PREVIEWS {
+                return Err(format!(
+                    "at most {MAX_PREVIEWS} previews per answer; propose the plan now"
+                ));
+            }
+            t.previews += 1;
+        }
+        let (data, image) =
+            crate::editor_step::preview(&s.host, &s.shared, args, PREVIEW_PX).await?;
         Ok(Output { data, image })
     }
 
@@ -1113,6 +1132,31 @@ pub async fn build_plan(
                     quote.per_job_usd = Some(0.0);
                     Ok(())
                 }
+                crate::editor_step::OP => {
+                    crate::editor_step::check(&args)?;
+                    let source = args.get("source").and_then(Value::as_str).unwrap_or("");
+                    if let Some((n, last)) = step_ref(source)
+                        && !last
+                        && videos.get(n - 1).copied().unwrap_or(false)
+                    {
+                        return Err(format!("step {n} makes a video; the editor takes images"));
+                    }
+                    let ops = args.get("ops").cloned().unwrap_or_default();
+                    let q = crate::editor_step::quote(&s.host, &s.shared, source, &ops).await?;
+                    let usd = q["totalUsd"].as_f64();
+                    quote = Quote {
+                        model_name: crate::editor_step::quote_models(&q),
+                        count: 1,
+                        per_job_usd: usd,
+                        price_source: usd.filter(|u| *u > 0.0).map(|_| "catalog".to_owned()),
+                        ..Quote::default()
+                    };
+                    match usd {
+                        Some(u) => est.total_usd += u,
+                        None => est.unknown = true,
+                    }
+                    Ok(())
+                }
                 crate::templates::TEMPLATE_STEP => {
                     crate::templates::build_template(&args, &templates, &brands, &planned_brands)?;
                     quote.per_job_usd = Some(0.0);
@@ -1462,6 +1506,22 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
                     op: Some(crate::local_edit::OP.into()),
                     input,
                     estimated_cost_usd: Some(0.0),
+                    roles: Map::new(),
+                }
+            }
+            crate::editor_step::OP => {
+                let mut input = Map::new();
+                for k in ["source", "ops"] {
+                    input.insert(k.into(), a.get(k).cloned().unwrap_or_default());
+                }
+                chains::Step {
+                    label,
+                    kind: "edit".into(),
+                    provider: None,
+                    model: None,
+                    op: Some(crate::editor_step::OP.into()),
+                    input,
+                    estimated_cost_usd: st.quote.per_job_usd,
                     roles: Map::new(),
                 }
             }
@@ -2416,14 +2476,34 @@ pub async fn run_plan(
         return Ok(out);
     }
     let local = plan.steps.len() == 1 && action == "local_edit";
-    if action == "svg" || local {
+    let editor = plan.steps.len() == 1 && action == crate::editor_step::OP;
+    if action == "svg" || local || editor {
         let a = &plan.steps[0].args;
         let text = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or("");
         let prompt = [text("prompt"), text("label"), plan.title.as_str()]
             .into_iter()
             .find(|t| !t.is_empty())
             .unwrap_or_default();
-        let made = if local {
+        let made = if editor {
+            set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
+            progress(report("running", Vec::new(), Vec::new(), None, None));
+            activity::track(
+                core,
+                None,
+                plan_activity(activity::Kind::Edit, &plan),
+                activity::Step::new("render"),
+                crate::editor_step::run(
+                    &s.host,
+                    &s.shared,
+                    text("source"),
+                    a.get("ops").unwrap_or(&Value::Null),
+                    plan.project.as_deref(),
+                    prompt,
+                ),
+                |id| (activity::State::Done, vec![id.clone()]),
+            )
+            .await
+        } else if local {
             set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
             progress(report("running", Vec::new(), Vec::new(), None, None));
             activity::track(

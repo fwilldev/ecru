@@ -50,7 +50,7 @@ import { DownloadButton } from "../local/ModelDownload";
 import { AiPresetsMenu } from "../panels/Presets";
 
 const EXPAND_PRESETS = ["grow", "16:9", "4:5", "1:1", "9:16"] as const;
-type ExpandPreset = (typeof EXPAND_PRESETS)[number];
+export type ExpandPreset = (typeof EXPAND_PRESETS)[number];
 
 /** Pixels per side for an Expand preset on a `w`×`h` canvas. */
 export function expandSides(p: ExpandPreset, w: number, h: number): Sides {
@@ -494,16 +494,20 @@ export function VariantsStrip({ c }: { c: Ctx }) {
   );
 }
 
-function modelOf(l: GenerativeLayer): CatalogModel | undefined {
+/** `useEditorCatalog` outside React. */
+export function editorCatalog(): CatalogModel[] {
   const cat = catalogOf(getState());
-  const all = [
+  return [
     ...(getState().scenario === "live" ? cat : [...cat, ...EDITOR_SAMPLES]),
     ...localOffers(modelsState().list),
   ];
-  return all.find((m) => m.provider === l.gen.provider && m.model === l.gen.model);
 }
 
-function regenSpec(l: GenerativeLayer, prompt: string) {
+function modelOf(l: GenerativeLayer): CatalogModel | undefined {
+  return editorCatalog().find((m) => m.provider === l.gen.provider && m.model === l.gen.model);
+}
+
+export function regenSpec(l: GenerativeLayer, prompt: string) {
   const model = modelOf(l);
   if (!model) return null;
   const p = l.gen.params;

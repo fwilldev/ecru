@@ -105,12 +105,43 @@ export const canAdjust = (id: string | null) => {
 };
 
 /**
- * Opens the editor on an image. Its draft continues where it was left (unless `fresh`); an asset the
- * editor saved reopens its document (as a copy); a classic recipe or a chat design opens as layers.
+ * How an image opens: an asset the editor saved reopens its document (as a copy unless `copy` is
+ * false, which only reads it), a classic recipe or a chat design opens as layers, anything else new.
  */
-export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
+export async function sessionFor(id: string, copy = true): Promise<Session> {
   const a = findAsset(id);
-  if (!a || !canAdjust(id)) return;
+  const source = a?.refs.find((r) => r.field === EDIT_FIELD)?.assetId;
+  const stored = getState().scenario === "live" ? await storedEdit(id).catch(() => null) : null;
+  if (stored?.kind === "document") {
+    const docId = copy ? await docCopy(stored.doc).catch(() => null) : stored.doc;
+    if (docId)
+      return {
+        sourceId: source ?? id,
+        open: { kind: "draft", docId },
+        mode: "full",
+        notice: "reopened",
+      };
+  }
+  if (stored && stored.kind !== "document" && source && canAdjust(source))
+    return stored.kind === "recipe"
+      ? {
+          sourceId: source,
+          open: { kind: "recipe", recipe: stored.recipe },
+          mode: "full",
+          notice: "reopened",
+        }
+      : {
+          sourceId: source,
+          open: { kind: "local", ops: stored.ops as LocalOp[] },
+          mode: "full",
+          notice: "design",
+        };
+  return { sourceId: id, open: { kind: "new" }, mode: "full" };
+}
+
+/** Opens the editor on an image; its draft continues where it was left (unless `fresh`). */
+export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
+  if (!canAdjust(id)) return;
   if (!opts.fresh) {
     await refreshDrafts();
     const draft = drafts.find((d) => d.sourceAssetId === id);
@@ -122,36 +153,7 @@ export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
         notice: "continued",
       });
   }
-  const source = a.refs.find((r) => r.field === EDIT_FIELD)?.assetId;
-  const stored = getState().scenario === "live" ? await storedEdit(id).catch(() => null) : null;
-  if (stored?.kind === "document") {
-    const docId = await docCopy(stored.doc).catch(() => null);
-    if (docId)
-      return setSession({
-        sourceId: source ?? id,
-        open: { kind: "draft", docId },
-        mode: "full",
-        notice: "reopened",
-      });
-  }
-  if (stored && stored.kind !== "document" && source && canAdjust(source)) {
-    return setSession(
-      stored.kind === "recipe"
-        ? {
-            sourceId: source,
-            open: { kind: "recipe", recipe: stored.recipe },
-            mode: "full",
-            notice: "reopened",
-          }
-        : {
-            sourceId: source,
-            open: { kind: "local", ops: stored.ops as LocalOp[] },
-            mode: "full",
-            notice: "design",
-          },
-    );
-  }
-  setSession({ sourceId: id, open: { kind: "new" }, mode: "full" });
+  setSession(await sessionFor(id));
 }
 
 /** The Composer's mask slot: selection tools on the picture, returns a b/w PNG (white = change). */

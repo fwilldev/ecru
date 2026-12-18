@@ -17,6 +17,7 @@ import {
   Spline,
   Square,
   Wand2,
+  Layers,
 } from "lucide-react";
 import { modelIntel } from "../../catalog/intel";
 import type { CatalogModel, Control } from "../../catalog/types";
@@ -41,6 +42,7 @@ import type { ChatPlan, PlanStatus, PlanStep, PlanStepArgs } from "./api";
 import type { CharacterStepArgs } from "../../characters/step";
 import { ChatThumb } from "./Gallery";
 import { LocalEditOps } from "./LocalEditStep";
+import { EditorStepBody } from "./EditorStep";
 import { DesignPreview } from "./DesignPreview";
 import { CharacterStepBody, characterTitle } from "./CharacterStep";
 import { DataStepBody, SaveTemplateDialog, TemplateHeader, dataStepTitle } from "./TemplatePlan";
@@ -66,6 +68,7 @@ const TASK_ICON: Record<string, ReactNode> = {
   "remove-background": <Eraser />,
   edit: <Scissors />,
   local_edit: <SlidersHorizontal />,
+  editor: <Layers />,
   character: <UserRound />,
   vectorize: <Spline />,
   svg: <PenTool />,
@@ -321,6 +324,7 @@ function StepRow({
   const provider = a.model?.split(":")[0] ?? "";
   const generate = a.action === "generate";
   const local = a.action === "local_edit";
+  const editor = a.action === "editor";
   const character = a.action === "character" ? characterArgs(a) : null;
   const data = a.action === "template" || a.action === "brand";
   const logos = (a.ops ?? []).flatMap((o) => (o.op === "overlay_image" ? [o.asset] : []));
@@ -340,19 +344,22 @@ function StepRow({
                   ? characterTitle(character, t)
                   : data
                     ? dataStepTitle(a, t)
-                    : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
-                        op: a.op,
-                      }))}
+                    : t(
+                        `chat.action.${a.action as "edit" | "local_edit" | "editor" | "vectorize" | "svg"}`,
+                        { op: a.op },
+                      ))}
           </span>
           {state && <StatusDot tone={stateTone(state)} />}
           <span className="plan-step-cost t-mono fg-2">
-            {local || data
-              ? t("chat.local.free")
-              : character
-                ? t("chat.character.free")
-                : perStep == null
-                  ? t("chat.plan.noPrice")
-                  : formatUsd(perStep)}
+            {editor && perStep === 0
+              ? t("chat.editor.free")
+              : local || data
+                ? t("chat.local.free")
+                : character
+                  ? t("chat.character.free")
+                  : perStep == null
+                    ? t("chat.plan.noPrice")
+                    : formatUsd(perStep)}
           </span>
         </div>
 
@@ -405,6 +412,7 @@ function StepRow({
             <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
           </div>
         )}
+        {editor && <EditorStepBody step={step} />}
         {data && <DataStepBody args={a} />}
         {character && (
           <CharacterStepBody

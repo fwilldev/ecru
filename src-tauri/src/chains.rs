@@ -146,6 +146,7 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
                             VECTORIZE,
                             crate::upscale_local::OP,
                             crate::local_edit::OP,
+                            crate::editor_step::OP,
                             crate::character_step::OP,
                             crate::templates::TEMPLATE_STEP,
                             crate::templates::BRAND_STEP,
@@ -428,6 +429,20 @@ impl Engine for AppEngine {
                     project.as_deref(),
                     "Local edit",
                     params.get("revision_of").and_then(Value::as_str),
+                )
+                .await?;
+                return Ok((id, None));
+            }
+            if op == crate::editor_step::OP {
+                let host = crate::mcp::Host::App(self.0.clone());
+                let shared = self.0.state::<crate::mcp::Mcp>().shared.clone();
+                let id = crate::editor_step::run(
+                    &host,
+                    &shared,
+                    params.get("source").and_then(Value::as_str).unwrap_or(""),
+                    params.get("ops").unwrap_or(&Value::Null),
+                    project.as_deref(),
+                    "Editor",
                 )
                 .await?;
                 return Ok((id, None));

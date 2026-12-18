@@ -352,6 +352,52 @@ fn defs(scope: Scope) -> Vec<Value> {
         (
             &[Mcp, Chat],
             tool(
+                "get_document",
+                "Get editor document",
+                "The layered editor document an image opens as (an editor result reopens its layers; any other image opens as one background layer): size, layers top first (id, name, kind, opacity, blend, mask, text, adjustment type, and for generated layers action, prompt, provider, model, variants), the selection the last editor step ended with, and per editor action whether it can run and which models (`id` for an op's `model`, free = local, usd = catalog estimate on the whole canvas).",
+                object(
+                    json!({ "asset_id": { "type": "string", "minLength": 1, "maxLength": 100 } }),
+                    &["asset_id"],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "preview_document",
+                "Preview editor document",
+                "Applies the FREE editor ops (selections, local models, layers, adjustments) to a throwaway copy of the image's document and returns the layers, the selection and a small picture (when you can see images); paid ops are skipped and listed. Nothing is saved. At most 3 per answer in the chat.",
+                object(
+                    json!({
+                        "asset_id": { "type": "string", "minLength": 1, "maxLength": 100 },
+                        "ops": { "type": "array", "maxItems": crate::editor_step::MAX_OPS, "items": { "type": "object" }, "description": "Editor ops as in an `editor` step." },
+                    }),
+                    &["asset_id"],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp],
+            tool(
+                "edit_document",
+                "Edit image in the editor",
+                crate::editor_step::OPS_DOC,
+                object(
+                    json!({
+                        "source": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Asset id of the image (an earlier editor result continues its layers)." },
+                        "ops": { "type": "array", "minItems": 1, "maxItems": crate::editor_step::MAX_OPS, "items": { "type": "object" } },
+                        "project": { "type": "string", "maxLength": 80 },
+                    }),
+                    &["source", "ops"],
+                ),
+                false,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
                 "list_projects",
                 "List projects",
                 "Projects (collections) with asset counts and budgets, and the one Ecru has open.",
@@ -458,7 +504,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character", "template", "brand"], "description": "generate: a model creates or changes media (also upscale, hires, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic edits without a model (text, logo/watermark, shapes, canvas/format, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`; on a video only layers. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step). template / brand: create or change a template or brand kit (free, `template_op` / `brand_op`)." }),
+            json!({ "enum": ["generate", "edit", "local_edit", "editor", "vectorize", "svg", "character", "template", "brand"], "description": "generate: a model creates or changes media (also upscale, hires, remove-background). editor: layered edits in Ecru's image editor on `source` with editor `ops` (select by box/subject/background/person part/depth/text, AI actions like fill/remove/expand/replace background on a selection, text, shapes, adjustment layers, layer changes); the result keeps its layers, so a follow-up changes them. character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic edits without a model (text, logo/watermark, shapes, canvas/format, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`; on a video only layers. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step). template / brand: create or change a template or brand kit (free, `template_op` / `brand_op`)." }),
         ),
         (
             "label",
@@ -478,7 +524,7 @@ fn propose_plan_schema() -> Value {
         ),
         (
             "source",
-            json!({ "type": "string", "maxLength": 100, "description": "vectorize and local_edit: the input image, an asset id or `{{step:N}}`. A revision uses the design's ORIGINAL source (get_design), never the finished result." }),
+            json!({ "type": "string", "maxLength": 100, "description": "vectorize, local_edit and editor: the input image, an asset id or `{{step:N}}`. A revision uses the design's ORIGINAL source (get_design), never the finished result." }),
         ),
         (
             "revision_of",
@@ -486,7 +532,7 @@ fn propose_plan_schema() -> Value {
         ),
         (
             "ops",
-            json!({ "type": "array", "minItems": 1, "maxItems": crate::local_edit::MAX_OPS, "items": { "type": "object" }, "description": LOCAL_OPS }),
+            json!({ "type": "array", "minItems": 1, "maxItems": crate::local_edit::MAX_OPS, "items": { "type": "object" }, "description": format!("{LOCAL_OPS} || {}", crate::editor_step::OPS_DOC) }),
         ),
         (
             "character",
@@ -650,6 +696,13 @@ pub async fn call(s: &Server, client: &str, name: &str, args: Value) -> Result<O
         }
         "search_fonts" => crate::fontsource::tool(core, &args).await.map(Output::json),
         "get_design" => crate::design::tool(core, &args).map(Output::json),
+        "get_document" => crate::editor_step::get(&s.host, &s.shared, &args)
+            .await
+            .map(Output::json),
+        "preview_document" => crate::editor_step::preview(&s.host, &s.shared, &args, 768)
+            .await
+            .map(|(data, image)| Output { data, image }),
+        "edit_document" => edit_document(s, client, &args).await.map(Output::json),
         "get_asset" => asset(core, &args).await,
         "list_projects" => {
             let current = db::settings(&core.db.lock().unwrap())
@@ -787,6 +840,62 @@ async fn estimate(s: &Server, args: Value) -> Result<Output, String> {
         "problem": budget.err(),
         "budgets": budgets,
     })))
+}
+
+/// MCP `edit_document`: the chat's editor step; paid ops are confirmed in Ecru like `generate`.
+async fn edit_document(s: &Server, client: &str, args: &Value) -> Result<Value, String> {
+    let core = s.host.core();
+    let mut step = args.as_object().cloned().unwrap_or_default();
+    step.remove("project");
+    crate::editor_step::check(&step)?;
+    let source = args["source"].as_str().unwrap_or_default();
+    let ops = &args["ops"];
+    let mut usd = Some(0.0);
+    if crate::editor_step::may_pay(ops) {
+        let q = crate::editor_step::quote(&s.host, &s.shared, source, ops).await?;
+        usd = q["totalUsd"].as_f64();
+        let budgets = jobs::budgets(core, args["project"].as_str()).await?;
+        jobs::check_budgets(usd, &budgets).map_err(|e| format!("budget:{e}"))?;
+        if mcp::config(core)?.confirm && usd != Some(0.0) {
+            s.host.show_window();
+            let asked = json!({
+                "client": client,
+                "model": crate::editor_step::quote_models(&q),
+                "prompt": "Editor",
+                "count": 1,
+                "usd": usd,
+            });
+            match s
+                .host
+                .bridge(&s.shared, "confirm", asked, CONFIRM_WAIT)
+                .await
+            {
+                Ok(v) if v["approved"] == true => {}
+                Ok(_) => return Err("declined:the user declined this edit in Ecru".into()),
+                Err(_) => {
+                    return Err(
+                        "declined:nobody confirmed this edit in Ecru within 2 minutes".into(),
+                    );
+                }
+            }
+        }
+    }
+    let project = args["project"].as_str().map(str::to_owned).or_else(|| {
+        db::settings(&core.db.lock().unwrap())
+            .ok()?
+            .remove("project.current")
+            .filter(|p| !p.is_empty())
+    });
+    let id = crate::editor_step::run(
+        &s.host,
+        &s.shared,
+        source,
+        ops,
+        project.as_deref(),
+        "Editor",
+    )
+    .await?;
+    Ok(json!({ "assetId": id, "estimatedUsd": usd }))
 }
 
 async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, String> {
@@ -1260,6 +1369,9 @@ mod tests {
                 "list_fonts",
                 "search_fonts",
                 "get_design",
+                "get_document",
+                "preview_document",
+                "edit_document",
                 "list_projects",
                 "tag_asset",
                 "spend_status"

@@ -111,7 +111,7 @@ type Loaded =
 
 const AUTOSAVE_MS = 1200;
 
-async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string) {
+export async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string) {
   let bitmap: ImageBitmap | null = null;
   let original: [number, number] | null = null;
   if (s.sourceId) {
@@ -341,7 +341,7 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
   );
 }
 
-async function persist(c: Ctx, source: string) {
+export async function persist(c: Ctx, source: string) {
   const doc = await c.pixels.persist(c.store.s.doc);
   await docPut(c.store.s.docId, source || null, serializeDocument(doc));
   // The Editor page shows drafts with this thumbnail (JPEG, small).

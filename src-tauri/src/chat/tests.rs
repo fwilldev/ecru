@@ -75,6 +75,31 @@ fn answer(op: &str, args: &Value) -> Result<Value, String> {
         "character" => {
             Ok(json!({ "id": format!("id-{}", args["character"].as_str().unwrap_or_default()) }))
         }
+        // The editor's answers: `fill` is paid (FLUX Fill on fal), selections run locally.
+        "editor_quote" => {
+            let fills = args["ops"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|o| o["action"] == "fill")
+                .count();
+            let paid: Vec<Value> = (0..fills)
+                .map(|_| json!({ "op": 2, "action": "fill", "model": "fal:fal-ai/flux-pro/v1/fill", "name": "FLUX.1 Fill [pro]", "provider": "fal", "usd": 0.05 }))
+                .collect();
+            Ok(json!({ "paid": paid, "totalUsd": 0.05 * fills as f64, "unknown": false }))
+        }
+        "editor_get" => Ok(
+            json!({ "assetId": args["asset_id"], "width": 1024, "height": 768,
+            "layers": [{ "id": "bg", "name": "Background", "kind": "raster" }], "selection": null,
+            "actions": { "fill": { "available": true, "models": [{ "id": "fal:fal-ai/flux-pro/v1/fill", "free": false, "usd": 0.05 }] } } }),
+        ),
+        "editor_preview" => Ok(json!({ "image": "data:image/jpeg;base64,/9j/AA==",
+            "layers": [{ "id": "t1", "name": "Sale", "kind": "text" }, { "id": "bg", "name": "Background", "kind": "raster" }],
+            "selection": { "x": 100, "y": 80, "w": 400, "h": 500, "coveragePct": 22.5 }, "skipped": [] })),
+        "editor_step" => Ok(json!({
+            "assetId": format!("doc-of-{}", args["source"].as_str().unwrap_or_default()),
+            "docId": "d-1",
+        })),
         "prepare_generate" => {
             // `auto` as the window resolves it: the mock model for the task.
             let model = match args["model"].as_str().unwrap_or_default() {
@@ -280,18 +305,20 @@ fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
             "search_fonts",
             "get_design",
             "preview_design",
+            "get_document",
+            "preview_document",
             "list_projects",
             "propose_plan",
             "ask_user"
         ]
     );
-    for paid_or_writing in ["generate", "tag_asset", "spend_status"] {
+    for paid_or_writing in ["generate", "tag_asset", "spend_status", "edit_document"] {
         assert!(!mcp_tools::in_scope(Scope::Chat, paid_or_writing));
         assert!(mcp_tools::validate_in(Scope::Chat, paid_or_writing, &json!({})).is_err());
     }
     // The public server gets the read-only template tools, no chat-only ones.
     assert!(!mcp_tools::in_scope(Scope::Mcp, "propose_plan"));
-    assert_eq!(mcp_tools::definitions().len(), 17);
+    assert_eq!(mcp_tools::definitions().len(), 20);
     assert!(mcp_tools::validate_in(Scope::Chat, "propose_plan", &valid_plan()).is_ok());
     assert!(
         mcp_tools::validate_in(
@@ -1463,5 +1490,127 @@ async fn the_designer_previews_revises_from_the_original_and_bends_templates() {
             .unwrap()
             .iter()
             .any(|o| o["id"] == "scrim")
+    );
+}
+
+#[tokio::test]
+async fn the_chat_drives_the_editor_with_layers_prices_and_follow_ups() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let fill = json!([
+        { "op": "select", "by": "subject" },
+        { "op": "select", "by": "invert" },
+        { "op": "ai", "action": "fill", "prompt": "a beach at sunset" },
+    ]);
+    let (base, bodies) = mock_llm(vec![
+        tool("c1", "get_document", json!({ "asset_id": "a1" })),
+        tool(
+            "c2",
+            "preview_document",
+            json!({ "asset_id": "a1", "ops": [{ "op": "select", "by": "subject" }, { "op": "text", "text": "Sale", "anchor": "top" }] }),
+        ),
+        tool(
+            "c3",
+            "propose_plan",
+            json!({ "title": "Beach background", "steps": [{ "action": "editor", "source": "a1", "ops": fill }] }),
+        ),
+        text("Subject kept, background filled with a beach; Run to start (about $0.05)."),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(&h, &chat, "Put her on a beach", Arc::default()).await;
+    let results: Vec<(String, bool, bool)> = events
+        .iter()
+        .filter_map(|e| match e {
+            ChatEvent::ToolResult {
+                name, ok, image, ..
+            } => Some((name.clone(), *ok, image.is_some())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        results,
+        [
+            ("get_document".into(), true, false),
+            ("preview_document".into(), true, true),
+            ("propose_plan".into(), true, false),
+        ]
+    );
+    let bodies = bodies.lock().unwrap().clone();
+    let tool_out = |i: usize, call: &str| {
+        bodies[i]["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["tool_call_id"] == call)
+            .map(|m| m["content"].as_str().unwrap_or_default().to_owned())
+            .unwrap_or_default()
+    };
+    assert!(tool_out(1, "c1").contains("flux-pro/v1/fill"));
+    let preview = tool_out(2, "c2");
+    assert!(
+        preview.contains("coveragePct") && !preview.contains("base64"),
+        "{preview}"
+    );
+
+    // The plan card shows model, provider and price; the step needs Run.
+    let stored = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    let msg = stored
+        .iter()
+        .rev()
+        .find(|m| m.plan.is_some())
+        .unwrap()
+        .clone();
+    let plan = msg.plan.clone().unwrap();
+    assert_eq!(msg.plan_status.as_deref(), Some("proposed"));
+    assert_eq!(
+        plan.steps[0].quote.model_name.as_deref(),
+        Some("FLUX.1 Fill [pro] · fal")
+    );
+    assert_eq!(plan.steps[0].quote.per_job_usd, Some(0.05));
+    assert_eq!(plan.estimate.total_usd, 0.05);
+
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let out = run_plan(&s, &plan.id, None, None, Arc::new(|_| {}))
+        .await
+        .unwrap();
+    assert_eq!(out.status, "done");
+    assert_eq!(out.asset_ids, vec!["doc-of-a1".to_owned()]);
+
+    // A follow-up edits the result's document (source = the editor result), free without AI.
+    let session = Session::new(&chat.id, "balanced", Map::new(), Arc::new(|_| {}));
+    let follow = json!({ "title": "Warmer", "steps": [
+        { "action": "editor", "source": "doc-of-a1", "ops": [
+            { "op": "adjustment", "type": "basic", "values": { "temperature": 25 } },
+            { "op": "set_layer", "layer": "Fill", "opacity": 80 },
+        ] },
+    ] });
+    session
+        .run_tool(&s, None, "propose_plan", follow)
+        .await
+        .unwrap();
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.estimate.total_usd, 0.0);
+    assert_eq!(plan.steps[0].quote.model_name, None);
+    let steps = chain_steps(&s, &plan).await.unwrap();
+    assert_eq!(steps[0].op.as_deref(), Some(crate::editor_step::OP));
+    assert_eq!(steps[0].input["source"], "doc-of-a1");
+
+    // Bad ops are refused before anything runs, naming the op.
+    let bad = json!({ "title": "x", "steps": [{ "action": "editor", "source": "a1", "ops": [{ "op": "ai", "action": "fill" }] }] });
+    let e = session
+        .run_tool(&s, None, "propose_plan", bad)
+        .await
+        .err()
+        .unwrap_or_default();
+    assert!(
+        e.contains("step 1: op 1 (ai): `fill` needs a `prompt`"),
+        "{e}"
     );
 }
