@@ -46,7 +46,6 @@ function redOf(img: ImageData): Uint8Array {
 
 export class Pixels {
   private canvases = new Map<string, HTMLCanvasElement>();
-  /** Changed since the last `persist` (written as files then). */
   private dirty = new Set<string>();
   private sigs = new Map<string, string>();
   private loading = new Map<string, Promise<void>>();

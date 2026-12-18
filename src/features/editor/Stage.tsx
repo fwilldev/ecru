@@ -299,7 +299,6 @@ export function Stage({
       g.stroke();
     }
     g.setLineDash([]);
-    // Brush cursor.
     if (cursor && (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush")) {
       const size = s[s.tool].size * s.view.zoom;
       const [cx, cy] = toCss(...cursor);

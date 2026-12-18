@@ -195,7 +195,6 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
               ? t(`editorPro.adjustment.${n ?? "basic"}` as TKey)
               : t(`editorPro.names.${k}` as TKey),
         };
-        // New layers (text edits, imports) need pixels; then redraw.
         let lastDoc = st.s.doc;
         st.subscribe(() => {
           if (st.s.doc === lastDoc) return;

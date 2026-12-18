@@ -33,7 +33,6 @@ export function invert(m: Affine): Affine {
   return { a, b, c: -(a * m.c + b * m.f), d, e, f: -(d * m.c + e * m.f) };
 }
 
-/** m then n. */
 export const compose = (m: Affine, n: Affine): Affine => ({
   a: n.a * m.a + n.b * m.d,
   b: n.a * m.b + n.b * m.e,

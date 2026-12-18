@@ -55,7 +55,6 @@ export function compView(v: View, doc: Box, stage: Box, dpr: number): CompView {
   };
 }
 
-/** New pan so the canvas point under `at` (CSS, stage-relative) stays put when the zoom changes. */
 export function zoomAt(v: View, stage: Box, next: number, at: [number, number]): View {
   const z = clampZoom(next);
   const cx = at[0] - stage.w / 2;
