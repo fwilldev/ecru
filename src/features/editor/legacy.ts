@@ -42,7 +42,14 @@ export function decompose(m: Affine, w: number, h: number): Transform {
 function geometryMap(recipe: Recipe, srcW: number, srcH: number): Affine {
   const m = outToSrc(srcW, srcH, recipe.geometry);
   // outToSrc ends in texture units; scale to source pixels before inverting.
-  return invert({ a: m.a * srcW, b: m.b * srcW, c: m.c * srcW, d: m.d * srcH, e: m.e * srcH, f: m.f * srcH });
+  return invert({
+    a: m.a * srcW,
+    b: m.b * srcW,
+    c: m.c * srcW,
+    d: m.d * srcH,
+    e: m.e * srcH,
+    f: m.f * srcH,
+  });
 }
 
 export function fromRecipe(
@@ -60,9 +67,7 @@ export function fromRecipe(
     },
   ];
   if (!isDefaultAdjust(recipe.adjust))
-    layers.push(
-      adjustmentLayer("Adjustments", { type: "basic", adjust: recipe.adjust }, W, H),
-    );
+    layers.push(adjustmentLayer("Adjustments", { type: "basic", adjust: recipe.adjust }, W, H));
   return { v: 1, width: W, height: H, layers, seed: recipe.seed, source };
 }
 
@@ -87,7 +92,14 @@ export function fromLocalOps(
   const place = (box: { x: number; y: number; w: number; h: number }): Affine => {
     const sx = box.w / gw;
     const sy = box.h / gh;
-    return { a: g.a * sx, b: g.b * sx, c: g.c * sx + box.x, d: g.d * sy, e: g.e * sy, f: g.f * sy + box.y };
+    return {
+      a: g.a * sx,
+      b: g.b * sx,
+      c: g.c * sx + box.x,
+      d: g.d * sy,
+      e: g.e * sy,
+      f: g.f * sy + box.y,
+    };
   };
   const layers: Layer[] = [];
   const blurred = plan.frame?.background === "blur";
@@ -110,7 +122,12 @@ export function fromLocalOps(
       filters: [{ enabled: true, type: "blur", radius: Math.max(W, H) / 24 }],
     });
     layers.push({
-      ...shapeLayer("Veil", { op: "shape", w_pct: 100, h_pct: 100, x_pct: 0, y_pct: 0, fill: BLACK }, W, H),
+      ...shapeLayer(
+        "Veil",
+        { op: "shape", w_pct: 100, h_pct: 100, x_pct: 0, y_pct: 0, fill: BLACK },
+        W,
+        H,
+      ),
       opacity: 0.18,
     });
   }
@@ -144,7 +161,12 @@ export function fromLocalOps(
       if (d.shadow) look.shadow = true;
       const hasLook = Object.keys(look).length > 0;
       layers.push({
-        ...rasterLayer(named(o, i), { asset: o.asset }, hasLook ? bw : logo.w, hasLook ? bh : logo.h),
+        ...rasterLayer(
+          named(o, i),
+          { asset: o.asset },
+          hasLook ? bw : logo.w,
+          hasLook ? bh : logo.h,
+        ),
         opacity: d.opacity,
         ...(hasLook ? { look } : {}),
         transform: {

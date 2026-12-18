@@ -46,12 +46,7 @@ export const compose = (m: Affine, n: Affine): Affine => ({
 /** The four content corners in canvas pixels: top-left, top-right, bottom-right, bottom-left. */
 export function corners(t: Transform, w: number, h: number): [number, number][] {
   const m = layerMatrix(t, w, h);
-  return [
-    apply(m, 0, 0),
-    apply(m, w, 0),
-    apply(m, w, h),
-    apply(m, 0, h),
-  ];
+  return [apply(m, 0, 0), apply(m, w, 0), apply(m, w, h), apply(m, 0, h)];
 }
 
 export function bounds(pts: [number, number][]) {
@@ -125,7 +120,8 @@ export function scaleFromCorner(
   const v0 = local(p[0] - q[0], p[1] - q[1]);
   let v: [number, number];
   if (free) {
-    const keep = (n: number, ref: number) => (Math.sign(n) === Math.sign(ref) && Math.abs(n) > 1 ? n : Math.sign(ref) || 1);
+    const keep = (n: number, ref: number) =>
+      Math.sign(n) === Math.sign(ref) && Math.abs(n) > 1 ? n : Math.sign(ref) || 1;
     v = [keep(v0[0], d[0]), keep(v0[1], d[1])];
   } else {
     const s = Math.max(0.01, (v0[0] * d[0] + v0[1] * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1));
@@ -145,7 +141,12 @@ export function scaleFromCorner(
 }
 
 /** Rotation after dragging from `from` to `to` around the layer centre; `snap` rounds to 15°. */
-export function rotateBy(t: Transform, from: [number, number], to: [number, number], snap: boolean): Transform {
+export function rotateBy(
+  t: Transform,
+  from: [number, number],
+  to: [number, number],
+  snap: boolean,
+): Transform {
   const a0 = Math.atan2(from[1] - t.y, from[0] - t.x);
   const a1 = Math.atan2(to[1] - t.y, to[0] - t.x);
   let deg = t.rotation + ((a1 - a0) * 180) / Math.PI;

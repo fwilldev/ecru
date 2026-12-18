@@ -69,7 +69,8 @@ export function parseStoredEdit(recipeJson?: string, localJson?: string): Stored
   if (recipeJson) {
     try {
       const v = JSON.parse(recipeJson) as { kind?: unknown; doc?: unknown };
-      if (v?.kind === "document" && typeof v.doc === "string") return { kind: "document", doc: v.doc };
+      if (v?.kind === "document" && typeof v.doc === "string")
+        return { kind: "document", doc: v.doc };
     } catch {
       return null;
     }

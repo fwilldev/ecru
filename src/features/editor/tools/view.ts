@@ -8,7 +8,8 @@ import type { View } from "../store";
 export const MIN_ZOOM = 0.02;
 export const MAX_ZOOM = 32;
 export const ZOOM_STEPS = [
-  0.02, 0.03, 0.05, 0.0833, 0.125, 0.1667, 0.25, 0.3333, 0.5, 0.6667, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32,
+  0.02, 0.03, 0.05, 0.0833, 0.125, 0.1667, 0.25, 0.3333, 0.5, 0.6667, 1, 2, 3, 4, 6, 8, 12, 16, 24,
+  32,
 ];
 
 export interface Box {
@@ -29,11 +30,17 @@ export function stepZoom(z: number, dir: 1 | -1): number {
 }
 
 export function docToCss(v: View, doc: Box, stage: Box, x: number, y: number): [number, number] {
-  return [stage.w / 2 + v.panX + (x - doc.w / 2) * v.zoom, stage.h / 2 + v.panY + (y - doc.h / 2) * v.zoom];
+  return [
+    stage.w / 2 + v.panX + (x - doc.w / 2) * v.zoom,
+    stage.h / 2 + v.panY + (y - doc.h / 2) * v.zoom,
+  ];
 }
 
 export function cssToDoc(v: View, doc: Box, stage: Box, x: number, y: number): [number, number] {
-  return [(x - stage.w / 2 - v.panX) / v.zoom + doc.w / 2, (y - stage.h / 2 - v.panY) / v.zoom + doc.h / 2];
+  return [
+    (x - stage.w / 2 - v.panX) / v.zoom + doc.w / 2,
+    (y - stage.h / 2 - v.panY) / v.zoom + doc.h / 2,
+  ];
 }
 
 /** The compositor view of the stage at `dpr` device pixels per CSS pixel. */
@@ -58,7 +65,12 @@ export function zoomAt(v: View, stage: Box, next: number, at: [number, number]):
 }
 
 /** A rectangle from two points; `square` keeps it 1:1, `centred` grows it from the first point. */
-export function dragRect(a: [number, number], b: [number, number], square: boolean, centred: boolean) {
+export function dragRect(
+  a: [number, number],
+  b: [number, number],
+  square: boolean,
+  centred: boolean,
+) {
   let dx = b[0] - a[0];
   let dy = b[1] - a[1];
   if (square) {
@@ -66,8 +78,19 @@ export function dragRect(a: [number, number], b: [number, number], square: boole
     dx = Math.sign(dx || 1) * m;
     dy = Math.sign(dy || 1) * m;
   }
-  if (centred) return { x: a[0] - Math.abs(dx), y: a[1] - Math.abs(dy), w: 2 * Math.abs(dx), h: 2 * Math.abs(dy) };
-  return { x: Math.min(a[0], a[0] + dx), y: Math.min(a[1], a[1] + dy), w: Math.abs(dx), h: Math.abs(dy) };
+  if (centred)
+    return {
+      x: a[0] - Math.abs(dx),
+      y: a[1] - Math.abs(dy),
+      w: 2 * Math.abs(dx),
+      h: 2 * Math.abs(dy),
+    };
+  return {
+    x: Math.min(a[0], a[0] + dx),
+    y: Math.min(a[1], a[1] + dy),
+    w: Math.abs(dx),
+    h: Math.abs(dy),
+  };
 }
 
 /** Crop rectangle after dragging a handle; may reach beyond the canvas (grows it). */
@@ -99,7 +122,8 @@ export function dragCropRect(
     h = 1;
   }
   if (ratio) {
-    const byWidth = handle === "e" || handle === "w" || (handle.length === 2 && Math.abs(dx) >= Math.abs(dy));
+    const byWidth =
+      handle === "e" || handle === "w" || (handle.length === 2 && Math.abs(dx) >= Math.abs(dy));
     if (byWidth) {
       const nh = w / ratio;
       if (handle.includes("n")) y += h - nh;

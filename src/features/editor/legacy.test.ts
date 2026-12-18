@@ -13,7 +13,14 @@ describe("recipe v1 → document", () => {
     expect([d.width, d.height]).toEqual([400, 300]);
     expect(d.layers).toHaveLength(1);
     const bg = d.layers[0];
-    expect(bg?.transform).toMatchObject({ x: 200, y: 150, scaleX: 1, scaleY: 1, rotation: 0, flipH: false });
+    expect(bg?.transform).toMatchObject({
+      x: 200,
+      y: 150,
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0,
+      flipH: false,
+    });
   });
 
   it("places the source exactly where the classic geometry samples it", () => {
@@ -85,9 +92,17 @@ describe("chat design → document", () => {
 
 describe("stored edits", () => {
   it("tell recipes, documents and chat designs apart", () => {
-    expect(parseStoredEdit(JSON.stringify({ v: 2, kind: "document", doc: "d1" }))).toEqual({ kind: "document", doc: "d1" });
+    expect(parseStoredEdit(JSON.stringify({ v: 2, kind: "document", doc: "d1" }))).toEqual({
+      kind: "document",
+      doc: "d1",
+    });
     expect(parseStoredEdit(JSON.stringify({ v: 1, adjust: { exposure: 1 } }))?.kind).toBe("recipe");
-    expect(parseStoredEdit(undefined, JSON.stringify({ v: 1, kind: "local_edit", ops: [{ op: "text" }] }))).toEqual({
+    expect(
+      parseStoredEdit(
+        undefined,
+        JSON.stringify({ v: 1, kind: "local_edit", ops: [{ op: "text" }] }),
+      ),
+    ).toEqual({
       kind: "local",
       ops: [{ op: "text" }],
     });

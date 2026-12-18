@@ -58,7 +58,19 @@ export interface Ctx {
   comp: Compositor;
   pixels: Pixels;
   /** Layer names in the UI language. */
-  name: (key: "layer" | "adjustment" | "text" | "shape" | "group" | "merged" | "flattened" | "copy" | "image", n?: string) => string;
+  name: (
+    key:
+      | "layer"
+      | "adjustment"
+      | "text"
+      | "shape"
+      | "group"
+      | "merged"
+      | "flattened"
+      | "copy"
+      | "image",
+    n?: string,
+  ) => string;
 }
 
 const canvasOf = (w: number, h: number) => {
@@ -122,7 +134,11 @@ export function addText(c: Ctx, x: number, y: number, text: string) {
   return l.id;
 }
 
-export function addShape(c: Ctx, r: { x: number; y: number; w: number; h: number }, kind: "rect" | "ellipse" | "line") {
+export function addShape(
+  c: Ctx,
+  r: { x: number; y: number; w: number; h: number },
+  kind: "rect" | "ellipse" | "line",
+) {
   const { width: W, height: H } = docOf(c);
   const s = c.store.s;
   addLayer(
@@ -188,7 +204,8 @@ export function duplicatePicked(c: Ctx) {
     const pairs: [Layer, Layer][] = [];
     const pair = (a: Layer, b: Layer) => {
       pairs.push([a, b]);
-      if (a.kind === "group" && b.kind === "group") a.children.forEach((ch, i) => pair(ch, b.children[i] as Layer));
+      if (a.kind === "group" && b.kind === "group")
+        a.children.forEach((ch, i) => pair(ch, b.children[i] as Layer));
     };
     pair(l, copy);
     for (const [a, b] of pairs) {
@@ -225,11 +242,19 @@ export function flattenAll(c: Ctx) {
   const s = c.store.s;
   const canvas = renderLayers(c, s.doc.layers);
   const flat = rasterFrom(c, c.name("flattened"), canvas);
-  c.store.commit({ ...s.doc, layers: [flat] }, "flatten", null, { picked: [flat.id], active: flat.id });
+  c.store.commit({ ...s.doc, layers: [flat] }, "flatten", null, {
+    picked: [flat.id],
+    active: flat.id,
+  });
 }
 
 export const canRasterize = (l: Layer | null) =>
-  !!l && (l.kind === "text" || l.kind === "shape" || l.kind === "group" || l.filters.length > 0 || (l.kind === "raster" && !!l.look));
+  !!l &&
+  (l.kind === "text" ||
+    l.kind === "shape" ||
+    l.kind === "group" ||
+    l.filters.length > 0 ||
+    (l.kind === "raster" && !!l.look));
 
 /** Text, shape, group or filtered layer → plain pixels; opacity, blend, mask and clip stay. */
 export function rasterizeActive(c: Ctx) {
@@ -238,7 +263,13 @@ export function rasterizeActive(c: Ctx) {
   const solo: Layer = { ...l, opacity: 1, blend: "normal", clip: false, visible: true };
   delete solo.mask;
   const out = rasterFrom(c, l.name, renderLayers(c, [solo]));
-  const r: RasterLayer = { ...out, opacity: l.opacity, blend: l.blend, clip: l.clip, visible: l.visible };
+  const r: RasterLayer = {
+    ...out,
+    opacity: l.opacity,
+    blend: l.blend,
+    clip: l.clip,
+    visible: l.visible,
+  };
   if (l.mask) {
     r.mask = l.mask;
     c.pixels.copy(maskId(l.id), maskId(r.id));
@@ -273,9 +304,22 @@ export function addMask(c: Ctx, hide = false) {
   c.pixels.put(maskId(l.id), canvas);
   const doc = updateLayer(s.doc, l.id, (x) => ({
     ...x,
-    mask: { ref: { file: maskId(l.id).replace(":", ".") }, x: 0, y: 0, w: W, h: H, enabled: true, invert: false, feather: 0, density: 1 },
+    mask: {
+      ref: { file: maskId(l.id).replace(":", ".") },
+      x: 0,
+      y: 0,
+      w: W,
+      h: H,
+      enabled: true,
+      invert: false,
+      feather: 0,
+      density: 1,
+    },
   }));
-  c.store.commit(doc, "addMask", null, { target: "mask", sel: s.sel && !isEmpty(s.sel) ? null : s.sel });
+  c.store.commit(doc, "addMask", null, {
+    target: "mask",
+    sel: s.sel && !isEmpty(s.sel) ? null : s.sel,
+  });
 }
 
 export function deleteMask(c: Ctx) {
@@ -297,9 +341,23 @@ export function deleteMask(c: Ctx) {
 export function applyMask(c: Ctx) {
   const l = c.store.activeLayer();
   if (!l?.mask || l.kind === "adjustment") return;
-  const solo: Layer = { ...l, opacity: 1, blend: "normal", clip: false, visible: true, filters: [] };
+  const solo: Layer = {
+    ...l,
+    opacity: 1,
+    blend: "normal",
+    clip: false,
+    visible: true,
+    filters: [],
+  };
   const out = rasterFrom(c, l.name, renderLayers(c, [solo]));
-  const r: RasterLayer = { ...out, opacity: l.opacity, blend: l.blend, clip: l.clip, filters: l.filters, visible: l.visible };
+  const r: RasterLayer = {
+    ...out,
+    opacity: l.opacity,
+    blend: l.blend,
+    clip: l.clip,
+    filters: l.filters,
+    visible: l.visible,
+  };
   let doc = insertAbove(docOf(c), r, l.id);
   doc = removeLayers(doc, [l.id]);
   c.store.commit(doc, "applyMask", null, { picked: [r.id], active: r.id, target: "content" });
@@ -307,7 +365,8 @@ export function applyMask(c: Ctx) {
 
 /* ---------- selection ---------- */
 
-export const selectAll = (c: Ctx) => c.store.commitSel(allSel(docOf(c).width, docOf(c).height), "selectAll");
+export const selectAll = (c: Ctx) =>
+  c.store.commitSel(allSel(docOf(c).width, docOf(c).height), "selectAll");
 export const deselect = (c: Ctx) => c.store.s.sel && c.store.commitSel(null, "deselect");
 
 export function invertSelection(c: Ctx) {
@@ -353,7 +412,10 @@ export function selectionFrom(c: Ctx, what: "mask" | "alpha") {
 export function sampleRgba(c: Ctx, allLayers: boolean): Uint8ClampedArray {
   const s = c.store.s;
   const l = c.store.activeLayer();
-  const layers = allLayers || !l ? s.doc.layers : [{ ...l, opacity: 1, blend: "normal" as const, clip: false, visible: true }];
+  const layers =
+    allLayers || !l
+      ? s.doc.layers
+      : [{ ...l, opacity: 1, blend: "normal" as const, clip: false, visible: true }];
   const canvas = renderLayers(c, layers);
   return ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height).data;
 }
@@ -403,7 +465,10 @@ export function applyCrop(c: Ctx, r: { x: number; y: number; w: number; h: numbe
   const w = Math.round(Math.min(DOC_MAX, r.w));
   const h = Math.round(Math.min(DOC_MAX, r.h));
   if (w < 1 || h < 1) return;
-  c.store.commit(cropDocument(docOf(c), { x: r.x, y: r.y, w, h }), "crop", null, { crop: null, sel: null });
+  c.store.commit(cropDocument(docOf(c), { x: r.x, y: r.y, w, h }), "crop", null, {
+    crop: null,
+    sel: null,
+  });
 }
 
 /** Turns or flips the canvas: layer transforms turn, mask pixels are turned (undoable patches). */

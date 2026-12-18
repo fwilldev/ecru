@@ -3,16 +3,40 @@
  * tool previews, brush cursor) and every pointer tool. Coordinates: CSS pixels relative to the stage
  * ↔ canvas pixels through `tools/view.ts`.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as RPointerEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { Ctx } from "./actions";
 import * as act from "./actions";
 import { applyPatch, bucket, gradient, greyOf, hexOf, Stroke, type Pt } from "./tools/paint";
-import { compView, cssToDoc, docToCss, dragCropRect, dragRect, fitZoom, zoomAt, stepZoom } from "./tools/view";
+import {
+  compView,
+  cssToDoc,
+  docToCss,
+  dragCropRect,
+  dragRect,
+  fitZoom,
+  zoomAt,
+  stepZoom,
+} from "./tools/view";
 import { wheelFactor } from "../inspector/zoom";
 import { corners, rotateBy, scaleFromCorner, snapBox, bounds } from "./compositor/transform";
 import { contentSize, findLayer, updateLayer, walk, type Layer } from "./document";
-import { combine, edgeMap, ellipseSel, polygonSel, rectSel, emptySel, type Sel, type SelectMode } from "./selection/selection";
+import {
+  combine,
+  edgeMap,
+  ellipseSel,
+  polygonSel,
+  rectSel,
+  emptySel,
+  type Sel,
+  type SelectMode,
+} from "./selection/selection";
 import { maskId, ctx2d } from "./pixels";
 import { useEd, type EdState, type Patch } from "./store";
 import { aspectValue } from "./aspects";
@@ -24,7 +48,13 @@ type Drag =
   | { kind: "scale"; k: number; start: Layer }
   | { kind: "rotate"; from: Pt; start: Layer }
   | { kind: "crop"; handle: CropHandle; from: Pt; start: Rect }
-  | { kind: "stroke"; stroke: Stroke; key: string; toTarget: (p: Pt) => Pt; sel?: HTMLCanvasElement }
+  | {
+      kind: "stroke";
+      stroke: Stroke;
+      key: string;
+      toTarget: (p: Pt) => Pt;
+      sel?: HTMLCanvasElement;
+    }
   | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" }
   | { kind: "lasso"; pts: Pt[] }
   | { kind: "gradient"; from: Pt; to: Pt };
@@ -37,7 +67,8 @@ const HANDLE = 6;
 export function paintTarget(c: Ctx, s: EdState): { key: string; layer: Layer } | null {
   const l = findLayer(s.doc.layers, s.active);
   if (!l || l.locked || !l.visible) return null;
-  if (s.target === "mask" && l.mask) return c.pixels.canvas(maskId(l.id)) ? { key: maskId(l.id), layer: l } : null;
+  if (s.target === "mask" && l.mask)
+    return c.pixels.canvas(maskId(l.id)) ? { key: maskId(l.id), layer: l } : null;
   if (l.kind !== "raster" && l.kind !== "generative") return null;
   return c.pixels.canvas(l.id) ? { key: l.id, layer: l } : null;
 }
@@ -310,7 +341,11 @@ export function Stage({
     return cv;
   }
 
-  function drawAnts(g: CanvasRenderingContext2D, s: Sel, toDoc: (x: number, y: number) => [number, number]) {
+  function drawAnts(
+    g: CanvasRenderingContext2D,
+    s: Sel,
+    toDoc: (x: number, y: number) => [number, number],
+  ) {
     const v = store.s.view;
     const key = `${v.zoom}|${v.panX}|${v.panY}|${box.w}|${box.h}`;
     if (ants.current?.sel !== s || ants.current.key !== key) {
@@ -367,7 +402,12 @@ export function Stage({
     return [mx + (dx / len) * 22, my + (dy / len) * 22];
   }
 
-  function cropHandles(x0: number, y0: number, x1: number, y1: number): [number, number, CropHandle][] {
+  function cropHandles(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+  ): [number, number, CropHandle][] {
     const mx = (x0 + x1) / 2;
     const my = (y0 + y1) / 2;
     return [
@@ -388,7 +428,8 @@ export function Stage({
     const r = root.current?.getBoundingClientRect();
     return [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)];
   };
-  const toDoc = (p: Pt): Pt => cssToDoc(store.s.view, { w: store.s.doc.width, h: store.s.doc.height }, box, p[0], p[1]);
+  const toDoc = (p: Pt): Pt =>
+    cssToDoc(store.s.view, { w: store.s.doc.width, h: store.s.doc.height }, box, p[0], p[1]);
 
   function commitSelShape(shape: Sel, e: { shiftKey: boolean; altKey: boolean }) {
     const s = store.s;
@@ -425,7 +466,9 @@ export function Stage({
             drag.current = { kind: "rotate", from: p, start: l };
             return;
           }
-          const k = pts.findIndex(([x, y]) => Math.abs(css[0] - x) <= HANDLE && Math.abs(css[1] - y) <= HANDLE);
+          const k = pts.findIndex(
+            ([x, y]) => Math.abs(css[0] - x) <= HANDLE && Math.abs(css[1] - y) <= HANDLE,
+          );
           if (k >= 0) {
             drag.current = { kind: "scale", k, start: l };
             return;
@@ -443,10 +486,17 @@ export function Stage({
         const r = s.crop ?? { x: 0, y: 0, w: s.doc.width, h: s.doc.height };
         const [x0, y0] = docToCss(s.view, D, box, r.x, r.y);
         const [x1, y1] = docToCss(s.view, D, box, r.x + r.w, r.y + r.h);
-        const hit = cropHandles(x0, y0, x1, y1).find(([x, y]) => Math.abs(css[0] - x) <= HANDLE + 2 && Math.abs(css[1] - y) <= HANDLE + 2);
+        const hit = cropHandles(x0, y0, x1, y1).find(
+          ([x, y]) => Math.abs(css[0] - x) <= HANDLE + 2 && Math.abs(css[1] - y) <= HANDLE + 2,
+        );
         const inside = css[0] > x0 && css[0] < x1 && css[1] > y0 && css[1] < y1;
         if (!s.crop) store.set({ crop: r });
-        drag.current = { kind: "crop", handle: hit?.[2] ?? (inside ? "move" : "se"), from: p, start: hit || inside ? r : { x: p[0], y: p[1], w: 1, h: 1 } };
+        drag.current = {
+          kind: "crop",
+          handle: hit?.[2] ?? (inside ? "move" : "se"),
+          from: p,
+          start: hit || inside ? r : { x: p[0], y: p[1], w: 1, h: 1 },
+        };
         return;
       }
       case "brush":
@@ -467,7 +517,15 @@ export function Stage({
             }
             ctx2d(cv).putImageData(img, 0, 0);
           }
-          const stroke = new Stroke(cv, s.selbrush, e.altKey ? "erase" : "paint", hexOf(224, 86, 155), null, { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 }, 1);
+          const stroke = new Stroke(
+            cv,
+            s.selbrush,
+            e.altKey ? "erase" : "paint",
+            hexOf(224, 86, 155),
+            null,
+            { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 },
+            1,
+          );
           drag.current = { kind: "stroke", stroke, key: "", toTarget: (q) => q, sel: cv };
           stroke.to(p, pressure);
           drawOverlay();
@@ -480,8 +538,19 @@ export function Stage({
         const onMask = tg.key.endsWith(":mask");
         const erase = s.tool === "eraser";
         const color = onMask ? grey(erase ? s.bg : s.fg) : s.fg;
-        const stroke = new Stroke(canvas, s[s.tool], erase && !onMask ? "erase" : "paint", color, s.sel, toTarget, scale);
-        const map = (q: Pt): Pt => [toTarget.a * q[0] + toTarget.b * q[1] + toTarget.c, toTarget.d * q[0] + toTarget.e * q[1] + toTarget.f];
+        const stroke = new Stroke(
+          canvas,
+          s[s.tool],
+          erase && !onMask ? "erase" : "paint",
+          color,
+          s.sel,
+          toTarget,
+          scale,
+        );
+        const map = (q: Pt): Pt => [
+          toTarget.a * q[0] + toTarget.b * q[1] + toTarget.c,
+          toTarget.d * q[0] + toTarget.e * q[1] + toTarget.f,
+        ];
         drag.current = { kind: "stroke", stroke, key: tg.key, toTarget: map };
         const r = stroke.to(map(p), pressure);
         if (r) c.pixels.touched(tg.key, r);
@@ -491,7 +560,12 @@ export function Stage({
       case "marquee":
       case "ellipse":
       case "shape":
-        drag.current = { kind: "rect", from: p, to: p, shape: s.tool === "shape" ? "shape" : s.tool };
+        drag.current = {
+          kind: "rect",
+          from: p,
+          to: p,
+          shape: s.tool === "shape" ? "shape" : s.tool,
+        };
         return;
       case "lasso":
         drag.current = { kind: "lasso", pts: [p] };
@@ -518,9 +592,21 @@ export function Stage({
         if (!tg) return;
         const canvas = c.pixels.canvas(tg.key) as HTMLCanvasElement;
         const { toTarget } = act.targetMaps(c, tg.layer, s.target);
-        const q: Pt = [toTarget.a * p[0] + toTarget.b * p[1] + toTarget.c, toTarget.d * p[0] + toTarget.e * p[1] + toTarget.f];
+        const q: Pt = [
+          toTarget.a * p[0] + toTarget.b * p[1] + toTarget.c,
+          toTarget.d * p[0] + toTarget.e * p[1] + toTarget.f,
+        ];
         const onMask = tg.key.endsWith(":mask");
-        const patch = bucket(tg.key, canvas, q, onMask ? grey(s.fg) : s.fg, s.fill.tolerance, s.fill.contiguous, s.sel, toTarget);
+        const patch = bucket(
+          tg.key,
+          canvas,
+          q,
+          onMask ? grey(s.fg) : s.fg,
+          s.fill.tolerance,
+          s.fill.contiguous,
+          s.sel,
+          toTarget,
+        );
         if (patch) finishPixels("fill", patch);
         return;
       }
@@ -557,12 +643,20 @@ export function Stage({
     const css = local(e);
     const p = toDoc(css);
     const s = store.s;
-    if (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush" || s.tool === "polygon") setCursor(p);
+    if (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush" || s.tool === "polygon")
+      setCursor(p);
     const d = drag.current;
     if (!d) return;
     switch (d.kind) {
       case "pan":
-        store.set({ view: { ...s.view, panX: d.pan[0] + css[0] - d.from[0], panY: d.pan[1] + css[1] - d.from[1], fit: false } });
+        store.set({
+          view: {
+            ...s.view,
+            panX: d.pan[0] + css[0] - d.from[0],
+            panY: d.pan[1] + css[1] - d.from[1],
+            fit: false,
+          },
+        });
         return;
       case "move": {
         let dx = p[0] - d.from[0];
@@ -572,17 +666,30 @@ export function Stage({
         if (d.box) {
           const targets = [{ x: 0, y: 0, w: s.doc.width, h: s.doc.height }];
           walk(s.doc.layers, (x) => {
-            if (!d.start.has(x.id) && x.id !== s.active && x.kind !== "group" && x.kind !== "adjustment" && x.visible)
+            if (
+              !d.start.has(x.id) &&
+              x.id !== s.active &&
+              x.kind !== "group" &&
+              x.kind !== "adjustment" &&
+              x.visible
+            )
               targets.push(bounds(layerCorners(x)));
           });
-          const snap = snapBox({ ...d.box, x: d.box.x + dx, y: d.box.y + dy }, targets, 6 / s.view.zoom);
+          const snap = snapBox(
+            { ...d.box, x: d.box.x + dx, y: d.box.y + dy },
+            targets,
+            6 / s.view.zoom,
+          );
           dx += snap.dx;
           dy += snap.dy;
           setGuides(snap.guides);
         }
         let doc = s.doc;
         for (const [id, st] of d.start)
-          doc = updateLayer(doc, id, (x) => ({ ...x, transform: { ...x.transform, x: st.x + dx, y: st.y + dy } }));
+          doc = updateLayer(doc, id, (x) => ({
+            ...x,
+            transform: { ...x.transform, x: st.x + dx, y: st.y + dy },
+          }));
         store.commit(doc, "move", "move");
         return;
       }
@@ -590,12 +697,20 @@ export function Stage({
         const l = d.start;
         const { w, h } = contentSize(l, s.doc);
         const next = scaleFromCorner(l.transform, w, h, d.k, p, e.shiftKey);
-        store.commit(updateLayer(s.doc, l.id, (x) => ({ ...x, transform: next })), "transform", "transform");
+        store.commit(
+          updateLayer(s.doc, l.id, (x) => ({ ...x, transform: next })),
+          "transform",
+          "transform",
+        );
         return;
       }
       case "rotate": {
         const next = rotateBy(d.start.transform, d.from, p, e.shiftKey);
-        store.commit(updateLayer(s.doc, d.start.id, (x) => ({ ...x, transform: next })), "transform", "transform");
+        store.commit(
+          updateLayer(s.doc, d.start.id, (x) => ({ ...x, transform: next })),
+          "transform",
+          "transform",
+        );
         return;
       }
       case "crop": {
@@ -659,7 +774,11 @@ export function Stage({
         if (d.shape === "shape") {
           if (r.w < 2 && r.h < 2) return;
           if (s.shape === "line")
-            act.addShape(c, { x: d.from[0], y: d.from[1], w: d.to[0] - d.from[0], h: d.to[1] - d.from[1] }, "line");
+            act.addShape(
+              c,
+              { x: d.from[0], y: d.from[1], w: d.to[0] - d.from[0], h: d.to[1] - d.from[1] },
+              "line",
+            );
           else act.addShape(c, r, s.shape);
           return;
         }
@@ -679,7 +798,10 @@ export function Stage({
         if (!tg) return;
         const canvas = c.pixels.canvas(tg.key) as HTMLCanvasElement;
         const { toTarget } = act.targetMaps(c, tg.layer, s.target);
-        const map = (q: Pt): Pt => [toTarget.a * q[0] + toTarget.b * q[1] + toTarget.c, toTarget.d * q[0] + toTarget.e * q[1] + toTarget.f];
+        const map = (q: Pt): Pt => [
+          toTarget.a * q[0] + toTarget.b * q[1] + toTarget.c,
+          toTarget.d * q[0] + toTarget.e * q[1] + toTarget.f,
+        ];
         const onMask = tg.key.endsWith(":mask");
         const patch = gradient(
           tg.key,
@@ -748,14 +870,32 @@ export function Stage({
       if (e.ctrlKey || e.metaKey || e.deltaMode !== 0 || !e.deltaX) {
         const k = wheelFactor(e.deltaY, e.deltaMode, e.ctrlKey);
         store.set({ view: zoomAt(s.view, box, s.view.zoom * k, at) });
-      } else store.set({ view: { ...s.view, panX: s.view.panX - e.deltaX, panY: s.view.panY - e.deltaY, fit: false } });
+      } else
+        store.set({
+          view: {
+            ...s.view,
+            panX: s.view.panX - e.deltaX,
+            panY: s.view.panY - e.deltaY,
+            fit: false,
+          },
+        });
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   });
 
   const toolCursor =
-    tool === "hand" ? "grab" : tool === "zoom" ? "zoom-in" : tool === "move" ? "move" : tool === "text" ? "text" : tool === "brush" || tool === "eraser" || tool === "selbrush" ? "none" : "crosshair";
+    tool === "hand"
+      ? "grab"
+      : tool === "zoom"
+        ? "zoom-in"
+        : tool === "move"
+          ? "move"
+          : tool === "text"
+            ? "text"
+            : tool === "brush" || tool === "eraser" || tool === "selbrush"
+              ? "none"
+              : "crosshair";
 
   const blocked =
     (tool === "brush" || tool === "eraser" || tool === "fill" || tool === "gradient") &&

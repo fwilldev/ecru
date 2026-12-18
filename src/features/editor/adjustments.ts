@@ -91,15 +91,14 @@ export type Filter = { enabled: boolean } & (
 );
 
 /** Slider ranges of every numeric filter field: [min, max, step, default]. */
-export const FILTER_FIELDS: Record<FilterType, Record<string, [number, number, number, number]>> =
-  {
-    blur: { radius: [0, 250, 0.5, 8] },
-    sharpen: { amount: [0, 300, 1, 80], radius: [0.3, 20, 0.1, 1.5] },
-    noise: { amount: [0, 100, 1, 15] },
-    pixelate: { size: [2, 200, 1, 12] },
-    vignette: { amount: [-100, 100, 1, -40], midpoint: [0, 100, 1, 50], feather: [0, 100, 1, 50] },
-    grain: { amount: [0, 100, 1, 30], size: [0, 100, 1, 25] },
-  };
+export const FILTER_FIELDS: Record<FilterType, Record<string, [number, number, number, number]>> = {
+  blur: { radius: [0, 250, 0.5, 8] },
+  sharpen: { amount: [0, 300, 1, 80], radius: [0.3, 20, 0.1, 1.5] },
+  noise: { amount: [0, 100, 1, 15] },
+  pixelate: { size: [2, 200, 1, 12] },
+  vignette: { amount: [-100, 100, 1, -40], midpoint: [0, 100, 1, 50], feather: [0, 100, 1, 50] },
+  grain: { amount: [0, 100, 1, 30], size: [0, 100, 1, 25] },
+};
 
 export const IDENTITY_CURVE: CurvePoint[] = [
   [0, 0],
@@ -175,7 +174,7 @@ function parseCurve(v: unknown): CurvePoint[] {
 }
 
 const tone3 = (v: unknown): Tone3 =>
-  Array.isArray(v) ? [0, 1, 2].map((i) => n(v[i], 0, -100, 100)) as Tone3 : [0, 0, 0];
+  Array.isArray(v) ? ([0, 1, 2].map((i) => n(v[i], 0, -100, 100)) as Tone3) : [0, 0, 0];
 
 export function parseAdjustment(v: unknown): Adjustment | null {
   if (!isObj(v) || !(ADJUSTMENT_TYPES as readonly unknown[]).includes(v.type)) return null;
@@ -187,7 +186,9 @@ export function parseAdjustment(v: unknown): Adjustment | null {
       const adjust = defaultAdjust();
       for (const def of ADJUST)
         adjust[def.key] = clampAdjust(def.key, n(a[def.key], def.default, -1e6, 1e6));
-      return typeof v.seed === "number" ? { type: "basic", adjust, seed: Math.trunc(v.seed) } : { type: "basic", adjust };
+      return typeof v.seed === "number"
+        ? { type: "basic", adjust, seed: Math.trunc(v.seed) }
+        : { type: "basic", adjust };
     }
     case "curves":
       return {
@@ -347,8 +348,7 @@ export function levels(v: number, l: Levels): number {
   return (l.outBlack + g * (l.outWhite - l.outBlack)) / 255;
 }
 
-export const posterize = (v: number, n: number) =>
-  Math.round(clamp(v, 0, 1) * (n - 1)) / (n - 1);
+export const posterize = (v: number, n: number) => Math.round(clamp(v, 0, 1) * (n - 1)) / (n - 1);
 
 /** Weight of a hue (degrees) in an HSL range: 1 at its centre, falling to 0 at the neighbours. */
 export function hslWeight(hue: number, range: HslRange): number {
@@ -363,7 +363,7 @@ export function hslWeight(hue: number, range: HslRange): number {
   };
   const h = ((hue % 360) + 360) % 360;
   const d = dist(h, c);
-  const forward = ((h - c + 360) % 360) < 180;
+  const forward = (h - c + 360) % 360 < 180;
   const span = forward ? dist(next, c) : dist(prev, c);
   return Math.max(0, 1 - d / span);
 }

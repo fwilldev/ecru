@@ -112,10 +112,31 @@ export class Compositor {
     };
     this.empty = must(gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, this.empty);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA8,
+      1,
+      1,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(4),
+    );
     this.empty3d = must(gl.createTexture());
     gl.bindTexture(gl.TEXTURE_3D, this.empty3d);
-    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texImage3D(
+      gl.TEXTURE_3D,
+      0,
+      gl.RGBA8,
+      1,
+      1,
+      1,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(4),
+    );
   }
 
   /* ---------- resources ---------- */
@@ -398,7 +419,14 @@ export class Compositor {
     return cur;
   }
 
-  private blendPass(back: Buf, src: Buf, l: Layer, clip: Buf | null, doc: EditorDocument, view: View) {
+  private blendPass(
+    back: Buf,
+    src: Buf,
+    l: Layer,
+    clip: Buf | null,
+    doc: EditorDocument,
+    view: View,
+  ) {
     const gl = this.gl;
     const p = this.progs.blend;
     const out = this.buffer(view.width, view.height);
@@ -414,7 +442,13 @@ export class Compositor {
     return out;
   }
 
-  private adjustPass(back: Buf, l: Extract<Layer, { kind: "adjustment" }>, clip: Buf | null, doc: EditorDocument, view: View) {
+  private adjustPass(
+    back: Buf,
+    l: Extract<Layer, { kind: "adjustment" }>,
+    clip: Buf | null,
+    doc: EditorDocument,
+    view: View,
+  ) {
     const gl = this.gl;
     const a = l.adjust;
     const p = this.progs.adjust;
@@ -461,7 +495,17 @@ export class Compositor {
         if (!tx || tx.sig !== sig) {
           const t = this.slot(key, 256, 1, 4, false);
           gl.bindTexture(gl.TEXTURE_2D, t);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, curvesTexture(a));
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA8,
+            256,
+            1,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            curvesTexture(a),
+          );
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -472,21 +516,40 @@ export class Compositor {
         break;
       }
       case "levels":
-        gl.uniform1fv(p.u("uLv"), [a.inBlack / 255, a.inWhite / 255, a.gamma, a.outBlack / 255, a.outWhite / 255]);
+        gl.uniform1fv(p.u("uLv"), [
+          a.inBlack / 255,
+          a.inWhite / 255,
+          a.gamma,
+          a.outBlack / 255,
+          a.outWhite / 255,
+        ]);
         break;
       case "hsl":
         gl.uniform3fv(
           p.u("uHsl"),
-          HSL_RANGES.flatMap((r) => [a.ranges[r].h / 100, a.ranges[r].s / 100, a.ranges[r].l / 100]),
+          HSL_RANGES.flatMap((r) => [
+            a.ranges[r].h / 100,
+            a.ranges[r].s / 100,
+            a.ranges[r].l / 100,
+          ]),
         );
-        gl.uniform1fv(p.u("uHslC"), HSL_RANGES.map((r) => HSL_CENTRES[r]));
+        gl.uniform1fv(
+          p.u("uHslC"),
+          HSL_RANGES.map((r) => HSL_CENTRES[r]),
+        );
         break;
       case "color_balance":
-        gl.uniform3fv(p.u("uCb"), [...a.shadows, ...a.midtones, ...a.highlights].map((v) => v / 100));
+        gl.uniform3fv(
+          p.u("uCb"),
+          [...a.shadows, ...a.midtones, ...a.highlights].map((v) => v / 100),
+        );
         gl.uniform1i(p.u("uCbKeep"), a.preserveLuminosity ? 1 : 0);
         break;
       case "bw":
-        gl.uniform1fv(p.u("uBw"), BW_CHANNELS.map((c) => a[c] / 100));
+        gl.uniform1fv(
+          p.u("uBw"),
+          BW_CHANNELS.map((c) => a[c] / 100),
+        );
         break;
       case "lut": {
         const tx = a.ref && "file" in a.ref ? this.tex.get(lutKey(a.ref.file)) : undefined;
@@ -572,7 +635,11 @@ export class Compositor {
   }
 
   /** Straight-alpha RGBA of the canvas rectangle `r` at scale 1 (one compositor run, no tiling). */
-  private readRect(doc: EditorDocument, r: { x: number; y: number; w: number; h: number }, margin: number) {
+  private readRect(
+    doc: EditorDocument,
+    r: { x: number; y: number; w: number; h: number },
+    margin: number,
+  ) {
     const gl = this.gl;
     const view: View = {
       ox: r.x - margin,
@@ -656,7 +723,8 @@ function program(gl: WebGL2RenderingContext, frag: string): Prog {
     const s = must(gl.createShader(type));
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(s) ?? "shader");
     return s;
   };
   const p = must(gl.createProgram());
@@ -664,7 +732,8 @@ function program(gl: WebGL2RenderingContext, frag: string): Prog {
   gl.attachShader(p, make(gl.FRAGMENT_SHADER, frag));
   gl.bindAttribLocation(p, 0, "aPos");
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "link");
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(p) ?? "link");
   const cache = new Map<string, WebGLUniformLocation | null>();
   return {
     p,

@@ -203,7 +203,12 @@ export class EdStore {
   }
 
   /** A document change as one undo step (or folded into the last one with the same `key`). */
-  commit(doc: EditorDocument, label: string, key: string | null = null, extra: Partial<EdState> = {}) {
+  commit(
+    doc: EditorDocument,
+    label: string,
+    key: string | null = null,
+    extra: Partial<EdState> = {},
+  ) {
     const s = this.s;
     const top = s.history[s.index];
     if (key !== null && top?.key === key) {
@@ -250,8 +255,11 @@ export class EdStore {
     const s = this.s;
     if (i < 0 || i >= s.history.length || i === s.index) return;
     if (i < s.index)
-      for (let k = s.index; k > i; k--) this.applyPatches([...(s.history[k]?.patches ?? [])].reverse(), "before");
-    else for (let k = s.index + 1; k <= i; k++) this.applyPatches(s.history[k]?.patches ?? [], "after");
+      for (let k = s.index; k > i; k--)
+        this.applyPatches([...(s.history[k]?.patches ?? [])].reverse(), "before");
+    else
+      for (let k = s.index + 1; k <= i; k++)
+        this.applyPatches(s.history[k]?.patches ?? [], "after");
     const e = s.history[i] as Entry;
     const exists = (id: string | null) => !!findLayer(e.doc.layers, id);
     const picked = s.picked.filter(exists);

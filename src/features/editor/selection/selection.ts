@@ -68,7 +68,11 @@ export function selBounds(s: Sel): { x: number; y: number; w: number; h: number 
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-export function rectSel(w: number, h: number, r: { x: number; y: number; w: number; h: number }): Sel {
+export function rectSel(
+  w: number,
+  h: number,
+  r: { x: number; y: number; w: number; h: number },
+): Sel {
   const s = emptySel(w, h);
   const x0 = Math.max(0, Math.round(r.x));
   const y0 = Math.max(0, Math.round(r.y));
@@ -294,8 +298,7 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
     for (let i = -r; i <= r; i++) acc += src[row + Math.min(w - 1, Math.max(0, i))] ?? 0;
     for (let x = 0; x < w; x++) {
       tmp[row + x] = acc / k;
-      acc +=
-        (src[row + Math.min(w - 1, x + r + 1)] ?? 0) - (src[row + Math.max(0, x - r)] ?? 0);
+      acc += (src[row + Math.min(w - 1, x + r + 1)] ?? 0) - (src[row + Math.max(0, x - r)] ?? 0);
     }
   }
   for (let x = 0; x < w; x++) {
@@ -337,14 +340,21 @@ export function smoothSel(s: Sel, radius: number): Sel {
 }
 
 /** Coverage from an RGBA image's alpha (load from layer alpha) or its grey value (load mask). */
-export function fromChannel(rgba: Uint8ClampedArray, w: number, h: number, ch: "alpha" | "grey"): Sel {
+export function fromChannel(
+  rgba: Uint8ClampedArray,
+  w: number,
+  h: number,
+  ch: "alpha" | "grey",
+): Sel {
   const s = emptySel(w, h);
   for (let i = 0; i < w * h; i++)
     s.data[i] =
       ch === "alpha"
         ? (rgba[i * 4 + 3] ?? 0)
         : Math.round(
-            ((rgba[i * 4] ?? 0) * 0.2126 + (rgba[i * 4 + 1] ?? 0) * 0.7152 + (rgba[i * 4 + 2] ?? 0) * 0.0722) *
+            ((rgba[i * 4] ?? 0) * 0.2126 +
+              (rgba[i * 4 + 1] ?? 0) * 0.7152 +
+              (rgba[i * 4 + 2] ?? 0) * 0.0722) *
               ((rgba[i * 4 + 3] ?? 255) / 255),
           );
   return s;

@@ -15,7 +15,7 @@ const check = (ok, what) => {
   console.log(`${ok ? "ok" : "FAIL"}: ${what}`);
   if (!ok) process.exitCode = 1;
 };
-const shot = (name) => p.screenshot({ path: `${out}/${name}.png` });
+const shot = (name) => p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 70 });
 const pause = (ms = 400) => p.waitForTimeout(ms);
 
 /** Mean RGB of the stage canvas in a box given in fractions of the stage (WebGL canvas pixels). */
@@ -28,8 +28,15 @@ const probe = (x, y, w, h) =>
       c.height = gl.height;
       const g = c.getContext("2d");
       g.drawImage(gl, 0, 0);
-      const d = g.getImageData(x * c.width, y * c.height, Math.max(1, w * c.width), Math.max(1, h * c.height)).data;
-      let r = 0, gg = 0, bb = 0;
+      const d = g.getImageData(
+        x * c.width,
+        y * c.height,
+        Math.max(1, w * c.width),
+        Math.max(1, h * c.height),
+      ).data;
+      let r = 0,
+        gg = 0,
+        bb = 0;
       for (let i = 0; i < d.length; i += 4) {
         r += d[i];
         gg += d[i + 1];
@@ -63,7 +70,10 @@ await p.locator(".edp-stage").waitFor({ timeout: 15000 });
 await pause(1200);
 check((await layerNames()).join() === "Background", "opens with the image as the only layer");
 const before = await probe(0.45, 0.45, 0.1, 0.1);
-check(before.some((v) => v > 20), "the image is drawn on the stage");
+check(
+  before.some((v) => v > 20),
+  "the image is drawn on the stage",
+);
 await shot("1-open");
 
 /* 2. Adjustment layer: Basic (the classic sliders) */
@@ -75,7 +85,10 @@ await exposure.focus();
 for (let i = 0; i < 20; i++) await p.keyboard.press("ArrowRight");
 await pause(500);
 const brighter = await probe(0.45, 0.45, 0.1, 0.1);
-check(brighter[0] > before[0] + 10, `Basic adjustment layer brightens (${before[0].toFixed(0)} → ${brighter[0].toFixed(0)})`);
+check(
+  brighter[0] > before[0] + 10,
+  `Basic adjustment layer brightens (${before[0].toFixed(0)} → ${brighter[0].toFixed(0)})`,
+);
 await shot("2-basic-adjustment");
 
 /* 3. Curves layer */
@@ -89,7 +102,10 @@ await shot("3-curves");
 check((await layerNames())[0] === "Curves", "Curves layer on top");
 
 /* 4. Undo twice: curves point and curves layer gone */
-await p.locator(".edp-stage").click({ position: { x: 5, y: 5 } }).catch(() => undefined);
+await p
+  .locator(".edp-stage")
+  .click({ position: { x: 5, y: 5 } })
+  .catch(() => undefined);
 await p.keyboard.press("Meta+z");
 await p.keyboard.press("Meta+z");
 await pause(400);
@@ -103,7 +119,10 @@ await p.locator(".edp-swatch.is-fg input").fill("#ff0000");
 const s = await stage();
 await drag(s.at(0.3, 0.3), s.at(0.6, 0.35));
 const red = await probe(0.44, 0.31, 0.02, 0.03);
-check(red[0] > 180 && red[1] < 90, `brush paints red on the new layer (${red.map((v) => v.toFixed(0)).join(",")})`);
+check(
+  red[0] > 180 && red[1] < 90,
+  `brush paints red on the new layer (${red.map((v) => v.toFixed(0)).join(",")})`,
+);
 await shot("4-brush");
 
 /* 6. Blend mode of the painted layer */
@@ -111,7 +130,10 @@ await p.getByRole("combobox", { name: "Blend mode" }).click();
 await p.getByRole("option", { name: "Multiply" }).click();
 await pause(500);
 const multiplied = await probe(0.44, 0.31, 0.02, 0.03);
-check(multiplied[0] < red[0] - 30, `multiply darkens the stroke (${red[0].toFixed(0)} → ${multiplied[0].toFixed(0)})`);
+check(
+  multiplied[0] < red[0] - 30,
+  `multiply darkens the stroke (${red[0].toFixed(0)} → ${multiplied[0].toFixed(0)})`,
+);
 
 /* 7. Rectangle selection → mask on the background's adjustment */
 await p.keyboard.press("m");
@@ -124,7 +146,10 @@ await pause(600);
 const inside = await probe(0.3, 0.65, 0.05, 0.05);
 const outside = await probe(0.7, 0.65, 0.05, 0.05);
 await shot("6-masked-adjustment");
-check(inside[0] > outside[0], `the mask limits the adjustment to the selection (${inside[0].toFixed(0)} vs ${outside[0].toFixed(0)})`);
+check(
+  inside[0] > outside[0],
+  `the mask limits the adjustment to the selection (${inside[0].toFixed(0)} vs ${outside[0].toFixed(0)})`,
+);
 
 /* 8. Text layer */
 await p.keyboard.press("t");
@@ -141,7 +166,13 @@ const canvasCorner = () =>
   p.evaluate(() => {
     const s = window.ecruEditor.state();
     const st = document.querySelector(".edp-stage").getBoundingClientRect();
-    const [x, y] = window.ecruEditor.docToCss(s.view, { w: s.doc.width, h: s.doc.height }, { w: st.width, h: st.height }, s.doc.width, s.doc.height);
+    const [x, y] = window.ecruEditor.docToCss(
+      s.view,
+      { w: s.doc.width, h: s.doc.height },
+      { w: st.width, h: st.height },
+      s.doc.width,
+      s.doc.height,
+    );
     return [st.x + x, st.y + y, s.doc.width, s.doc.height];
   });
 const [cx, cy, w0, h0] = await canvasCorner();
@@ -162,7 +193,10 @@ await p.keyboard.press("v");
 await p.getByRole("option", { name: /Ecru Editor/ }).click();
 await p.keyboard.press("Meta+j");
 await pause();
-check((await layerNames()).filter((n) => n.startsWith("Ecru Editor")).length === 2, "duplicate copies the text layer");
+check(
+  (await layerNames()).filter((n) => n.startsWith("Ecru Editor")).length === 2,
+  "duplicate copies the text layer",
+);
 await p.keyboard.press("Meta+g");
 await pause();
 check((await layerNames()).includes("Group"), "group wraps the selected layer");
@@ -182,7 +216,10 @@ await p.locator(".edp-stage").waitFor({ state: "detached" });
 await pause(500);
 await shot("10b-inspector-after-close");
 const offered =
-  (await p.getByRole("button", { name: "Continue editing" }).isVisible().catch(() => false)) ||
+  (await p
+    .getByRole("button", { name: "Continue editing" })
+    .isVisible()
+    .catch(() => false)) ||
   (await (async () => {
     await p.locator(".insp-more").first().click();
     const ok = await p.getByRole("menuitem", { name: "Continue editing" }).isVisible();
@@ -214,12 +251,18 @@ await p.keyboard.press("Shift+g");
 await drag(f.at(0.2, 0.5), f.at(0.8, 0.5));
 await shot("12c-gradient");
 const grad = [await probe(0.25, 0.5, 0.02, 0.02), await probe(0.75, 0.5, 0.02, 0.02)];
-check(grad[0][0] < 40 && grad[1][0] > 200, `gradient from black to white (${grad[0][0].toFixed(0)} → ${grad[1][0].toFixed(0)})`);
+check(
+  grad[0][0] < 40 && grad[1][0] > 200,
+  `gradient from black to white (${grad[0][0].toFixed(0)} → ${grad[1][0].toFixed(0)})`,
+);
 await p.keyboard.press("Shift+i");
 await p.mouse.click(...f.at(0.75, 0.5));
 await pause(300);
 const fg = await p.locator(".edp-swatch.is-fg input").inputValue();
-check(/^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(fg) || fg > "#e0e0e0", `eyedropper picks the light end (${fg})`);
+check(
+  /^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(fg) || fg > "#e0e0e0",
+  `eyedropper picks the light end (${fg})`,
+);
 await p.keyboard.press("u");
 await drag(f.at(0.1, 0.1), f.at(0.3, 0.3));
 check((await layerNames())[0] === "Shape", "shape tool adds a shape layer");
@@ -229,7 +272,10 @@ await pause(500);
 await shot("12d-shape-blur");
 await p.keyboard.press("Meta+e");
 await pause(800);
-check((await layerNames())[0] === "Layer", "merge down bakes the blurred shape into the layer below");
+check(
+  (await layerNames())[0] === "Layer",
+  "merge down bakes the blurred shape into the layer below",
+);
 await p.locator(".edp-head").getByRole("button", { name: /Image/ }).click();
 await p.getByRole("menuitem", { name: "Flatten image" }).click();
 await pause(800);
@@ -257,7 +303,10 @@ await maskTile.waitFor();
 const maskId = await maskTile.getAttribute("data-tile");
 await p.evaluate((id) => {
   window.__maskFile = null;
-  window.ecruEditor.openMaskEditor(id, (f) => (window.__maskFile = { name: f.name, size: f.size, type: f.type }));
+  window.ecruEditor.openMaskEditor(
+    id,
+    (f) => (window.__maskFile = { name: f.name, size: f.size, type: f.type }),
+  );
 }, maskId);
 await p.locator(".edp-stage").waitFor();
 await pause(1000);
@@ -269,12 +318,18 @@ await shot("12-mask-mode");
 await p.getByRole("button", { name: "Use mask" }).click();
 await pause(800);
 const file = await p.evaluate(() => window.__maskFile);
-check(!!file && file.type === "image/png" && file.size > 100, `mask mode returns a PNG (${JSON.stringify(file)})`);
+check(
+  !!file && file.type === "image/png" && file.size > 100,
+  `mask mode returns a PNG (${JSON.stringify(file)})`,
+);
 
 /* 14. Every blend mode through the real compositor equals the TypeScript reference */
 const blendErr = await p.evaluate(() => window.ecruEditor.checkBlend());
 const worst = Math.max(...Object.values(blendErr));
-check(Object.keys(blendErr).length === 16 && worst <= 2.5, `16 blend modes on the GPU match the reference (max error ${worst.toFixed(2)} of 255)`);
+check(
+  Object.keys(blendErr).length === 16 && worst <= 2.5,
+  `16 blend modes on the GPU match the reference (max error ${worst.toFixed(2)} of 255)`,
+);
 
 /* 15. Narrow window: nothing cut off */
 await p.setViewportSize({ width: 960, height: 600 });

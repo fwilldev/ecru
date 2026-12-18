@@ -142,12 +142,7 @@ export interface GenerativeLayer extends LayerBase {
 }
 
 export type Layer =
-  | RasterLayer
-  | AdjustmentLayer
-  | TextLayer
-  | ShapeLayer
-  | GroupLayer
-  | GenerativeLayer;
+  RasterLayer | AdjustmentLayer | TextLayer | ShapeLayer | GroupLayer | GenerativeLayer;
 
 export interface EditorDocument {
   v: 1;
@@ -247,7 +242,9 @@ function parseLayer(v: unknown, W: number, H: number, depth: number): Layer | nu
     visible: bool(v.visible, true),
     locked: bool(v.locked, false),
     opacity: clamp(num(v.opacity, 1), 0, 1),
-    blend: (BLEND_MODES as readonly unknown[]).includes(v.blend) ? (v.blend as BlendMode) : "normal",
+    blend: (BLEND_MODES as readonly unknown[]).includes(v.blend)
+      ? (v.blend as BlendMode)
+      : "normal",
     transform: parseTransform(v.transform, w, h),
     clip: bool(v.clip, false),
     filters: Array.isArray(v.filters)
@@ -315,9 +312,7 @@ function parseLayer(v: unknown, W: number, H: number, depth: number): Layer | nu
     case "group": {
       if (depth >= 16) return null;
       const children = Array.isArray(v.children)
-        ? v.children
-            .map((c) => parseLayer(c, W, H, depth + 1))
-            .filter((l): l is Layer => !!l)
+        ? v.children.map((c) => parseLayer(c, W, H, depth + 1)).filter((l): l is Layer => !!l)
         : [];
       const g: GroupLayer = { ...base, kind, children };
       if (v.collapsed === true) g.collapsed = true;
@@ -461,10 +456,7 @@ export function locate(
   layers: Layer[],
   id: string,
 ): { list: Layer[]; index: number; parent: GroupLayer | null } | null {
-  const go = (
-    ls: Layer[],
-    parent: GroupLayer | null,
-  ): ReturnType<typeof locate> | null => {
+  const go = (ls: Layer[], parent: GroupLayer | null): ReturnType<typeof locate> | null => {
     const index = ls.findIndex((l) => l.id === id);
     if (index >= 0) return { list: ls, index, parent };
     for (const l of ls) {
@@ -492,7 +484,10 @@ export const updateLayer = (
   doc: EditorDocument,
   id: string,
   patch: (l: Layer) => Layer,
-): EditorDocument => ({ ...doc, layers: mapLayers(doc.layers, (l) => (l.id === id ? patch(l) : l)) });
+): EditorDocument => ({
+  ...doc,
+  layers: mapLayers(doc.layers, (l) => (l.id === id ? patch(l) : l)),
+});
 
 export const removeLayers = (doc: EditorDocument, ids: string[]): EditorDocument => ({
   ...doc,
@@ -522,7 +517,9 @@ export function insertAt(
     return [...ls.slice(0, i), layer, ...ls.slice(i)];
   };
   if (!parent) return { ...doc, layers: put(doc.layers) };
-  return updateLayer(doc, parent, (g) => (g.kind === "group" ? { ...g, children: put(g.children) } : g));
+  return updateLayer(doc, parent, (g) =>
+    g.kind === "group" ? { ...g, children: put(g.children) } : g,
+  );
 }
 
 const contains = (l: Layer, id: string): boolean =>

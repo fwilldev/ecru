@@ -19,7 +19,8 @@ export function checkBlend(): Record<string, number> {
       [0.25, 0.75, 0.5, 1],
     ],
   ];
-  const px = (c: Rgba) => new ImageData(new Uint8ClampedArray(c.map((v) => Math.round(v * 255))), 1, 1);
+  const px = (c: Rgba) =>
+    new ImageData(new Uint8ClampedArray(c.map((v) => Math.round(v * 255))), 1, 1);
   const out: Record<string, number> = {};
   try {
     for (const mode of BLEND_MODES) {
@@ -40,7 +41,8 @@ export function checkBlend(): Record<string, number> {
         const got = comp.exportCanvas(doc).getContext("2d")?.getImageData(0, 0, 1, 1).data;
         const q = (v: number) => Math.round(v * 255) / 255;
         const want = compositeOver(mode, b.map(q) as Rgba, s.map(q) as Rgba);
-        for (let i = 0; i < 4; i++) err = Math.max(err, Math.abs((got?.[i] ?? 0) - (want[i] ?? 0) * 255));
+        for (let i = 0; i < 4; i++)
+          err = Math.max(err, Math.abs((got?.[i] ?? 0) - (want[i] ?? 0) * 255));
       }
       out[mode] = err;
     }

@@ -165,7 +165,9 @@ export function matches(e: KeyLike, keys: string, os: Platform = platform): bool
   if (/^[0-9]$/.test(key) && e.code) return e.code === `Digit${key}`;
   // Option on macOS turns letters into symbols ("¬" for alt+l): match those by the physical key.
   const altLetter = want.has("alt") && /^[a-z]$/.test(key) && e.code === `Key${key.toUpperCase()}`;
-  return e.key.toLowerCase() === key.toLowerCase() || (!!e.code && e.code === PHYSICAL[key]) || altLetter;
+  return (
+    e.key.toLowerCase() === key.toLowerCase() || (!!e.code && e.code === PHYSICAL[key]) || altLetter
+  );
 }
 
 /**

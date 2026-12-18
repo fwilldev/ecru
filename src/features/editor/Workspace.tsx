@@ -36,7 +36,13 @@ import {
   toast,
 } from "../../components";
 import type { TKey } from "../../i18n";
-import { SHORTCUTS, matches, shortcutIds, isEditable, type ShortcutId } from "../../shortcuts/registry";
+import {
+  SHORTCUTS,
+  matches,
+  shortcutIds,
+  isEditable,
+  type ShortcutId,
+} from "../../shortcuts/registry";
 import { actions, findAsset, getState } from "../../data/store";
 import { toAsset } from "../../data/live";
 import { AssetPicker, fullOf } from "../references/common";
@@ -119,7 +125,9 @@ async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string
       const logos: Record<string, { w: number; h: number }> = {};
       for (const o of ops)
         if (o.op === "overlay_image" && !logos[o.asset]) {
-          const img = await loadImage(fullOf(o.asset) ?? `media://asset/${o.asset}`).catch(() => null);
+          const img = await loadImage(fullOf(o.asset) ?? `media://asset/${o.asset}`).catch(
+            () => null,
+          );
           if (img) logos[o.asset] = { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
         }
       await ensureFonts(ops.flatMap((o) => (o.op === "text" ? [o.font ?? "archivo"] : [])));
@@ -140,7 +148,14 @@ async function loadDocument(s: Session, comp: Compositor, t: (k: TKey) => string
   bitmap.close();
   comp.upload(contentKey("before"), canvas, bw, bh);
   for (const l of doc.layers)
-    if (l.kind === "raster" && !l.look && "asset" in l.pixels && l.pixels.asset === s.sourceId && l.w === bw && l.h === bh)
+    if (
+      l.kind === "raster" &&
+      !l.look &&
+      "asset" in l.pixels &&
+      l.pixels.asset === s.sourceId &&
+      l.w === bw &&
+      l.h === bh
+    )
       pixels.seed(l.id, canvas);
   await pixels.sync(doc);
   return { docId, doc, pixels, original, work: [bw, bh] as [number, number] };
@@ -175,7 +190,10 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
           store: st,
           comp,
           pixels: r.pixels,
-          name: (k, n) => (k === "adjustment" ? t(`editorPro.adjustment.${n ?? "basic"}` as TKey) : t(`editorPro.names.${k}` as TKey)),
+          name: (k, n) =>
+            k === "adjustment"
+              ? t(`editorPro.adjustment.${n ?? "basic"}` as TKey)
+              : t(`editorPro.names.${k}` as TKey),
         };
         // New layers (text edits, imports) need pixels; then redraw.
         let lastDoc = st.s.doc;
@@ -192,7 +210,8 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
         setEdStore(st);
         setLoaded({ state: "ready", c, original: r.original, work: r.work });
       } catch (e) {
-        if (!gone) setLoaded({ state: "error", message: String(e instanceof Error ? e.message : e) });
+        if (!gone)
+          setLoaded({ state: "error", message: String(e instanceof Error ? e.message : e) });
       }
     })();
     return () => {
@@ -228,7 +247,14 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
       }}
     >
       {loaded.state === "ready" ? (
-        <Ready c={loaded.c} session={s} original={loaded.original} work={loaded.work} space={space} onClose={onClose} />
+        <Ready
+          c={loaded.c}
+          session={s}
+          original={loaded.original}
+          work={loaded.work}
+          space={space}
+          onClose={onClose}
+        />
       ) : (
         <>
           <div className="ed-head">
@@ -240,7 +266,13 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
           </div>
           <div className="edp-loading">
             {loaded.state === "error" ? (
-              <EmptyState compact error icon={<SlidersHorizontal />} title={t("editor.loadFailed")} body={loaded.message} />
+              <EmptyState
+                compact
+                error
+                icon={<SlidersHorizontal />}
+                title={t("editor.loadFailed")}
+                body={loaded.message}
+              />
             ) : (
               <Skeleton width={480} height={320} />
             )}
@@ -256,7 +288,12 @@ async function persist(c: Ctx, source: string) {
   await docPut(c.store.s.docId, source, serializeDocument(doc));
 }
 
-function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, space: { current: boolean }, close: () => void) {
+function handleKey(
+  e: KeyboardEvent<HTMLDivElement>,
+  c: Ctx,
+  space: { current: boolean },
+  close: () => void,
+) {
   const store = c.store;
   const s = store.s;
   const typing = isEditable(e.target);
@@ -308,11 +345,20 @@ function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, space: { current: b
     return;
   }
   const hit = shortcutIds.find(
-    (id) => SHORTCUTS[id].group === "editor" && (matches(e, SHORTCUTS[id].keys) || ("alt" in SHORTCUTS[id] && matches(e, (SHORTCUTS[id] as { alt: string }).alt))),
+    (id) =>
+      SHORTCUTS[id].group === "editor" &&
+      (matches(e, SHORTCUTS[id].keys) ||
+        ("alt" in SHORTCUTS[id] && matches(e, (SHORTCUTS[id] as { alt: string }).alt))),
   );
   if (!hit) return;
   e.preventDefault();
-  if (e.repeat && hit !== "editor.brushBigger" && hit !== "editor.brushSmaller" && !hit.startsWith("editor.zoom")) return;
+  if (
+    e.repeat &&
+    hit !== "editor.brushBigger" &&
+    hit !== "editor.brushSmaller" &&
+    !hit.startsWith("editor.zoom")
+  )
+    return;
   runShortcut(hit, c);
 }
 
@@ -321,19 +367,28 @@ function runShortcut(id: ShortcutId, c: Ctx) {
   const s = store.s;
   const tool = TOOLS.find((x) => toolShortcut(x.id) === id);
   if (tool) {
-    if (s.mode === "full" || tool.mask) store.set({ tool: tool.id, crop: tool.id === "crop" ? s.crop : null });
+    if (s.mode === "full" || tool.mask)
+      store.set({ tool: tool.id, crop: tool.id === "crop" ? s.crop : null });
     return;
   }
-  const brushKey = (["brush", "eraser", "selbrush"] as ToolId[]).includes(s.tool) ? (s.tool as "brush" | "eraser" | "selbrush") : "brush";
+  const brushKey = (["brush", "eraser", "selbrush"] as ToolId[]).includes(s.tool)
+    ? (s.tool as "brush" | "eraser" | "selbrush")
+    : "brush";
   const box = document.querySelector(".edp-stage")?.getBoundingClientRect();
   const stage = { w: box?.width ?? 800, h: box?.height ?? 600 };
-  const zoomTo = (z: number) => store.set({ view: zoomAt(s.view, stage, z, [stage.w / 2, stage.h / 2]) });
+  const zoomTo = (z: number) =>
+    store.set({ view: zoomAt(s.view, stage, z, [stage.w / 2, stage.h / 2]) });
   switch (id) {
     case "editor.brushSmaller":
     case "editor.brushBigger": {
       const b = s[brushKey];
       const k = id === "editor.brushBigger" ? 1.15 : 1 / 1.15;
-      store.set({ [brushKey]: { ...b, size: Math.max(1, Math.min(1000, Math.round(b.size * k + (k > 1 ? 1 : 0)))) } });
+      store.set({
+        [brushKey]: {
+          ...b,
+          size: Math.max(1, Math.min(1000, Math.round(b.size * k + (k > 1 ? 1 : 0)))),
+        },
+      });
       return;
     }
     case "editor.swapColors":
@@ -419,7 +474,11 @@ function Ready({
   const mask = s.mode === "mask";
 
   const importFile = (f: File) =>
-    act.importImage(c, { file: f }, f.name.replace(/\.[^.]+$/, "")).catch((e: unknown) => toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }));
+    act
+      .importImage(c, { file: f }, f.name.replace(/\.[^.]+$/, ""))
+      .catch((e: unknown) =>
+        toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
+      );
 
   const save = async (format: SaveFormat) => {
     if (getState().scenario !== "live") {
@@ -432,7 +491,9 @@ function Ready({
       await persist(c, s.sourceId);
       const canvas = c.comp.exportCanvas(store.s.doc);
       const type = format === "image/webp" ? "image/png" : format;
-      const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("encode"))), type, 0.95));
+      const blob = await new Promise<Blob>((ok, fail) =>
+        canvas.toBlob((b) => (b ? ok(b) : fail(new Error("encode"))), type, 0.95),
+      );
       canvas.width = canvas.height = 0;
       const project = getState().project;
       const item = await saveEdit(blob, {
@@ -472,8 +533,12 @@ function Ready({
   };
 
   // A continued or reopened draft asks too, so it can be discarded without editing it first.
-  const close = () => (!mask && (changed || s.open.kind === "draft") ? setConfirm(true) : onClose());
-  const notice = original[0] > work[0] ? t("editor.downscaled", { w: work[0], h: work[1], ow: original[0], oh: original[1] }) : null;
+  const close = () =>
+    !mask && (changed || s.open.kind === "draft") ? setConfirm(true) : onClose();
+  const notice =
+    original[0] > work[0]
+      ? t("editor.downscaled", { w: work[0], h: work[1], ow: original[0], oh: original[1] })
+      : null;
   const heavy = c.comp.textureBytes > TEXTURE_BUDGET;
   const defaultFormat = exportType(findAsset(s.sourceId)?.file.format ?? "image/png");
 
@@ -481,7 +546,9 @@ function Ready({
     <>
       <div className="ed-head edp-head">
         <h2 className="t-panel">{t(mask ? "mask.title" : "editorPro.title")}</h2>
-        <span className="t-mono fg-3 ed-size">{t("editor.size", { w: doc.width, h: doc.height })}</span>
+        <span className="t-mono fg-3 ed-size">
+          {t("editor.size", { w: doc.width, h: doc.height })}
+        </span>
         {!mask && (
           <>
             <span className="ed-sep" />
@@ -492,12 +559,18 @@ function Ready({
                 </Button>
               </MenuTrigger>
               <MenuContent>
-                <MenuItem onSelect={() => act.turnCanvas(c, "ccw")}>{t("editor.rotateLeft")}</MenuItem>
-                <MenuItem onSelect={() => act.turnCanvas(c, "cw")}>{t("editor.rotateRight")}</MenuItem>
+                <MenuItem onSelect={() => act.turnCanvas(c, "ccw")}>
+                  {t("editor.rotateLeft")}
+                </MenuItem>
+                <MenuItem onSelect={() => act.turnCanvas(c, "cw")}>
+                  {t("editor.rotateRight")}
+                </MenuItem>
                 <MenuItem onSelect={() => act.turnCanvas(c, "h")}>{t("editor.flipH")}</MenuItem>
                 <MenuItem onSelect={() => act.turnCanvas(c, "v")}>{t("editor.flipV")}</MenuItem>
                 <MenuSeparator />
-                <MenuItem onSelect={() => store.set({ tool: "crop" })}>{t("editorPro.tool.crop")}</MenuItem>
+                <MenuItem onSelect={() => store.set({ tool: "crop" })}>
+                  {t("editorPro.tool.crop")}
+                </MenuItem>
                 <MenuItem onSelect={() => act.flattenAll(c)}>{t("editorPro.flatten")}</MenuItem>
               </MenuContent>
             </Menu>
@@ -514,7 +587,9 @@ function Ready({
             <MenuItem disabled={!sel} onSelect={() => act.deselect(c)}>
               {t("editorPro.deselect")}
             </MenuItem>
-            <MenuItem onSelect={() => act.invertSelection(c)}>{t("editorPro.invertSelection")}</MenuItem>
+            <MenuItem onSelect={() => act.invertSelection(c)}>
+              {t("editorPro.invertSelection")}
+            </MenuItem>
             <MenuSeparator />
             {(["grow", "shrink", "feather", "smooth"] as const).map((m) => (
               <MenuItem key={m} disabled={!sel} onSelect={() => setModify(m)}>
@@ -525,13 +600,22 @@ function Ready({
             {!mask && (
               <>
                 <MenuSeparator />
-                <MenuItem disabled={!sel || !store.activeLayer() || !!store.activeLayer()?.mask} onSelect={() => act.addMask(c)}>
+                <MenuItem
+                  disabled={!sel || !store.activeLayer() || !!store.activeLayer()?.mask}
+                  onSelect={() => act.addMask(c)}
+                >
                   {t("editorPro.saveAsMask")}
                 </MenuItem>
-                <MenuItem disabled={!store.activeLayer()?.mask} onSelect={() => act.selectionFrom(c, "mask")}>
+                <MenuItem
+                  disabled={!store.activeLayer()?.mask}
+                  onSelect={() => act.selectionFrom(c, "mask")}
+                >
                   {t("editorPro.selectionFromMask")}
                 </MenuItem>
-                <MenuItem disabled={!store.activeLayer() || store.activeLayer()?.kind === "adjustment"} onSelect={() => act.selectionFrom(c, "alpha")}>
+                <MenuItem
+                  disabled={!store.activeLayer() || store.activeLayer()?.kind === "adjustment"}
+                  onSelect={() => act.selectionFrom(c, "alpha")}
+                >
                   {t("editorPro.selectionFromAlpha")}
                 </MenuItem>
               </>
@@ -543,15 +627,42 @@ function Ready({
           </MenuContent>
         </Menu>
         <span className="ed-sep" />
-        <IconButton label={t("editor.undo")} icon={<Undo2 />} disabled={index === 0} onClick={store.undo} />
-        <IconButton label={t("editor.redo")} icon={<Redo2 />} disabled={index >= historyLen - 1} onClick={store.redo} />
+        <IconButton
+          label={t("editor.undo")}
+          icon={<Undo2 />}
+          disabled={index === 0}
+          onClick={store.undo}
+        />
+        <IconButton
+          label={t("editor.redo")}
+          icon={<Redo2 />}
+          disabled={index >= historyLen - 1}
+          onClick={store.redo}
+        />
         <span className="ed-sep" />
-        <IconButton label={t("editorPro.zoomOut")} icon={<ZoomOut />} onClick={() => zoomCentre(c, stepZoom(view.zoom, -1))} />
-        <button type="button" className="edp-zoom t-mono" title={t("editorPro.actualSize")} onClick={() => zoomCentre(c, 1)}>
+        <IconButton
+          label={t("editorPro.zoomOut")}
+          icon={<ZoomOut />}
+          onClick={() => zoomCentre(c, stepZoom(view.zoom, -1))}
+        />
+        <button
+          type="button"
+          className="edp-zoom t-mono"
+          title={t("editorPro.actualSize")}
+          onClick={() => zoomCentre(c, 1)}
+        >
           {t("editorPro.zoomPct", { n: Math.round(view.zoom * 100) })}
         </button>
-        <IconButton label={t("editorPro.zoomIn")} icon={<ZoomIn />} onClick={() => zoomCentre(c, stepZoom(view.zoom, 1))} />
-        <IconButton label={t("editorPro.fit")} icon={<Maximize />} onClick={() => store.set({ view: { ...view, fit: true } })} />
+        <IconButton
+          label={t("editorPro.zoomIn")}
+          icon={<ZoomIn />}
+          onClick={() => zoomCentre(c, stepZoom(view.zoom, 1))}
+        />
+        <IconButton
+          label={t("editorPro.fit")}
+          icon={<Maximize />}
+          onClick={() => store.set({ view: { ...view, fit: true } })}
+        />
         {!mask && (
           <>
             <span className="ed-sep" />
@@ -563,11 +674,23 @@ function Ready({
               onPointerUp={() => store.set({ compare: false })}
               onPointerLeave={() => store.set({ compare: false })}
             />
-            <IconButton label={t("editor.split")} icon={<Columns2 />} active={split !== null} onClick={() => store.set({ split: split === null ? 0.5 : null })} />
+            <IconButton
+              label={t("editor.split")}
+              icon={<Columns2 />}
+              active={split !== null}
+              onClick={() => store.set({ split: split === null ? 0.5 : null })}
+            />
           </>
         )}
         <span className="ed-grow" />
-        {!mask && <IconButton label={t("editorPro.togglePanels")} icon={<PanelRight />} active={panel} onClick={() => setPanel((p) => !p)} />}
+        {!mask && (
+          <IconButton
+            label={t("editorPro.togglePanels")}
+            icon={<PanelRight />}
+            active={panel}
+            onClick={() => setPanel((p) => !p)}
+          />
+        )}
         <Button variant="ghost" icon={<X />} onClick={close}>
           {t(mask ? "common.cancel" : "editorPro.close")}
         </Button>
@@ -588,22 +711,34 @@ function Ready({
           onDrop={(e) => {
             e.preventDefault();
             if (mask) return;
-            for (const f of Array.from(e.dataTransfer.files)) if (f.type.startsWith("image/")) void importFile(f);
+            for (const f of Array.from(e.dataTransfer.files))
+              if (f.type.startsWith("image/")) void importFile(f);
           }}
           onPaste={(e) => {
             if (mask) return;
-            for (const f of Array.from(e.clipboardData.files)) if (f.type.startsWith("image/")) void importFile(f);
+            for (const f of Array.from(e.clipboardData.files))
+              if (f.type.startsWith("image/")) void importFile(f);
           }}
         >
           <Stage c={c} space={space} />
           {split !== null && !compare && <SplitHandle c={c} split={split} />}
-          {(compare || split !== null) && <span className="ed-badge t-label">{t("editor.before")}</span>}
+          {(compare || split !== null) && (
+            <span className="ed-badge t-label">{t("editor.before")}</span>
+          )}
           <div className="edp-notices">
-            {s.notice && <p className="ed-notice t-meta">{t(`editorPro.notice.${s.notice}` as TKey)}</p>}
+            {s.notice && (
+              <p className="ed-notice t-meta">{t(`editorPro.notice.${s.notice}` as TKey)}</p>
+            )}
             {notice && <p className="ed-notice t-meta">{notice}</p>}
             {heavy && <p className="ed-notice t-meta">{t("editorPro.memoryHigh")}</p>}
-            {c.pixels.missingFonts.size > 0 && <p className="ed-notice t-meta">{t("editorPro.fontsMissing", { fonts: [...c.pixels.missingFonts].join(", ") })}</p>}
-            {c.pixels.failed.size > 0 && <p className="ed-notice t-meta">{t("editorPro.filesMissing")}</p>}
+            {c.pixels.missingFonts.size > 0 && (
+              <p className="ed-notice t-meta">
+                {t("editorPro.fontsMissing", { fonts: [...c.pixels.missingFonts].join(", ") })}
+              </p>
+            )}
+            {c.pixels.failed.size > 0 && (
+              <p className="ed-notice t-meta">{t("editorPro.filesMissing")}</p>
+            )}
           </div>
         </div>
         {mask ? (
@@ -626,7 +761,12 @@ function Ready({
         ) : (
           panel && (
             <aside className="edp-panel">
-              <LayersPanel c={c} onImport={(from) => (from === "library" ? setPicking(true) : fileInput.current?.click())} />
+              <LayersPanel
+                c={c}
+                onImport={(from) =>
+                  from === "library" ? setPicking(true) : fileInput.current?.click()
+                }
+              />
               <div className="edp-panel-scroll">
                 <PropertiesPanel c={c} />
                 <Section label={t("editorPro.history.title")} collapsible defaultOpen={false}>
@@ -653,13 +793,20 @@ function Ready({
         onPick={(ids) => {
           setPicking(false);
           for (const id of ids)
-            void act.importImage(c, { asset: id }, findAsset(id)?.modelName || t("editorPro.names.image")).catch((e: unknown) =>
-              toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
-            );
+            void act
+              .importImage(c, { asset: id }, findAsset(id)?.modelName || t("editorPro.names.image"))
+              .catch((e: unknown) =>
+                toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
+              );
         }}
       />
       <ModifyDialog c={c} op={modify} onClose={() => setModify(null)} />
-      <ColorRangeDialog key={range ? "open" : "shut"} c={c} open={range} onClose={() => setRange(false)} />
+      <ColorRangeDialog
+        key={range ? "open" : "shut"}
+        c={c}
+        open={range}
+        onClose={() => setRange(false)}
+      />
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}
@@ -700,12 +847,27 @@ function zoomCentre(c: Ctx, z: number) {
   c.store.set({ view: zoomAt(c.store.s.view, stage, z, [stage.w / 2, stage.h / 2]) });
 }
 
-function SaveButton({ saving, defaultFormat, onSave }: { saving: boolean; defaultFormat: SaveFormat; onSave: (f: SaveFormat) => void }) {
+function SaveButton({
+  saving,
+  defaultFormat,
+  onSave,
+}: {
+  saving: boolean;
+  defaultFormat: SaveFormat;
+  onSave: (f: SaveFormat) => void;
+}) {
   const { t } = useTranslation();
   const FORMATS: SaveFormat[] = ["image/png", "image/jpeg", "image/webp"];
   return (
     <div className="edp-savegroup">
-      <Button className="edp-save" variant="primary" icon={<Save />} loading={saving} disabled={saving} onClick={() => onSave(defaultFormat)}>
+      <Button
+        className="edp-save"
+        variant="primary"
+        icon={<Save />}
+        loading={saving}
+        disabled={saving}
+        onClick={() => onSave(defaultFormat)}
+      >
         {t("editor.save")}
       </Button>
       <Menu>
@@ -738,7 +900,8 @@ function SplitHandle({ c, split }: { c: Ctx; split: number }) {
           const el = e.currentTarget.closest(".edp-stage-wrap");
           if (!el) return;
           const rect = el.getBoundingClientRect();
-          const move = (ev: PointerEvent) => c.store.set({ split: Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) });
+          const move = (ev: PointerEvent) =>
+            c.store.set({ split: Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) });
           const up = () => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
@@ -751,7 +914,15 @@ function SplitHandle({ c, split }: { c: Ctx; split: number }) {
   );
 }
 
-function ModifyDialog({ c, op, onClose }: { c: Ctx; op: "grow" | "shrink" | "feather" | "smooth" | null; onClose: () => void }) {
+function ModifyDialog({
+  c,
+  op,
+  onClose,
+}: {
+  c: Ctx;
+  op: "grow" | "shrink" | "feather" | "smooth" | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [px, setPx] = useState(8);
   return (
@@ -773,7 +944,14 @@ function ModifyDialog({ c, op, onClose }: { c: Ctx; op: "grow" | "shrink" | "fea
     >
       <div className="ed-slider">
         <span className="t-meta fg-2">{t("editorPro.pixels")}</span>
-        <Slider aria-label={t("editorPro.pixels")} value={px} min={1} max={250} onValueChange={setPx} format={(v) => `${v} px`} />
+        <Slider
+          aria-label={t("editorPro.pixels")}
+          value={px}
+          min={1}
+          max={250}
+          onValueChange={setPx}
+          format={(v) => `${v} px`}
+        />
       </div>
     </Dialog>
   );
@@ -786,7 +964,11 @@ function ColorRangeDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClose
   const [fuzz, setFuzz] = useState(40);
   const rgb = useMemo(() => {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color);
-    return (m ? [1, 2, 3].map((i) => parseInt(m[i] ?? "0", 16)) : [0, 0, 0]) as [number, number, number];
+    return (m ? [1, 2, 3].map((i) => parseInt(m[i] ?? "0", 16)) : [0, 0, 0]) as [
+      number,
+      number,
+      number,
+    ];
   }, [color]);
   return (
     <Dialog
@@ -799,7 +981,10 @@ function ColorRangeDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClose
           variant="primary"
           onClick={() => {
             const s = c.store.s;
-            c.store.commitSel(combine(s.sel, act.colorRange(c, rgb, fuzz), s.selectMode), "colorRange");
+            c.store.commitSel(
+              combine(s.sel, act.colorRange(c, rgb, fuzz), s.selectMode),
+              "colorRange",
+            );
             onClose();
           }}
         >
@@ -809,13 +994,24 @@ function ColorRangeDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClose
     >
       <div className="edp-row">
         <label className="edp-color">
-          <input type="color" aria-label={t("editorPro.colorRangeColor")} value={color} onChange={(e) => setColor(e.target.value)} />
+          <input
+            type="color"
+            aria-label={t("editorPro.colorRangeColor")}
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+          />
         </label>
         <span className="t-mono fg-2">{color}</span>
       </div>
       <div className="ed-slider">
         <span className="t-meta fg-2">{t("editorPro.fuzziness")}</span>
-        <Slider aria-label={t("editorPro.fuzziness")} value={fuzz} min={1} max={200} onValueChange={setFuzz} />
+        <Slider
+          aria-label={t("editorPro.fuzziness")}
+          value={fuzz}
+          min={1}
+          max={200}
+          onValueChange={setFuzz}
+        />
       </div>
     </Dialog>
   );

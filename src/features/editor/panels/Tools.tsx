@@ -82,10 +82,20 @@ export function Toolbar({ store }: { store: EdStore }) {
       {mode === "full" && (
         <div className="edp-colors">
           <label className="edp-swatch is-fg" title={t("editorPro.fg")} style={{ background: fg }}>
-            <input type="color" value={fg} aria-label={t("editorPro.fg")} onChange={(e) => store.set({ fg: e.target.value })} />
+            <input
+              type="color"
+              value={fg}
+              aria-label={t("editorPro.fg")}
+              onChange={(e) => store.set({ fg: e.target.value })}
+            />
           </label>
           <label className="edp-swatch is-bg" title={t("editorPro.bg")} style={{ background: bg }}>
-            <input type="color" value={bg} aria-label={t("editorPro.bg")} onChange={(e) => store.set({ bg: e.target.value })} />
+            <input
+              type="color"
+              value={bg}
+              aria-label={t("editorPro.bg")}
+              onChange={(e) => store.set({ bg: e.target.value })}
+            />
           </label>
           <button
             type="button"
@@ -122,27 +132,80 @@ function Num({
   return (
     <div className="edp-opt">
       <span className="t-meta fg-2">{label}</span>
-      <Slider aria-label={label} value={value} min={min} max={max} step={step} onValueChange={onChange} format={(v) => `${Math.round(v * 10) / 10}${unit}`} />
+      <Slider
+        aria-label={label}
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onValueChange={onChange}
+        format={(v) => `${Math.round(v * 10) / 10}${unit}`}
+      />
     </div>
   );
 }
 
-function BrushOptions({ store, which }: { store: EdStore; which: "brush" | "eraser" | "selbrush" }) {
+function BrushOptions({
+  store,
+  which,
+}: {
+  store: EdStore;
+  which: "brush" | "eraser" | "selbrush";
+}) {
   const { t } = useTranslation();
   const o = useEd(store, (s) => s[which]);
   const set = (p: Partial<BrushOpts>) => store.set({ [which]: { ...store.s[which], ...p } });
   return (
     <>
-      <Num label={t("editorPro.opt.size")} value={o.size} min={1} max={1000} unit=" px" onChange={(size) => set({ size })} />
-      <Num label={t("editorPro.opt.hardness")} value={o.hardness} min={0} max={100} unit="%" onChange={(hardness) => set({ hardness })} />
+      <Num
+        label={t("editorPro.opt.size")}
+        value={o.size}
+        min={1}
+        max={1000}
+        unit=" px"
+        onChange={(size) => set({ size })}
+      />
+      <Num
+        label={t("editorPro.opt.hardness")}
+        value={o.hardness}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={(hardness) => set({ hardness })}
+      />
       {which !== "selbrush" && (
         <>
-          <Num label={t("editorPro.opt.opacity")} value={o.opacity} min={1} max={100} unit="%" onChange={(opacity) => set({ opacity })} />
-          <Num label={t("editorPro.opt.flow")} value={o.flow} min={1} max={100} unit="%" onChange={(flow) => set({ flow })} />
+          <Num
+            label={t("editorPro.opt.opacity")}
+            value={o.opacity}
+            min={1}
+            max={100}
+            unit="%"
+            onChange={(opacity) => set({ opacity })}
+          />
+          <Num
+            label={t("editorPro.opt.flow")}
+            value={o.flow}
+            min={1}
+            max={100}
+            unit="%"
+            onChange={(flow) => set({ flow })}
+          />
         </>
       )}
-      <Num label={t("editorPro.opt.smoothing")} value={o.smoothing} min={0} max={100} unit="%" onChange={(smoothing) => set({ smoothing })} />
-      <Checkbox label={t("editorPro.opt.pressure")} checked={o.pressure} onCheckedChange={(pressure) => set({ pressure })} />
+      <Num
+        label={t("editorPro.opt.smoothing")}
+        value={o.smoothing}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={(smoothing) => set({ smoothing })}
+      />
+      <Checkbox
+        label={t("editorPro.opt.pressure")}
+        checked={o.pressure}
+        onCheckedChange={(pressure) => set({ pressure })}
+      />
     </>
   );
 }
@@ -197,17 +260,41 @@ export function ToolOptions({ c }: { c: Ctx }) {
       body = (
         <>
           <SelectModeOption store={store} />
-          <Num label={t("editorPro.opt.tolerance")} value={wand.tolerance} min={0} max={255} onChange={(tolerance) => store.set({ wand: { ...wand, tolerance } })} />
-          <Checkbox label={t("editorPro.opt.contiguous")} checked={wand.contiguous} onCheckedChange={(contiguous) => store.set({ wand: { ...wand, contiguous } })} />
-          <Checkbox label={t("editorPro.opt.allLayers")} checked={wand.allLayers} onCheckedChange={(allLayers) => store.set({ wand: { ...wand, allLayers } })} />
+          <Num
+            label={t("editorPro.opt.tolerance")}
+            value={wand.tolerance}
+            min={0}
+            max={255}
+            onChange={(tolerance) => store.set({ wand: { ...wand, tolerance } })}
+          />
+          <Checkbox
+            label={t("editorPro.opt.contiguous")}
+            checked={wand.contiguous}
+            onCheckedChange={(contiguous) => store.set({ wand: { ...wand, contiguous } })}
+          />
+          <Checkbox
+            label={t("editorPro.opt.allLayers")}
+            checked={wand.allLayers}
+            onCheckedChange={(allLayers) => store.set({ wand: { ...wand, allLayers } })}
+          />
         </>
       );
       break;
     case "fill":
       body = (
         <>
-          <Num label={t("editorPro.opt.tolerance")} value={fill.tolerance} min={0} max={255} onChange={(tolerance) => store.set({ fill: { ...fill, tolerance } })} />
-          <Checkbox label={t("editorPro.opt.contiguous")} checked={fill.contiguous} onCheckedChange={(contiguous) => store.set({ fill: { ...fill, contiguous } })} />
+          <Num
+            label={t("editorPro.opt.tolerance")}
+            value={fill.tolerance}
+            min={0}
+            max={255}
+            onChange={(tolerance) => store.set({ fill: { ...fill, tolerance } })}
+          />
+          <Checkbox
+            label={t("editorPro.opt.contiguous")}
+            checked={fill.contiguous}
+            onCheckedChange={(contiguous) => store.set({ fill: { ...fill, contiguous } })}
+          />
         </>
       );
       break;
@@ -217,13 +304,19 @@ export function ToolOptions({ c }: { c: Ctx }) {
           <Segmented
             aria-label={t("editorPro.opt.gradient")}
             value={grad.kind}
-            onValueChange={(v) => store.set({ gradient: { ...grad, kind: v as "linear" | "radial" } })}
+            onValueChange={(v) =>
+              store.set({ gradient: { ...grad, kind: v as "linear" | "radial" } })
+            }
             options={[
               { value: "linear", label: t("editorPro.opt.linear") },
               { value: "radial", label: t("editorPro.opt.radial") },
             ]}
           />
-          <Checkbox label={t("editorPro.opt.toTransparent")} checked={grad.toTransparent} onCheckedChange={(toTransparent) => store.set({ gradient: { ...grad, toTransparent } })} />
+          <Checkbox
+            label={t("editorPro.opt.toTransparent")}
+            checked={grad.toTransparent}
+            onCheckedChange={(toTransparent) => store.set({ gradient: { ...grad, toTransparent } })}
+          />
         </>
       );
       break;
@@ -233,7 +326,10 @@ export function ToolOptions({ c }: { c: Ctx }) {
           aria-label={t("editorPro.tool.shape")}
           value={shape}
           onValueChange={(v) => store.set({ shape: v as typeof shape })}
-          options={(["rect", "ellipse", "line"] as const).map((k) => ({ value: k, label: t(`editorPro.shapeKind.${k}`) }))}
+          options={(["rect", "ellipse", "line"] as const).map((k) => ({
+            value: k,
+            label: t(`editorPro.shapeKind.${k}`),
+          }))}
         />
       );
       break;
@@ -257,14 +353,28 @@ export function ToolOptions({ c }: { c: Ctx }) {
                 }
                 store.set({ cropAspect: v, crop: next });
               }}
-              options={CROP_ASPECTS.map((a) => ({ value: a, label: t(`editor.aspects.${a.replace(":", "x")}` as TKey) }))}
+              options={CROP_ASPECTS.map((a) => ({
+                value: a,
+                label: t(`editor.aspects.${a.replace(":", "x")}` as TKey),
+              }))}
             />
           </div>
-          <span className="t-mono fg-2">{t("editor.size", { w: Math.round(r.w), h: Math.round(r.h) })}</span>
-          <Button size="sm" variant="ghost" onClick={() => store.set({ crop: null, cropAspect: "free" })}>
+          <span className="t-mono fg-2">
+            {t("editor.size", { w: Math.round(r.w), h: Math.round(r.h) })}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => store.set({ crop: null, cropAspect: "free" })}
+          >
             {t("editor.resetCrop")}
           </Button>
-          <Button size="sm" variant="primary" disabled={!crop} onClick={() => crop && act.applyCrop(c, crop)}>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!crop}
+            onClick={() => crop && act.applyCrop(c, crop)}
+          >
             {t("editorPro.applyCrop")}
           </Button>
           <span className="t-meta fg-3">{t("editorPro.cropHint")}</span>
@@ -288,7 +398,11 @@ export function ToolOptions({ c }: { c: Ctx }) {
     <div className="edp-options" role="toolbar" aria-label={t("editorPro.toolOptions")}>
       <span className="t-label">{t(`editorPro.tool.${tool}` as TKey)}</span>
       {body}
-      {needsPixels && <span className="edp-warn t-meta">{t(target === "mask" ? "editorPro.noMask" : "editorPro.needsRaster")}</span>}
+      {needsPixels && (
+        <span className="edp-warn t-meta">
+          {t(target === "mask" ? "editorPro.noMask" : "editorPro.needsRaster")}
+        </span>
+      )}
     </div>
   );
 }

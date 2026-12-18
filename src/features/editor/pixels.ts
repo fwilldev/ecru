@@ -105,7 +105,12 @@ export class Pixels {
     if (key.endsWith(":mask")) {
       const id = key.slice(0, -5);
       const red = redOf(ctx2d(c).getImageData(0, 0, c.width, c.height));
-      this.comp.uploadMask(maskKey(id), feather > 0 ? blurCoverage(red, c.width, c.height, feather) : red, c.width, c.height);
+      this.comp.uploadMask(
+        maskKey(id),
+        feather > 0 ? blurCoverage(red, c.width, c.height, feather) : red,
+        c.width,
+        c.height,
+      );
       this.sigs.set(key, `f${feather}`);
     } else this.comp.upload(contentKey(key), c, c.width, c.height);
   }
@@ -118,7 +123,9 @@ export class Pixels {
 
   private async read(ref: PixelRef): Promise<ImageBitmap> {
     const src: string | Blob =
-      "asset" in ref ? (fullOf(ref.asset) ?? `media://asset/${ref.asset}`) : await blobGet(this.docId, ref.file);
+      "asset" in ref
+        ? (fullOf(ref.asset) ?? `media://asset/${ref.asset}`)
+        : await blobGet(this.docId, ref.file);
     const { bitmap } = await loadSource(src, Math.min(DOC_MAX, this.comp.maxTexture));
     return bitmap;
   }
@@ -129,7 +136,12 @@ export class Pixels {
     walk(doc.layers, (l) => {
       jobs.push(this.syncContent(l));
       if (l.mask) jobs.push(this.syncMask(l));
-      if (l.kind === "adjustment" && l.adjust.type === "lut" && l.adjust.ref && "file" in l.adjust.ref)
+      if (
+        l.kind === "adjustment" &&
+        l.adjust.type === "lut" &&
+        l.adjust.ref &&
+        "file" in l.adjust.ref
+      )
         jobs.push(this.syncLut(l.adjust.ref.file));
     });
     await Promise.all(jobs);
@@ -314,4 +326,3 @@ export async function rasterise(
   ctx.restore();
   return c;
 }
-

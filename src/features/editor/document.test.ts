@@ -38,7 +38,16 @@ describe("parseDocument", () => {
         height: 20,
         extra: true,
         layers: [
-          { kind: "raster", id: "bg", pixels: { asset: "a1" }, w: 20, h: 20, opacity: 7, blend: "nope", junk: 1 },
+          {
+            kind: "raster",
+            id: "bg",
+            pixels: { asset: "a1" },
+            w: 20,
+            h: 20,
+            opacity: 7,
+            blend: "nope",
+            junk: 1,
+          },
           { kind: "raster", id: "bg", pixels: { file: "f.png" }, w: 5, h: 5 },
           { kind: "raster", pixels: { asset: "../x" }, w: 5, h: 5 },
           { kind: "adjustment", adjust: { type: "levels", gamma: 50 } },
@@ -56,7 +65,9 @@ describe("parseDocument", () => {
     expect(a?.blend).toBe("normal");
     expect(a && "junk" in a).toBe(false);
     expect(b?.id).not.toBe("bg");
-    expect(adj?.kind === "adjustment" && adj.adjust.type === "levels" && adj.adjust.gamma).toBe(9.99);
+    expect(adj?.kind === "adjustment" && adj.adjust.type === "levels" && adj.adjust.gamma).toBe(
+      9.99,
+    );
     expect(text?.kind === "text" && text.text.op).toBe("text");
     expect(parseDocument("nope")).toBeNull();
     expect(parseDocument({ layers: "x" })).toBeNull();
@@ -88,7 +99,24 @@ describe("layer tree", () => {
     const d = doc3();
     const withMask: EditorDocument = {
       ...d,
-      layers: d.layers.map((l) => (l.id === "a" ? { ...l, mask: { ref: { file: "m" }, x: 0, y: 0, w: 100, h: 50, enabled: true, invert: false, feather: 0, density: 1 } } : l)),
+      layers: d.layers.map((l) =>
+        l.id === "a"
+          ? {
+              ...l,
+              mask: {
+                ref: { file: "m" },
+                x: 0,
+                y: 0,
+                w: 100,
+                h: 50,
+                enabled: true,
+                invert: false,
+                feather: 0,
+                density: 1,
+              },
+            }
+          : l,
+      ),
     };
     const c = cropDocument(withMask, { x: -10, y: 5, w: 130, h: 40 });
     expect([c.width, c.height]).toEqual([130, 40]);
@@ -103,14 +131,27 @@ describe("layer tree", () => {
     expect([t.width, t.height]).toEqual([50, 100]);
     const bg = t.layers[0];
     if (!bg || bg.kind !== "raster") throw new Error("raster");
-    const pts = corners(bg.transform, bg.w, bg.h).map(([x, y]) => [Math.round(x) + 0, Math.round(y) + 0]);
+    const pts = corners(bg.transform, bg.w, bg.h).map(([x, y]) => [
+      Math.round(x) + 0,
+      Math.round(y) + 0,
+    ]);
     // The source's top-left ends at the top-right after a clockwise turn.
     expect(pts[0]).toEqual([50, 0]);
     const f = turnDocument(d, "h");
     const fb = f.layers[0];
     if (!fb || fb.kind !== "raster") throw new Error("raster");
     expect(corners(fb.transform, fb.w, fb.h)[0]?.map((v) => Math.round(v) + 0)).toEqual([100, 0]);
-    expect(turnMaskRect({ x: 10, y: 5, w: 20, h: 10 }, 100, 50, "cw")).toEqual({ x: 35, y: 10, w: 10, h: 20 });
-    expect(turnMaskRect({ x: 10, y: 5, w: 20, h: 10 }, 100, 50, "h")).toEqual({ x: 70, y: 5, w: 20, h: 10 });
+    expect(turnMaskRect({ x: 10, y: 5, w: 20, h: 10 }, 100, 50, "cw")).toEqual({
+      x: 35,
+      y: 10,
+      w: 10,
+      h: 20,
+    });
+    expect(turnMaskRect({ x: 10, y: 5, w: 20, h: 10 }, 100, 50, "h")).toEqual({
+      x: 70,
+      y: 5,
+      w: 20,
+      h: 10,
+    });
   });
 });

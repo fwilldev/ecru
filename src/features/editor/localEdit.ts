@@ -1058,7 +1058,11 @@ function layerPath(ctx: CanvasRenderingContext2D, d: ImageDraw) {
 }
 
 /** A logo or photo: plain (alpha kept, shadow follows it), or clipped to its box, circle or radius. */
-export function drawImageLayer(ctx: CanvasRenderingContext2D, d: ImageDraw, img: CanvasImageSource) {
+export function drawImageLayer(
+  ctx: CanvasRenderingContext2D,
+  d: ImageDraw,
+  img: CanvasImageSource,
+) {
   ctx.globalAlpha = d.opacity;
   const at = d.img ?? d;
   const clipped = !!d.circle || !!d.r || (!!d.img && (d.img.w > d.w + 0.5 || d.img.h > d.h + 0.5));

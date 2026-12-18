@@ -29,7 +29,12 @@ export function smooth(brush: Pt, pointer: Pt, radius: number): Pt {
  * Dab centres from `from` to `to` every `spacing` pixels, continuing the distance `carry` left
  * over from the previous segment. Returns the dabs and the new carry.
  */
-export function dabsAlong(from: Pt, to: Pt, spacing: number, carry: number): { dabs: Pt[]; carry: number } {
+export function dabsAlong(
+  from: Pt,
+  to: Pt,
+  spacing: number,
+  carry: number,
+): { dabs: Pt[]; carry: number } {
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const len = Math.hypot(dx, dy);
@@ -61,7 +66,12 @@ function canvasOf(w: number, h: number) {
 }
 
 /** The selection as an alpha canvas in the target's pixel space (`toTarget`: canvas → target). */
-export function selectionCanvas(sel: Sel, toTarget: Affine, w: number, h: number): HTMLCanvasElement {
+export function selectionCanvas(
+  sel: Sel,
+  toTarget: Affine,
+  w: number,
+  h: number,
+): HTMLCanvasElement {
   const src = canvasOf(sel.w, sel.h);
   const img = new ImageData(sel.w, sel.h);
   for (let i = 0; i < sel.data.length; i++) {
@@ -93,7 +103,12 @@ const grow = (r: Rect | null, x: number, y: number, rad: number): Rect => {
 export function clip(r: Rect, w: number, h: number): Rect {
   const x = Math.max(0, r.x);
   const y = Math.max(0, r.y);
-  return { x, y, w: Math.max(0, Math.min(w, r.x + r.w) - x), h: Math.max(0, Math.min(h, r.y + r.h) - y) };
+  return {
+    x,
+    y,
+    w: Math.max(0, Math.min(w, r.x + r.w) - x),
+    h: Math.max(0, Math.min(h, r.y + r.h) - y),
+  };
 }
 
 /**
@@ -132,7 +147,10 @@ export class Stroke {
 
   private dab([x, y]: Pt, pressure: number) {
     const o = this.opts;
-    const r = Math.max(0.5, ((o.size * (o.pressure ? Math.max(0.05, pressure) : 1)) / 2) * this.scale);
+    const r = Math.max(
+      0.5,
+      ((o.size * (o.pressure ? Math.max(0.05, pressure) : 1)) / 2) * this.scale,
+    );
     const ctx = ctx2d(this.stroke);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     const hard = Math.min(0.99, o.hardness / 100);

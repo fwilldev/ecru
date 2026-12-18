@@ -68,7 +68,13 @@ function Thumb({ c, k, tick }: { c: Ctx; k: string; tick: number }) {
   return <canvas ref={ref} className="edp-thumb" aria-hidden />;
 }
 
-export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library" | "file") => void }) {
+export function LayersPanel({
+  c,
+  onImport,
+}: {
+  c: Ctx;
+  onImport: (from: "library" | "file") => void;
+}) {
   const { t } = useTranslation();
   const store = c.store;
   const doc = useEd(store, (s) => s.doc);
@@ -95,8 +101,15 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
     if (!at) return;
     const target = findLayer(store.s.doc.layers, drop.id);
     let next = store.s.doc;
-    if (drop.where === "into" && target?.kind === "group") next = moveLayer(next, id, target.id, target.children.length);
-    else next = moveLayer(next, id, at.parent?.id ?? null, at.index + (drop.where === "above" ? 1 : 0));
+    if (drop.where === "into" && target?.kind === "group")
+      next = moveLayer(next, id, target.id, target.children.length);
+    else
+      next = moveLayer(
+        next,
+        id,
+        at.parent?.id ?? null,
+        at.index + (drop.where === "above" ? 1 : 0),
+      );
     if (next !== store.s.doc) store.commit(next, "reorder");
   };
 
@@ -108,7 +121,8 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
     if (drop?.id !== row.id || drop.where !== where) setDrop({ id: row.id, where });
   };
 
-  const click = (e: MouseEvent, id: string) => store.pick(id, e.metaKey || e.ctrlKey || e.shiftKey ? "toggle" : "only");
+  const click = (e: MouseEvent, id: string) =>
+    store.pick(id, e.metaKey || e.ctrlKey || e.shiftKey ? "toggle" : "only");
 
   return (
     <section className="edp-layers" aria-label={t("editorPro.layers")}>
@@ -119,7 +133,10 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
             aria-label={t("editorPro.blend")}
             value={l.blend}
             onValueChange={(v) => patch(l.id, (x) => ({ ...x, blend: v as BlendMode }), "blend")}
-            options={BLEND_MODES.map((m) => ({ value: m, label: t(`editorPro.blendMode.${m}` as TKey) }))}
+            options={BLEND_MODES.map((m) => ({
+              value: m,
+              label: t(`editorPro.blendMode.${m}` as TKey),
+            }))}
           />
           <div className="edp-opacity">
             <span className="t-meta fg-2">{t("editorPro.opacity")}</span>
@@ -129,13 +146,21 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
               min={0}
               max={100}
               format={(v) => `${v}%`}
-              onValueChange={(v) => patch(l.id, (x) => ({ ...x, opacity: v / 100 }), "opacity", `opacity:${l.id}`)}
+              onValueChange={(v) =>
+                patch(l.id, (x) => ({ ...x, opacity: v / 100 }), "opacity", `opacity:${l.id}`)
+              }
               onValueCommit={() => store.seal()}
             />
           </div>
         </div>
       )}
-      <ul className="edp-layer-list" role="listbox" aria-label={t("editorPro.layers")} aria-multiselectable onDragLeave={() => setDrop(null)}>
+      <ul
+        className="edp-layer-list"
+        role="listbox"
+        aria-label={t("editorPro.layers")}
+        aria-multiselectable
+        onDragLeave={() => setDrop(null)}
+      >
         {rows.map(({ layer: x, depth }) => (
           <li
             key={x.id}
@@ -177,7 +202,11 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
                 aria-label={t(x.collapsed ? "editorPro.expand" : "editorPro.collapse")}
                 onClick={(e) => {
                   e.stopPropagation();
-                  store.set({ doc: updateLayer(store.s.doc, x.id, (y) => (y.kind === "group" ? { ...y, collapsed: !y.collapsed } : y)) });
+                  store.set({
+                    doc: updateLayer(store.s.doc, x.id, (y) =>
+                      y.kind === "group" ? { ...y, collapsed: !y.collapsed } : y,
+                    ),
+                  });
                 }}
               >
                 {x.collapsed ? <ChevronRight /> : <ChevronDown />}
@@ -185,13 +214,19 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
             ) : null}
             {x.clip && <CornerLeftDown className="edp-clip" aria-label={t("editorPro.clipped")} />}
             <span
-              className={cx("edp-layer-thumb", x.id === active && target === "content" && "is-target")}
+              className={cx(
+                "edp-layer-thumb",
+                x.id === active && target === "content" && "is-target",
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 store.pick(x.id);
               }}
             >
-              {x.kind === "raster" || x.kind === "generative" || x.kind === "text" || x.kind === "shape" ? (
+              {x.kind === "raster" ||
+              x.kind === "generative" ||
+              x.kind === "text" ||
+              x.kind === "shape" ? (
                 <Thumb c={c} k={x.id} tick={tick} />
               ) : (
                 KIND_ICON[x.kind]
@@ -202,7 +237,11 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
                 role="button"
                 tabIndex={-1}
                 aria-label={t("editorPro.editMask")}
-                className={cx("edp-layer-thumb is-mask", x.id === active && target === "mask" && "is-target", !x.mask.enabled && "is-off")}
+                className={cx(
+                  "edp-layer-thumb is-mask",
+                  x.id === active && target === "mask" && "is-target",
+                  !x.mask.enabled && "is-off",
+                )}
                 onClick={(e) => {
                   e.stopPropagation();
                   store.set({ picked: [x.id], active: x.id, target: "mask" });
@@ -230,7 +269,11 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
                 }}
               />
             ) : (
-              <span className="edp-layer-name" onDoubleClick={() => setRenaming(x.id)} title={x.name}>
+              <span
+                className="edp-layer-name"
+                onDoubleClick={() => setRenaming(x.id)}
+                title={x.name}
+              >
                 {x.name || t(`editorPro.kind.${x.kind}` as TKey)}
               </span>
             )}
@@ -257,7 +300,17 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
             <MenuItem icon={<Plus />} onSelect={() => act.addEmptyRaster(c)}>
               {t("editorPro.newLayer")}
             </MenuItem>
-            <MenuItem icon={<Type />} onSelect={() => act.addText(c, store.s.doc.width / 2, store.s.doc.height / 2, t("editorPro.defaultText"))}>
+            <MenuItem
+              icon={<Type />}
+              onSelect={() =>
+                act.addText(
+                  c,
+                  store.s.doc.width / 2,
+                  store.s.doc.height / 2,
+                  t("editorPro.defaultText"),
+                )
+              }
+            >
               {t("editorPro.newText")}
             </MenuItem>
             <MenuItem
@@ -281,7 +334,11 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
             <MenuSeparator />
             <MenuLabel>{t("editorPro.adjustmentLayer")}</MenuLabel>
             {ADJUSTMENT_TYPES.map((a) => (
-              <MenuItem key={a} icon={<SlidersHorizontal />} onSelect={() => act.addAdjustment(c, a)}>
+              <MenuItem
+                key={a}
+                icon={<SlidersHorizontal />}
+                onSelect={() => act.addAdjustment(c, a)}
+              >
                 {t(`editorPro.adjustment.${a}` as TKey)}
               </MenuItem>
             ))}
@@ -294,14 +351,29 @@ export function LayersPanel({ c, onImport }: { c: Ctx; onImport: (from: "library
           disabled={!l || !!l.mask}
           onClick={() => act.addMask(c)}
         />
-        <IconButton size="sm" label={t("editorPro.duplicate")} icon={<Copy />} disabled={!picked.length} onClick={() => act.duplicatePicked(c)} />
-        <IconButton size="sm" label={t("editorPro.delete")} icon={<Trash2 />} disabled={!picked.length} onClick={() => act.deletePicked(c)} />
+        <IconButton
+          size="sm"
+          label={t("editorPro.duplicate")}
+          icon={<Copy />}
+          disabled={!picked.length}
+          onClick={() => act.duplicatePicked(c)}
+        />
+        <IconButton
+          size="sm"
+          label={t("editorPro.delete")}
+          icon={<Trash2 />}
+          disabled={!picked.length}
+          onClick={() => act.deletePicked(c)}
+        />
         <Menu>
           <MenuTrigger asChild>
             <IconButton size="sm" label={t("editorPro.more")} icon={<MoreHorizontal />} />
           </MenuTrigger>
           <MenuContent>
-            <MenuItem disabled={!l} onSelect={() => l && patch(l.id, (x) => ({ ...x, clip: !x.clip }), "clip")}>
+            <MenuItem
+              disabled={!l}
+              onSelect={() => l && patch(l.id, (x) => ({ ...x, clip: !x.clip }), "clip")}
+            >
               {t(l?.clip ? "editorPro.unclip" : "editorPro.clip")}
             </MenuItem>
             <MenuItem disabled={!act.canMergeDown(doc, active)} onSelect={() => act.mergeDown(c)}>

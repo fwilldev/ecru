@@ -71,19 +71,41 @@ export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
   if (!opts.fresh) {
     await refreshDrafts();
     const draft = drafts.find((d) => d.sourceAssetId === id);
-    if (draft) return setSession({ sourceId: id, open: { kind: "draft", docId: draft.id }, mode: "full", notice: "continued" });
+    if (draft)
+      return setSession({
+        sourceId: id,
+        open: { kind: "draft", docId: draft.id },
+        mode: "full",
+        notice: "continued",
+      });
   }
   const source = a.refs.find((r) => r.field === EDIT_FIELD)?.assetId;
   const stored = getState().scenario === "live" ? await storedEdit(id).catch(() => null) : null;
   if (stored?.kind === "document") {
     const docId = await docCopy(stored.doc).catch(() => null);
-    if (docId) return setSession({ sourceId: source ?? id, open: { kind: "draft", docId }, mode: "full", notice: "reopened" });
+    if (docId)
+      return setSession({
+        sourceId: source ?? id,
+        open: { kind: "draft", docId },
+        mode: "full",
+        notice: "reopened",
+      });
   }
   if (stored && stored.kind !== "document" && source && canAdjust(source)) {
     return setSession(
       stored.kind === "recipe"
-        ? { sourceId: source, open: { kind: "recipe", recipe: stored.recipe }, mode: "full", notice: "reopened" }
-        : { sourceId: source, open: { kind: "local", ops: stored.ops as LocalOp[] }, mode: "full", notice: "design" },
+        ? {
+            sourceId: source,
+            open: { kind: "recipe", recipe: stored.recipe },
+            mode: "full",
+            notice: "reopened",
+          }
+        : {
+            sourceId: source,
+            open: { kind: "local", ops: stored.ops as LocalOp[] },
+            mode: "full",
+            notice: "design",
+          },
     );
   }
   setSession({ sourceId: id, open: { kind: "new" }, mode: "full" });
@@ -101,7 +123,9 @@ export function EditorHost() {
   const selected = useStudio((st) => st.selected);
   const adjustable = useStudio(() => canAdjust(selected));
   useShortcut("asset.adjust", () => selected && void openEditor(selected), !s && adjustable);
-  return s ? <Workspace key={`${s.sourceId}:${s.mode}`} session={s} onClose={() => setSession(null)} /> : null;
+  return s ? (
+    <Workspace key={`${s.sourceId}:${s.mode}`} session={s} onClose={() => setSession(null)} />
+  ) : null;
 }
 
 declare global {
@@ -116,7 +140,7 @@ declare global {
     };
   }
 }
-if (import.meta.env.DEV)
+if (import.meta.env.DEV && typeof window !== "undefined")
   window.ecruEditor = {
     openMaskEditor,
     checkBlend: () => import("./compositor/check").then((m) => m.checkBlend()),

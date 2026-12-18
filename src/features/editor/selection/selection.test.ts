@@ -59,7 +59,9 @@ describe("shapes", () => {
 
 describe("colour selections", () => {
   // 4×1: red, red, blue, red
-  const px = new Uint8ClampedArray([255, 0, 0, 255, 250, 5, 0, 255, 0, 0, 255, 255, 255, 0, 0, 255]);
+  const px = new Uint8ClampedArray([
+    255, 0, 0, 255, 250, 5, 0, 255, 0, 0, 255, 255, 255, 0, 0, 255,
+  ]);
 
   it("magic wand: contiguous stops at the blue pixel, global does not", () => {
     expect(Array.from(wandSel(px, 4, 1, 0, 0, 10, true).data)).toEqual([255, 255, 0, 0]);

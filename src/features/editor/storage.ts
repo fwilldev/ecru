@@ -29,7 +29,9 @@ export const docList = (): Promise<DocRow[]> =>
       );
 
 export const docGet = (id: string): Promise<DocRow | null> =>
-  inTauri ? invoke<DocRow | null>("editor_doc_get", { id }) : Promise.resolve(mem.docs.get(id) ?? null);
+  inTauri
+    ? invoke<DocRow | null>("editor_doc_get", { id })
+    : Promise.resolve(mem.docs.get(id) ?? null);
 
 export async function docPut(id: string, source: string | null, data: string) {
   if (inTauri) return invoke("editor_doc_put", { id, source, data });
@@ -56,7 +58,8 @@ export async function docCopy(from: string): Promise<string> {
   const d = mem.docs.get(from);
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   if (d) mem.docs.set(id, { ...d, id, savedAssetId: null, updatedAt: Date.now() });
-  for (const [k, b] of [...mem.blobs]) if (k.startsWith(`${from}/`)) mem.blobs.set(`${id}/${k.slice(from.length + 1)}`, b);
+  for (const [k, b] of [...mem.blobs])
+    if (k.startsWith(`${from}/`)) mem.blobs.set(`${id}/${k.slice(from.length + 1)}`, b);
   return id;
 }
 
