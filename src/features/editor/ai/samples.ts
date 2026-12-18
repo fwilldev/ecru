@@ -33,6 +33,11 @@ const base = (
   ...more,
 });
 
+/** Preview only: sample tasks left out, to show an action no configured model can run (smoke). */
+export const hiddenSampleTasks = new Set<string>();
+export const editorSamples = () =>
+  EDITOR_SAMPLES.filter((m) => !m.tasks.some((t) => hiddenSampleTasks.has(t)));
+
 export const EDITOR_SAMPLES: CatalogModel[] = [
   base("fal-ai/flux-pro/v1/fill", "FLUX.1 Fill [pro]", ["edit"], 0.05, {
     media: {
@@ -72,4 +77,24 @@ export const EDITOR_SAMPLES: CatalogModel[] = [
     controls: [],
   }),
   base("fal-ai/qwen-image-layered", "Qwen-Image-Layered", ["layer_decompose"], 0.05),
+  // An inpaint model that takes LoRAs and an edit model with reference slots (prompt bar options).
+  base("fal-ai/flux-lora-fill", "FLUX.1 [dev] Fill LoRA", ["edit"], 0.035, {
+    media: {
+      images: [{ field: "image_url", max: 1, roles: ["reference"], required: true }],
+      mask: { field: "mask_url", required: true },
+    },
+    lora: {
+      field: "loras",
+      max: 3,
+      itemShape: "url_scale",
+      source: ["url", "provider_upload"],
+      baseFamilies: [],
+      scale: { min: 0, max: 2, default: 1 },
+    },
+  }),
+  base("fal-ai/nano-banana/edit", "Nano Banana edit", ["edit"], 0.039, {
+    media: {
+      images: [{ field: "image_urls", max: 4, list: true, roles: ["reference"], required: true }],
+    },
+  }),
 ];

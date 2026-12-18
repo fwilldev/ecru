@@ -7,11 +7,13 @@ import i18n from "../../../i18n";
 import { toast } from "../../../components";
 import { PreflightError, toolError } from "../../../data/store";
 import type { Ctx } from "../actions";
-import { runAction, type Phase, type RunSpec } from "./run";
+import { Cancelled, runAction, type Phase, type RunSpec } from "./run";
 import type { ActionId } from "./actions";
 
 export interface AiUi {
   phase: Phase | null;
+  /** When the current phase began (elapsed time on long local runs). */
+  since: number;
   /** The action picked in the prompt bar (or by a menu). */
   pick: ActionId | null;
   /** The prompt bar is expanded. */
@@ -20,7 +22,7 @@ export interface AiUi {
   strip: string | null;
 }
 
-let ui: AiUi = { phase: null, pick: null, open: true, strip: null };
+let ui: AiUi = { phase: null, since: 0, pick: null, open: true, strip: null };
 const listeners = new Set<() => void>();
 
 export function setAi(patch: Partial<AiUi>) {
@@ -41,11 +43,12 @@ export const useAi = () =>
 export async function startRun(c: Ctx, spec: RunSpec): Promise<boolean> {
   if (ui.phase) return false;
   try {
-    const r = await runAction(c, spec, (phase) => setAi({ phase }));
+    const r = await runAction(c, spec, (phase) => setAi({ phase, since: Date.now() }));
     setAi({ phase: null, strip: r.layerId && spec.action !== "extract" ? r.layerId : ui.strip });
     return true;
   } catch (e) {
     setAi({ phase: null });
+    if (e instanceof Cancelled) return false;
     toast({
       tone: "err",
       title: i18n.t(e instanceof PreflightError ? "composer.preflightFailed" : "editorAi.failed"),

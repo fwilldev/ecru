@@ -40,10 +40,10 @@ import type { Ctx } from "../actions";
 import { blobGet } from "../storage";
 import { ACTIONS, ACTION_DEFS, modelsFor, unavailable, type ActionId, type Sides } from "./actions";
 import { snapSize, sidesForAspect } from "./region";
-import { chooseVariant, estimate, priceInput } from "./run";
+import { cancelLocalRun, chooseVariant, estimate, priceInput } from "./run";
 import { LoraPick, loraInput, type PickedLora } from "./LoraPick";
 import { live } from "../../../data/store";
-import { EDITOR_SAMPLES } from "./samples";
+import { editorSamples } from "./samples";
 import { setAi, startRun, useAi } from "./state";
 import { isLocal, localOffers } from "../local/catalog";
 import { modelsState, useLocalModels } from "../local/models";
@@ -71,7 +71,7 @@ export function useEditorCatalog(): CatalogModel[] {
   const cat = useStudio((s) => catalogOf(s));
   const locals = useLocalModels((s) => s.list);
   return useMemo(
-    () => [...(live ? cat : [...cat, ...EDITOR_SAMPLES]), ...localOffers(locals)],
+    () => [...(live ? cat : [...cat, ...editorSamples()]), ...localOffers(locals)],
     [live, cat, locals],
   );
 }
@@ -185,6 +185,17 @@ export function PromptBar({ c }: { c: Ctx }) {
   const slots = (model?.media.images ?? []).reduce((n, s) => n + s.max, 0);
   const needsPrompt = def.prompt === "required" && !prompt.trim();
   const running = ai.phase !== null;
+  const [elapsed, setElapsed] = useState(0);
+  // Long local runs (the subject matte) count seconds so the bar never looks frozen.
+  useEffect(() => {
+    if (ai.phase !== "local") return;
+    const since = ai.since;
+    const id = window.setInterval(() => setElapsed(Math.round((Date.now() - since) / 1000)), 1000);
+    return () => {
+      window.clearInterval(id);
+      setElapsed(0);
+    };
+  }, [ai.phase, ai.since]);
 
   const run = async () => {
     if (local) {
@@ -428,14 +439,20 @@ export function PromptBar({ c }: { c: Ctx }) {
                 ? t("editorAi.priceUnknown")
                 : t("editorAi.free")
               : running
-                ? t(`editorAi.phase.${ai.phase}` as TKey)
+                ? ai.phase === "local"
+                  ? t("editorAi.localElapsed", { s: elapsed })
+                  : t(`editorAi.phase.${ai.phase}` as TKey)
                 : onDevice
                   ? t("editorLocal.free")
                   : price !== null
                     ? t("editorAi.price", { usd: formatUsd(price) })
                     : t("editorAi.priceUnknown")}
           </span>
-          {missing ? (
+          {ai.phase === "local" ? (
+            <Button size="sm" variant="ghost" onClick={cancelLocalRun}>
+              {t("common.cancel")}
+            </Button>
+          ) : missing ? (
             <DownloadButton id={missing.model} />
           ) : (
             <Button
@@ -555,7 +572,7 @@ export function VariantsStrip({ c }: { c: Ctx }) {
 export function editorCatalog(): CatalogModel[] {
   const cat = catalogOf(getState());
   return [
-    ...(getState().scenario === "live" ? cat : [...cat, ...EDITOR_SAMPLES]),
+    ...(getState().scenario === "live" ? cat : [...cat, ...editorSamples()]),
     ...localOffers(modelsState().list),
   ];
 }

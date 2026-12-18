@@ -56,6 +56,16 @@ import {
 
 export type Phase = "prepare" | "upload" | "queue" | "local" | "composite";
 
+/** Thrown when the user cancels a local run. */
+export class Cancelled extends Error {}
+
+// ponytail: cancelling stops waiting and drops the result; the core finishes the inference in the
+// background (ONNX Runtime has no mid-run abort through our IPC). Add RunOptions::terminate if the
+// held model lock ever matters.
+let cancelLocal: (() => void) | null = null;
+/** Cancels the local run in progress, if any. */
+export const cancelLocalRun = () => cancelLocal?.();
+
 export interface RunSpec {
   action: ActionId;
   model: CatalogModel;
@@ -300,7 +310,16 @@ async function generate(
       : undefined;
   if (isLocal(m)) {
     onPhase("local");
-    const canvases = [await localResult(m, spec, crop, modelMask)];
+    const canvases = [
+      await Promise.race([
+        localResult(m, spec, crop, modelMask),
+        new Promise<never>((_, fail) => {
+          cancelLocal = () => fail(new Cancelled("cancelled"));
+        }),
+      ]).finally(() => {
+        cancelLocal = null;
+      }),
+    ];
     const refs: PixelRef[] = [];
     for (const cv of canvases) {
       const file = `gen-${newId()}`;

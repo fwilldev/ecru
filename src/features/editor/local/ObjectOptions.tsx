@@ -1,7 +1,7 @@
 /** Tool options of Object select: status, point count, clear, and the model download when missing. */
 import { useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../components";
+import { Button, Checkbox } from "../../../components";
 import type { Ctx } from "../actions";
 import { useEd } from "../store";
 import * as obj from "../tools/objectSelect";
@@ -11,6 +11,13 @@ export function ObjectOptions({ c }: { c: Ctx }) {
   const { t } = useTranslation();
   const st = useSyncExternalStore(obj.subscribeObj, obj.objState);
   const tool = useEd(c.store, (s) => s.tool);
+  const allLayers = useEd(c.store, (s) => s.wand.allLayers);
+  const active = useEd(c.store, (s) => s.active);
+
+  // A switch of layer or scope is another picture: analyse it again.
+  useEffect(() => {
+    if (tool === "object") void obj.ensureEmbedding(c);
+  }, [allLayers, active, tool, c]);
 
   // Analyse the image as soon as the tool is picked, so the first click is quick.
   useEffect(() => {
@@ -33,12 +40,23 @@ export function ObjectOptions({ c }: { c: Ctx }) {
     };
   }, []);
 
+  const layers = (
+    <Checkbox
+      label={t("editorPro.opt.allLayers")}
+      checked={allLayers}
+      onCheckedChange={(v) => {
+        obj.end();
+        c.store.set({ wand: { ...c.store.s.wand, allLayers: v } });
+      }}
+    />
+  );
   const n = st.session ? st.session.points.length + (st.session.box ? 1 : 0) : 0;
   if (st.status === "missing")
     return (
       <>
         <span className="t-meta fg-2">{t("editorLocal.objectNeedsModel")}</span>
         <DownloadButton id={obj.SAM} onDone={() => void obj.ensureEmbedding(c)} />
+        {layers}
       </>
     );
   return (
@@ -50,6 +68,7 @@ export function ObjectOptions({ c }: { c: Ctx }) {
             ? t("editorLocal.objectFailed", { error: st.error ?? "" })
             : t("editorLocal.objectHint")}
       </span>
+      {layers}
       {n > 0 && (
         <>
           <span className="t-mono fg-2">{t("editorLocal.prompts", { count: n })}</span>

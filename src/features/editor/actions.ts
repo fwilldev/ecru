@@ -411,15 +411,17 @@ export function selectionFrom(c: Ctx, what: "mask" | "alpha") {
   c.store.commitSel(fromChannel(rgba, W, H, "alpha"), "loadAlpha");
 }
 
+/** What the wand and object select look at: every layer, or the active one alone. */
+export function sampleLayers(c: Ctx, allLayers: boolean): Layer[] {
+  const l = c.store.activeLayer();
+  return allLayers || !l
+    ? c.store.s.doc.layers
+    : [{ ...l, opacity: 1, blend: "normal" as const, clip: false, visible: true }];
+}
+
 /** Composite (or active layer) pixels in canvas space, for the wand and colour range. */
 export function sampleRgba(c: Ctx, allLayers: boolean): Uint8ClampedArray {
-  const s = c.store.s;
-  const l = c.store.activeLayer();
-  const layers =
-    allLayers || !l
-      ? s.doc.layers
-      : [{ ...l, opacity: 1, blend: "normal" as const, clip: false, visible: true }];
-  const canvas = renderLayers(c, layers);
+  const canvas = renderLayers(c, sampleLayers(c, allLayers));
   return ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height).data;
 }
 

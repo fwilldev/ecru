@@ -4527,7 +4527,8 @@
     "scopes": {
       "image": "Whole image",
       "layer": "Active layer"
-    }
+    },
+    "localElapsed": "Running on this computer… {{s}} s"
   },
   "editorLocal": {
     "group": "Local",

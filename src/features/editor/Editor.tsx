@@ -184,6 +184,10 @@ declare global {
       docToCss: typeof docToCss;
       /** Set by the open workspace: PSD export → import of the current document. */
       psd?: () => Promise<{ bytes: number; layers: unknown[]; lost: string[] }>;
+      /** The chat's headless editor steps (`chat.ts`), for the smoke test. */
+      chat: () => Promise<typeof import("./chat")>;
+      /** Leaves a task out of the editor's sample models (an action without a model). */
+      hideSampleTask: (task: string) => void;
     };
   }
 }
@@ -193,4 +197,7 @@ if (import.meta.env.DEV && typeof window !== "undefined")
     checkBlend: () => import("./compositor/check").then((m) => m.checkBlend()),
     state: () => edStore()?.s ?? null,
     docToCss,
+    chat: () => import("./chat"),
+    hideSampleTask: (task: string) =>
+      void import("./ai/samples").then((m) => m.hiddenSampleTasks.add(task)),
   };

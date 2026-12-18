@@ -407,16 +407,42 @@ describe("P7 provider editor entries (catalog snapshots)", () => {
     const inpaint = get("recraft", "tool:inpaint");
     expect(modelsFor("fill", rc)[0]).toBe(inpaint);
     expect(
-      jobInput({ action: "fill", model: inpaint, prompt: "a cat", image: "a", mask: "k", size: [1024, 1024] }),
+      jobInput({
+        action: "fill",
+        model: inpaint,
+        prompt: "a cat",
+        image: "a",
+        mask: "k",
+        size: [1024, 1024],
+      }),
     ).toMatchObject({ image_url: "{{asset:a}}", mask_url: "{{asset:k}}", prompt: "a cat" });
     const erase = get("recraft", "tool:eraseRegion");
     expect(modelsFor("remove", rc)).toContain(erase);
     expect(
-      jobInput({ action: "remove", model: erase, prompt: "", image: "a", mask: "k", size: [1024, 1024] }),
+      jobInput({
+        action: "remove",
+        model: erase,
+        prompt: "",
+        image: "a",
+        mask: "k",
+        size: [1024, 1024],
+      }),
     ).toEqual({ image_url: "{{asset:a}}", mask_url: "{{asset:k}}" });
     expect(
-      jobInput({ action: "expand", model: get("recraft", "tool:outpaint"), prompt: "", image: "a", size: [1000, 1000], sides }),
-    ).toMatchObject({ expand_top: 100, expand_bottom: 100, expand_left: 0, image_url: "{{asset:a}}" });
+      jobInput({
+        action: "expand",
+        model: get("recraft", "tool:outpaint"),
+        prompt: "",
+        image: "a",
+        size: [1000, 1000],
+        sides,
+      }),
+    ).toMatchObject({
+      expand_top: 100,
+      expand_bottom: 100,
+      expand_left: 0,
+      image_url: "{{asset:a}}",
+    });
     expect(modelsFor("bg_replace", rc).map((m) => m.model)).toEqual(
       expect.arrayContaining(["tool:replaceBackground", "tool:generateBackground"]),
     );
@@ -425,35 +451,80 @@ describe("P7 provider editor entries (catalog snapshots)", () => {
 
   it("Kie Ideogram V3 Edit sends a black = edit mask", () => {
     const m = get("kie", "ideogram/v3-edit");
-    expect(m.media.mask).toMatchObject({ field: "mask_url", polarity: "black_edits", format: "bw" });
+    expect(m.media.mask).toMatchObject({
+      field: "mask_url",
+      polarity: "black_edits",
+      format: "bw",
+    });
     expect(modelsFor("fill", list("kie"))[0]).toBe(m);
-    expect(modelsFor("bg_remove", list("kie")).map((x) => x.model)).toContain("recraft/remove-background");
+    expect(modelsFor("bg_remove", list("kie")).map((x) => x.model)).toContain(
+      "recraft/remove-background",
+    );
   });
 
   it("Runware nests inputs.* and outpaint.* for FLUX Fill, Erase and Expand", () => {
     const fill = get("runware", "image:bfl:1@2");
     expect(
-      jobInput({ action: "fill", model: fill, prompt: "a cat", image: "a", mask: "k", size: [1024, 1024] }),
-    ).toMatchObject({ positivePrompt: "a cat", inputs: { seedImage: "{{asset:a}}", maskImage: "{{asset:k}}" } });
+      jobInput({
+        action: "fill",
+        model: fill,
+        prompt: "a cat",
+        image: "a",
+        mask: "k",
+        size: [1024, 1024],
+      }),
+    ).toMatchObject({
+      positivePrompt: "a cat",
+      inputs: { seedImage: "{{asset:a}}", maskImage: "{{asset:k}}" },
+    });
     expect(
-      jobInput({ action: "remove", model: get("runware", "image:bfl:flux@erase"), prompt: "", image: "a", mask: "k", size: [1024, 1024] }),
+      jobInput({
+        action: "remove",
+        model: get("runware", "image:bfl:flux@erase"),
+        prompt: "",
+        image: "a",
+        mask: "k",
+        size: [1024, 1024],
+      }),
     ).toMatchObject({ inputs: { image: "{{asset:a}}", mask: "{{asset:k}}" } });
     expect(
-      jobInput({ action: "expand", model: get("runware", "image:bfl:1@3"), prompt: "", image: "a", size: [1000, 1000], sides }),
-    ).toMatchObject({ inputs: { seedImage: "{{asset:a}}" }, outpaint: { top: 100, bottom: 100, left: 0, right: 0 } });
+      jobInput({
+        action: "expand",
+        model: get("runware", "image:bfl:1@3"),
+        prompt: "",
+        image: "a",
+        size: [1000, 1000],
+        sides,
+      }),
+    ).toMatchObject({
+      inputs: { seedImage: "{{asset:a}}" },
+      outpaint: { top: 100, bottom: 100, left: 0, right: 0 },
+    });
   });
 
   it("DeepInfra and Segmind Bria tools: masks, aspect-ratio expand, CodeFormer for faces", () => {
     const di = list("deepinfra");
     expect(modelsFor("remove", di).map((m) => m.model)).toContain("Bria/erase");
     expect(
-      jobInput({ action: "expand", model: get("deepinfra", "Bria/expand"), prompt: "", image: "a", size: [1000, 1000], sides }),
+      jobInput({
+        action: "expand",
+        model: get("deepinfra", "Bria/expand"),
+        prompt: "",
+        image: "a",
+        size: [1000, 1000],
+        sides,
+      }),
     ).toMatchObject({ aspect_ratio: "4:5", image: "{{asset:a}}" });
     const sg = list("segmind");
-    expect(get("segmind", "flux-fill-pro").media.mask).toMatchObject({ field: "mask", polarity: "white_edits" });
+    expect(get("segmind", "flux-fill-pro").media.mask).toMatchObject({
+      field: "mask",
+      polarity: "white_edits",
+    });
     const cf = get("segmind", "codeformer");
     expect(modelsFor("face", sg)).toContain(cf);
-    expect(jobInput({ action: "face", model: cf, prompt: "", image: "a", size: [512, 512] })).toMatchObject({
+    expect(
+      jobInput({ action: "face", model: cf, prompt: "", image: "a", size: [512, 512] }),
+    ).toMatchObject({
       image: "{{asset:a}}",
       scale: 1,
     });

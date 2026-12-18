@@ -140,15 +140,15 @@
 
 .edp-body {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 300px;
+  grid-template-columns: var(--edp-toolcol, 44px) minmax(0, 1fr) 300px;
   min-height: 0;
   min-width: 0;
 }
 .edp-body.is-collapsed {
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: var(--edp-toolcol, 44px) minmax(0, 1fr);
 }
 .edp-body.is-mask {
-  grid-template-columns: 44px minmax(0, 1fr) 260px;
+  grid-template-columns: var(--edp-toolcol, 44px) minmax(0, 1fr) 260px;
 }
 
 .edp-tools {
@@ -597,7 +597,7 @@
 
 @media (max-width: 1180px) {
   .edp-body {
-    grid-template-columns: 44px minmax(0, 1fr) 260px;
+    grid-template-columns: var(--edp-toolcol, 44px) minmax(0, 1fr) 260px;
   }
   .edp-opt .slider-row {
     width: 110px;
@@ -618,6 +618,44 @@
   }
   .edp-colors {
     margin-top: var(--sp-1);
+  }
+}
+
+/* Short windows: the tool column becomes two columns so nothing is cut off at the bottom. */
+@media (max-height: 680px) {
+  .edp {
+    --edp-toolcol: 74px;
+  }
+  .edp-tools {
+    display: grid;
+    grid-template-columns: repeat(2, 34px);
+    justify-content: center;
+    align-content: start;
+    column-gap: 2px;
+  }
+  .edp-tools > :not(.edp-tool) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  /* Compact AI bar and variants strip: one line each where possible, never most of the canvas. */
+  .edp-ai {
+    gap: var(--sp-1);
+    padding: var(--sp-1) var(--sp-2);
+    width: min(560px, calc(100% - var(--sp-3)));
+  }
+  .edp-ai.is-docked {
+    bottom: var(--sp-2);
+  }
+  .edp-ai-action {
+    min-width: 120px;
+  }
+  .edp-variants {
+    top: var(--sp-2);
+    padding: var(--sp-1) var(--sp-2);
+  }
+  .edp-variant {
+    width: 36px;
+    height: 36px;
   }
 }
 

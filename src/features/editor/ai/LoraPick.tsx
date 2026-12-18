@@ -41,7 +41,12 @@ export function LoraPick({
         </Button>
       }
     >
-      <div className="lora-pick" role="listbox" aria-label={t("composer.addLora")}>
+      <div
+        className="lora-pick"
+        style={{ width: "100%" }}
+        role="listbox"
+        aria-label={t("composer.addLora")}
+      >
         {library.length === 0 && <p className="t-meta fg-3">{t("composer.noLibrary")}</p>}
         {pickable(library, model).map(({ lora, problem }) => {
           const used = value.some((x) => x.id === lora.id);

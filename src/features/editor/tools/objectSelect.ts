@@ -5,7 +5,7 @@
  * One session collects points until the tool changes, the selection changes elsewhere, or Enter /
  * Esc; every update rewrites the selection as `combine(base, mask, mode)`.
  */
-import type { Ctx } from "../actions";
+import { renderLayers, sampleLayers, type Ctx } from "../actions";
 import type { EditorDocument } from "../document";
 import { combine, type Sel, type SelectMode } from "../selection/selection";
 import { resizeCoverage } from "../ai/run";
@@ -54,7 +54,8 @@ export function embedKey(c: Ctx) {
   const s = c.store.s;
   let n = serials.get(s.doc);
   if (n === undefined) serials.set(s.doc, (n = ++serial));
-  return `${s.docId}-${n}-${s.pixelTick}`;
+  // The wand's "All layers" switch is shared: one layer alone is another picture to embed.
+  return `${s.docId}-${n}-${s.pixelTick}-${s.wand.allLayers ? "all" : (s.active ?? "")}`;
 }
 
 /** Embedded size and its scale from document pixels. */
@@ -75,7 +76,7 @@ export function ensureEmbedding(c: Ctx): Promise<boolean> {
       }
       if (embedded?.key !== key && !(await local.samHas(key))) {
         set({ status: "analysing", error: null });
-        const full = c.comp.exportCanvas(c.store.s.doc);
+        const full = renderLayers(c, sampleLayers(c, c.store.s.wand.allLayers));
         const img = local.rgbaOf(full, local.SEND.object);
         full.width = full.height = 0;
         await local.samEmbed(key, img);

@@ -725,7 +725,11 @@ export function Stage({
       case "ellipse":
       case "shape":
       case "object":
-        drag.current = { kind: "rect", from: p, to: p, shape: s.tool };
+        {
+          const q = snapPoint(p);
+          setGuides([]);
+          drag.current = { kind: "rect", from: q, to: q, shape: s.tool };
+        }
         if (s.tool === "object") void obj.hover(c, null);
         return;
       case "lasso":
@@ -800,9 +804,46 @@ export function Stage({
     store.commitPixels(label, [patch]);
   }
 
+  /** Canvas, guides, grid lines near `box` and the other visible layers' boxes. */
+  function snapTargets(box: Rect, skip: { has: (id: string) => boolean }) {
+    const s = store.s;
+    const targets = [
+      { x: 0, y: 0, w: s.doc.width, h: s.doc.height },
+      ...(s.guidesShown ? guideTargets(s.doc.guides) : []),
+      ...(s.grid.show ? gridTargets(box, s.grid.size) : []),
+    ];
+    walk(s.doc.layers, (x) => {
+      if (
+        !skip.has(x.id) &&
+        x.id !== s.active &&
+        x.kind !== "group" &&
+        x.kind !== "adjustment" &&
+        x.visible
+      )
+        targets.push(bounds(layerCorners(x)));
+    });
+    return targets;
+  }
+
+  /** A dragged point (crop edge, marquee corner, transform handle) pulled onto nearby targets. */
+  function snapPoint(p: Pt, skip: { has: (id: string) => boolean } = new Set<string>()): Pt {
+    const s = store.s;
+    if (!s.snap) return p;
+    const box = { x: p[0], y: p[1], w: 0, h: 0 };
+    const snap = snapBox(box, snapTargets(box, skip), 6 / s.view.zoom);
+    setGuides(snap.guides);
+    return [p[0] + snap.dx, p[1] + snap.dy];
+  }
+
   function onMove(e: RPointerEvent<HTMLDivElement>) {
     const css = local(e);
-    const p = toDoc(css);
+    const raw = toDoc(css);
+    const dg = drag.current;
+    // The active layer is skipped as a target anyway (snapTargets), so handles snap to the others.
+    const p =
+      dg?.kind === "crop" || dg?.kind === "rect" || dg?.kind === "scale" || dg?.kind === "quad"
+        ? snapPoint(raw)
+        : raw;
     const s = store.s;
     if (rt.BRUSH_CURSOR.has(s.tool) || s.tool === "polygon" || s.rulers) setCursor(p);
     const d = drag.current;
@@ -826,26 +867,7 @@ export function Stage({
         else if (e.shiftKey) dx = 0;
         if (d.box && s.snap) {
           const moved = { ...d.box, x: d.box.x + dx, y: d.box.y + dy };
-          const targets = [
-            { x: 0, y: 0, w: s.doc.width, h: s.doc.height },
-            ...(s.guidesShown ? guideTargets(s.doc.guides) : []),
-            ...(s.grid.show ? gridTargets(moved, s.grid.size) : []),
-          ];
-          walk(s.doc.layers, (x) => {
-            if (
-              !d.start.has(x.id) &&
-              x.id !== s.active &&
-              x.kind !== "group" &&
-              x.kind !== "adjustment" &&
-              x.visible
-            )
-              targets.push(bounds(layerCorners(x)));
-          });
-          const snap = snapBox(
-            { ...d.box, x: d.box.x + dx, y: d.box.y + dy },
-            targets,
-            6 / s.view.zoom,
-          );
+          const snap = snapBox(moved, snapTargets(moved, d.start), 6 / s.view.zoom);
           dx += snap.dx;
           dy += snap.dy;
           setGuides(snap.guides);

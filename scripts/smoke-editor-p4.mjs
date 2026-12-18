@@ -76,6 +76,8 @@ const probe = (x, y, w, h) =>
     [x, y, w, h],
   );
 const tool = async (key) => {
+  // Keys reach the editor only with focus inside it (a closed dialog may have taken it).
+  await p.locator(".edp").focus();
   await p.locator(".edp-stage").hover();
   await p.keyboard.press(key);
   await pause(200);
@@ -403,10 +405,12 @@ for (let i = 0; i < 3 && (await p.locator(".edp-batch").count()); i++) {
 await p.setViewportSize({ width: 960, height: 600 });
 await pause(600);
 await tool("j");
+check((await state()).tool === "heal", "J picks the healing brush at 960 × 600");
 await shot("17-960x600-retouch");
 const tb = await p.locator(".edp-tools").boundingBox();
 check(tb.y + tb.height <= 600, "toolbar fits at 960 × 600");
 await tool("v");
+check((await state()).tool === "move", "V picks the move tool at 960 × 600");
 await shot("18-960x600-move");
 await p.getByRole("button", { name: "Close", exact: true }).click();
 await p.getByRole("button", { name: "Keep draft" }).click();
