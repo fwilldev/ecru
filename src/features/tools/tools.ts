@@ -57,8 +57,10 @@ export const ASPECTS = ["9:16", "1:1", "4:5", "16:9", "21:9"] as const;
 /** Tasks that make something new from a prompt; everything else in the catalog is a tool. Hires
  * has its own page (any refiner, not only `hires` templates). */
 const GENERATION: Task[] = ["t2i", "edit", "t2v", "i2v", "r2v", "v2v", "extend", "hires"];
+/** Need a mask, a canvas growth or return a selection: offered in the editor only. */
+const EDITOR_ONLY: Task[] = ["erase", "outpaint", "segment", "v_erase", "v_segment"];
 
-export const isToolTask = (t: Task) => !GENERATION.includes(t);
+export const isToolTask = (t: Task) => !GENERATION.includes(t) && !EDITOR_ONLY.includes(t);
 
 /** Provider tools in the catalog: one entry per tool task, with the models offering it (cheapest first). */
 export function providerTools(catalog: CatalogModel[]): { task: Task; models: CatalogModel[] }[] {

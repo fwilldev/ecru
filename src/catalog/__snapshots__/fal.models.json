@@ -2381,5 +2381,1138 @@
     "required": [
       "image_url"
     ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/flux-pro/v1/fill",
+    "name": "FLUX.1 Fill [pro]",
+    "family": "flux-fill",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enhance_prompt": {
+        "type": "boolean",
+        "description": "Whether to enhance the prompt for better results.",
+        "default": false
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "safety_tolerance": {
+        "type": "string",
+        "description": "The safety tolerance level for the generated image. 1 being the most strict and 5 being the most permissive.",
+        "default": "2",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/qwen-image-edit/inpaint",
+    "name": "Qwen Image Edit Inpaint",
+    "family": "qwen-image-edit",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "Acceleration level for image generation. Options: 'none', 'regular'. Higher acceleration increases speed. 'regular' balances speed and quality.",
+        "default": "regular",
+        "enum": [
+          "none",
+          "regular",
+          "high"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 4,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 30,
+        "minimum": 2,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "Strength of noising process for inpainting",
+        "default": 0.93,
+        "minimum": 0.01,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/flux-pro/v1/erase",
+    "name": "FLUX.1 Erase [pro]",
+    "family": "flux-erase",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "dilate_pixels": {
+        "type": "integer",
+        "description": "Number of pixels to expand the mask edges by. Higher values produce cleaner erase results around the masked region.",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/object-removal/mask",
+    "name": "Object Removal",
+    "family": "object-removal",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Whether to apply input safety moderation. Disabling it requires account authorization.",
+        "default": true
+      },
+      "mask_expansion": {
+        "type": "integer",
+        "description": "Amount of pixels to expand the mask by. Range: 0-50",
+        "default": 15,
+        "minimum": 0,
+        "maximum": 50
+      },
+      "model": {
+        "type": "string",
+        "default": "best_quality",
+        "enum": [
+          "low_quality",
+          "medium_quality",
+          "high_quality",
+          "best_quality"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.006
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "model": "low_quality"
+          },
+          "unit": "image",
+          "usd": 0.006
+        },
+        {
+          "variant": {
+            "model": "medium_quality"
+          },
+          "unit": "image",
+          "usd": 0.012
+        },
+        {
+          "variant": {
+            "model": "high_quality"
+          },
+          "unit": "image",
+          "usd": 0.018
+        },
+        {
+          "variant": {
+            "model": "best_quality"
+          },
+          "unit": "image",
+          "usd": 0.024
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/bria/eraser",
+    "name": "Bria Eraser",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "mask_type": {
+        "type": "string",
+        "description": "You can use this parameter to specify the type of the input mask from the list. 'manual' opttion should be used in cases in which the mask had been generated by a user (e.g. with a brush tool), and 'automatic' mask type should be used when mask had been generated by an algorithm like 'SAM'.",
+        "default": "manual",
+        "enum": [
+          "manual",
+          "automatic"
+        ]
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "description": "If set to true, attempts to preserve the alpha channel of the input image.",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_url",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "required": [
+      "image_url",
+      "mask_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/bria/expand",
+    "name": "Bria Expand",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "canvas_size": {
+        "type": "json",
+        "description": "The desired size of the final image, after the expansion. should have an area of less than 5000x5000 pixels."
+      },
+      "original_image_location": {
+        "type": "json",
+        "description": "The desired location of the original image, inside the full canvas. Provide the location of the upper left corner of the original image. The location can also be outside the canvas (the original image will be cropped). Will be ignored if aspect_ratio is provided."
+      },
+      "original_image_size": {
+        "type": "json",
+        "description": "The desired size of the original image, inside the full canvas. Ensure that the ratio of input image foreground or main subject to the canvas area is greater than 15% to achieve optimal results. Will be ignored if aspect_ratio is provided."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url",
+      "canvas_size"
+    ],
+    "expand": {
+      "position": "original_image_location",
+      "shape": "canvas_and_position",
+      "size": "canvas_size"
+    }
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/flux-2-pro/outpaint",
+    "name": "FLUX.2 [pro] Outpaint",
+    "family": "flux-2",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [],
+    "extra": {
+      "auto_crop": {
+        "type": "boolean",
+        "description": "Whether to automatically crop the reference image when the expanded canvas does not fully contain it.",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Whether to enable the safety checker. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "expand_bottom": {
+        "type": "integer",
+        "description": "Pixels to expand at the bottom of the image.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "expand_left": {
+        "type": "integer",
+        "description": "Pixels to expand on the left of the image.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "expand_right": {
+        "type": "integer",
+        "description": "Pixels to expand on the right of the image.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "expand_top": {
+        "type": "integer",
+        "description": "Pixels to expand at the top of the image.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "mode": {
+        "type": "string",
+        "description": "Quality/speed trade-off for outpainting. `high` (default) delivers the highest-fidelity results; `fast` is significantly faster and extends most scenes well but may produce lower fidelity.",
+        "default": "high",
+        "enum": [
+          "high",
+          "fast"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ],
+    "expand": {
+      "bottom": "expand_bottom",
+      "left": "expand_left",
+      "right": "expand_right",
+      "shape": "pixels_per_side",
+      "top": "expand_top"
+    }
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/birefnet/v2",
+    "name": "BiRefNet v2",
+    "family": "birefnet",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {
+      "mask_only": {
+        "type": "boolean",
+        "description": "Whether to return only the segmentation mask without applying it to the image. When set to `True`, only the mask will be returned and foreground refinement will be skipped. Useful for reducing computation and data transfer when only the mask is needed.",
+        "default": false
+      },
+      "model": {
+        "type": "string",
+        "description": "Model to use for background removal. The 'General Use (Light)' model is the original model used in the BiRefNet repository. The 'General Use (Light 2K)' model is the original model used in the BiRefNet repository but trained with 2K images. The 'General Use (Heavy)' model is a slower but more accurate model. The 'Matting' model is a model trained specifically for matting images. The 'Portrait' model is a model trained specifically for portrait images. The 'General Use (Dynamic)' model supports dynamic resolutions from 256x256 to 2304x2304. The 'General Use (Light)' model is recommended for most use cases. The corresponding models are as follows: - 'General Use (Light)': BiRefNet - 'General Use (Light 2K)': BiRefNet_lite-2K - 'General Use (Heavy)': BiRefNet_lite - 'Matting': BiRefNet-matting - 'Portrait': BiRefNet-portrait - 'General Use (Dynamic)': BiRefNet_dynamic",
+        "default": "General Use (Light)",
+        "enum": [
+          "General Use (Light)",
+          "General Use (Light 2K)",
+          "General Use (Heavy)",
+          "Matting",
+          "Portrait",
+          "General Use (Dynamic)"
+        ]
+      },
+      "operating_resolution": {
+        "type": "string",
+        "description": "The resolution to operate on. The higher the resolution, the more accurate the output will be for high res input images. The '2304x2304' option is only available for the 'General Use (Dynamic)' model.",
+        "default": "1024x1024",
+        "enum": [
+          "1024x1024",
+          "2048x2048",
+          "2304x2304"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the output image",
+        "default": "png",
+        "enum": [
+          "webp",
+          "png",
+          "gif"
+        ]
+      },
+      "output_mask": {
+        "type": "boolean",
+        "description": "Whether to output the mask used to remove the background",
+        "default": false
+      },
+      "refine_foreground": {
+        "type": "boolean",
+        "description": "Whether to refine the foreground using the estimated mask",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/iclight-v2",
+    "name": "IC-Light v2",
+    "family": "iclight",
+    "modality": "image",
+    "tasks": [
+      "relight"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "background_threshold": {
+        "type": "number",
+        "description": "Threshold for the background removal algorithm. A high threshold will produce sharper masks. Note: This parameter is currently deprecated and has no effect on the output.",
+        "default": 0.67,
+        "minimum": 0.01,
+        "maximum": 1
+      },
+      "cfg": {
+        "type": "number",
+        "description": "The real classifier-free-guidance scale for the generation.",
+        "default": 1,
+        "minimum": 0.01,
+        "maximum": 5
+      },
+      "enable_hr_fix": {
+        "type": "boolean",
+        "description": "Use HR fix",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "highres_denoise": {
+        "type": "number",
+        "description": "Strength for high-resolution pass. Only used if enable_hr_fix is True.",
+        "default": 0.95,
+        "minimum": 0.01,
+        "maximum": 1
+      },
+      "hr_downscale": {
+        "type": "number",
+        "default": 0.5,
+        "minimum": 0.01,
+        "maximum": 1
+      },
+      "initial_latent": {
+        "type": "string",
+        "description": "Provide lighting conditions for the model",
+        "default": "None",
+        "enum": [
+          "None",
+          "Left",
+          "Right",
+          "Top",
+          "Bottom"
+        ]
+      },
+      "lowres_denoise": {
+        "type": "number",
+        "description": "Strength for low-resolution pass.",
+        "default": 0.98,
+        "minimum": 0.01,
+        "maximum": 1
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 28,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/bria/background/replace",
+    "name": "Bria Replace Background",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "bg_replace"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "fast": {
+        "type": "boolean",
+        "description": "Whether to use the fast model",
+        "default": true
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "Number of Images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "refine_prompt": {
+        "type": "boolean",
+        "description": "Whether to refine prompt",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/codeformer",
+    "name": "CodeFormer",
+    "family": "codeformer",
+    "modality": "image",
+    "tasks": [
+      "face_restore"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aligned": {
+        "type": "boolean",
+        "description": "Should faces etc should be aligned.",
+        "default": false
+      },
+      "face_upscale": {
+        "type": "boolean",
+        "description": "Should faces be upscaled",
+        "default": true
+      },
+      "fidelity": {
+        "type": "number",
+        "description": "Weight of the fidelity factor.",
+        "default": 0.5
+      },
+      "only_center_face": {
+        "type": "boolean",
+        "description": "Should only center face be restored",
+        "default": false
+      },
+      "upscale_factor": {
+        "type": "number",
+        "description": "Upscaling factor",
+        "default": 2,
+        "minimum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0021
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0021
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/qwen-image-layered",
+    "name": "Qwen-Image-Layered",
+    "family": "qwen-image-layered",
+    "modality": "image",
+    "tasks": [
+      "layer_decompose"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "The acceleration level to use.",
+        "default": "regular",
+        "enum": [
+          "none",
+          "regular",
+          "high"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The guidance scale to use for the image generation.",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 20
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 28,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "num_layers": {
+        "type": "integer",
+        "description": "The number of layers to generate.",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "png",
+        "enum": [
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ]
   }
 ]

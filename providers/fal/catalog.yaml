@@ -6,6 +6,9 @@
 # dropped). Prices are fal's per-megapixel prices from the model pages times the megapixels of each
 # `image_size` (flux-lora rounds up to whole megapixels); `floor` because num_images, custom sizes and
 # large LoRAs (FLUX.2: +50 % per GB above 2 GB) cost more. docs/providers/fal.md has the sources.
+# Editor Pro P2 (2026-12-18): inpaint, erase, expand, cutout, relight, background, face and layer
+# endpoints from the same public OpenAPI; prices from the model pages (per MP ones as the first-MP
+# price, `floor`). SAM 3 is not listed: it returns `masks`, which the router's fal result does not read.
 models:
   - id: fal-ai/flux-lora
     name: "FLUX.1 [dev] LoRA"
@@ -1419,3 +1422,739 @@ models:
           type: boolean
       x-pricing:
         floor: true
+  - id: fal-ai/flux-pro/v1/fill
+    name: "FLUX.1 Fill [pro]"
+    family: flux-fill
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [prompt, image_url, mask_url]
+      properties:
+        image_url:
+          {
+            "description": "The image URL to generate an image from. Needs to match the dimensions of the mask.",
+            "type": "string",
+          }
+        seed:
+          {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer",
+          }
+        prompt:
+          { "description": "The prompt to fill the masked part of the image.", "type": "string" }
+        safety_tolerance:
+          {
+            "description": "The safety tolerance level for the generated image. 1 being the most strict and 5 being the most permissive.",
+            "default": "2",
+            "type": "string",
+            "enum": ["1", "2", "3", "4", "5", "6"],
+          }
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "jpeg",
+            "type": "string",
+            "enum": ["jpeg", "png"],
+          }
+        num_images:
+          {
+            "description": "The number of images to generate.",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4,
+            "type": "integer",
+          }
+        enhance_prompt:
+          {
+            "description": "Whether to enhance the prompt for better results.",
+            "default": false,
+            "type": "boolean",
+          }
+        mask_url:
+          {
+            "description": "The mask URL to inpaint the image. Needs to match the dimensions of the input image.",
+            "type": "string",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/qwen-image-edit/inpaint
+    name: "Qwen Image Edit Inpaint"
+    family: qwen-image-edit
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - { unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [prompt, image_url, mask_url]
+      properties:
+        guidance_scale:
+          {
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "default": 4,
+            "minimum": 0,
+            "maximum": 20,
+            "type": "number",
+          }
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "png",
+            "type": "string",
+            "enum": ["jpeg", "png"],
+          }
+        enable_safety_checker:
+          {
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "default": true,
+            "type": "boolean",
+          }
+        negative_prompt:
+          {
+            "description": "The negative prompt for the generation",
+            "default": " ",
+            "type": "string",
+          }
+        mask_url: { "description": "The URL of the mask for inpainting", "type": "string" }
+        num_images:
+          {
+            "description": "The number of images to generate.",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4,
+            "type": "integer",
+          }
+        image_url: { "description": "The URL of the image to edit.", "type": "string" }
+        acceleration:
+          {
+            "description": "Acceleration level for image generation. Options: 'none', 'regular'. Higher acceleration increases speed. 'regular' balances speed and quality.",
+            "default": "regular",
+            "type": "string",
+            "enum": ["none", "regular", "high"],
+          }
+        image_size:
+          {
+            "description": "The size of the generated image.",
+            "type": "string",
+            "enum":
+              [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9",
+              ],
+          }
+        num_inference_steps:
+          {
+            "description": "The number of inference steps to perform.",
+            "default": 30,
+            "minimum": 2,
+            "maximum": 50,
+            "type": "integer",
+          }
+        seed:
+          {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer",
+          }
+        prompt: { "description": "The prompt to generate the image with", "type": "string" }
+        strength:
+          {
+            "description": "Strength of noising process for inpainting",
+            "default": 0.93,
+            "minimum": 0.01,
+            "maximum": 1,
+            "type": "number",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/flux-pro/v1/erase
+    name: "FLUX.1 Erase [pro]"
+    family: flux-erase
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - { unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [image_url, mask_url]
+      properties:
+        dilate_pixels:
+          {
+            "description": "Number of pixels to expand the mask edges by. Higher values produce cleaner erase results around the masked region.",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 100,
+            "type": "integer",
+          }
+        image_url:
+          { "description": "The URL of the input image to erase content from.", "type": "string" }
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "jpeg",
+            "type": "string",
+            "enum": ["jpeg", "png"],
+          }
+        enable_safety_checker:
+          {
+            "description": "Authorized callers may set false to request relaxed screening.",
+            "default": true,
+            "type": "boolean",
+          }
+        mask_url:
+          {
+            "description": "The URL of a black/white mask image where white (255) marks pixels to erase and black (0) marks pixels to keep. Needs to match the dimensions of the input image.",
+            "type": "string",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/object-removal/mask
+    name: "Object Removal"
+    family: object-removal
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - { variant: "model=low_quality", unit: per_image, price: 0.006 }
+      - { variant: "model=medium_quality", unit: per_image, price: 0.012 }
+      - { variant: "model=high_quality", unit: per_image, price: 0.018 }
+      - { variant: "model=best_quality", unit: per_image, price: 0.024 }
+    schema:
+      type: object
+      required: [image_url, mask_url]
+      properties:
+        model:
+          {
+            "default": "best_quality",
+            "type": "string",
+            "enum": ["low_quality", "medium_quality", "high_quality", "best_quality"],
+          }
+        mask_expansion:
+          {
+            "description": "Amount of pixels to expand the mask by. Range: 0-50",
+            "default": 15,
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer",
+          }
+        image_url:
+          { "description": "The URL of the image to remove objects from.", "type": "string" }
+        mask_url:
+          {
+            "description": "The URL of the mask image. White pixels (255) indicate areas to remove.",
+            "type": "string",
+          }
+        enable_safety_checker:
+          {
+            "description": "Whether to apply input safety moderation. Disabling it requires account authorization.",
+            "default": true,
+            "type": "boolean",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/bria/eraser
+    name: "Bria Eraser"
+    family: bria
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - { unit: per_image, price: 0.04 }
+    schema:
+      type: object
+      required: [image_url, mask_url]
+      properties:
+        preserve_alpha:
+          {
+            "description": "If set to true, attempts to preserve the alpha channel of the input image.",
+            "default": false,
+            "type": "boolean",
+          }
+        mask_type:
+          {
+            "description": "You can use this parameter to specify the type of the input mask from the list. 'manual' opttion should be used in cases in which the mask had been generated by a user (e.g. with a brush tool), and 'automatic' mask type should be used when mask had been generated by an algorithm like 'SAM'.",
+            "default": "manual",
+            "type": "string",
+            "enum": ["manual", "automatic"],
+          }
+        image_url: { "description": "Input Image to erase from", "type": "string" }
+        mask_url:
+          {
+            "description": "The URL of the binary mask image that represents the area that will be cleaned.",
+            "type": "string",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/bria/expand
+    name: "Bria Expand"
+    family: bria
+    modality: image
+    tasks: [outpainting]
+    pricing:
+      - { unit: per_image, price: 0.04 }
+    schema:
+      type: object
+      required: [image_url, canvas_size]
+      properties:
+        canvas_size:
+          {
+            "description": "The desired size of the final image, after the expansion. should have an area of less than 5000x5000 pixels.",
+            "type": "array",
+            "items": { "type": "integer" },
+          }
+        aspect_ratio:
+          {
+            "description": "The desired aspect ratio of the final image. Will be used over original_image_size and original_image_location if provided.",
+            "type": "string",
+            "enum": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+          }
+        negative_prompt:
+          {
+            "description": "The negative prompt you would like to use to generate images.",
+            "default": "",
+            "type": "string",
+          }
+        prompt:
+          {
+            "description": "Text on which you wish to base the image expansion. This parameter is optional. Bria currently supports prompts in English only, excluding special characters.",
+            "default": "",
+            "type": "string",
+          }
+        seed:
+          {
+            "description": "You can choose whether you want your generated expension to be random or predictable. You can recreate the same result in the future by using the seed value of a result from the response. You can exclude this parameter if you are not interested in recreating your results. This parameter is optional.",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "type": "integer",
+          }
+        original_image_size:
+          {
+            "description": "The desired size of the original image, inside the full canvas. Ensure that the ratio of input image foreground or main subject to the canvas area is greater than 15% to achieve optimal results. Will be ignored if aspect_ratio is provided.",
+            "type": "array",
+            "items": { "type": "integer" },
+          }
+        original_image_location:
+          {
+            "description": "The desired location of the original image, inside the full canvas. Provide the location of the upper left corner of the original image. The location can also be outside the canvas (the original image will be cropped). Will be ignored if aspect_ratio is provided.",
+            "type": "array",
+            "items": { "type": "integer" },
+          }
+        image_url: { "description": "The URL of the input image.", "type": "string" }
+      x-ecru:
+        {
+          "expand":
+            {
+              "shape": "canvas_and_position",
+              "size": "canvas_size",
+              "position": "original_image_location",
+            },
+        }
+      x-pricing: { "floor": true }
+  - id: fal-ai/flux-2-pro/outpaint
+    name: "FLUX.2 [pro] Outpaint"
+    family: flux-2
+    modality: image
+    tasks: [outpainting]
+    pricing:
+      - { unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        expand_top:
+          {
+            "description": "Pixels to expand at the top of the image.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 2048,
+            "type": "integer",
+          }
+        expand_left:
+          {
+            "description": "Pixels to expand on the left of the image.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 2048,
+            "type": "integer",
+          }
+        auto_crop:
+          {
+            "description": "Whether to automatically crop the reference image when the expanded canvas does not fully contain it.",
+            "default": false,
+            "type": "boolean",
+          }
+        expand_right:
+          {
+            "description": "Pixels to expand on the right of the image.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 2048,
+            "type": "integer",
+          }
+        enable_safety_checker:
+          {
+            "description": "Whether to enable the safety checker. Disabling it requires account authorization; unauthorized requests are always checked.",
+            "default": true,
+            "type": "boolean",
+          }
+        mode:
+          {
+            "description": "Quality/speed trade-off for outpainting. `high` (default) delivers the highest-fidelity results; `fast` is significantly faster and extends most scenes well but may produce lower fidelity.",
+            "default": "high",
+            "type": "string",
+            "enum": ["high", "fast"],
+          }
+        image_url: { "description": "The image URL to expand using outpainting.", "type": "string" }
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "jpeg",
+            "type": "string",
+            "enum": ["jpeg", "png"],
+          }
+        expand_bottom:
+          {
+            "description": "Pixels to expand at the bottom of the image.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 2048,
+            "type": "integer",
+          }
+      x-ecru:
+        {
+          "expand":
+            {
+              "shape": "pixels_per_side",
+              "left": "expand_left",
+              "right": "expand_right",
+              "top": "expand_top",
+              "bottom": "expand_bottom",
+            },
+        }
+      x-pricing: { "floor": true }
+  - id: fal-ai/birefnet/v2
+    name: "BiRefNet v2"
+    family: birefnet
+    modality: image
+    tasks: [background-removal]
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        mask_only:
+          {
+            "description": "Whether to return only the segmentation mask without applying it to the image. When set to `True`, only the mask will be returned and foreground refinement will be skipped. Useful for reducing computation and data transfer when only the mask is needed.",
+            "default": false,
+            "type": "boolean",
+          }
+        operating_resolution:
+          {
+            "description": "The resolution to operate on. The higher the resolution, the more accurate the output will be for high res input images. The '2304x2304' option is only available for the 'General Use (Dynamic)' model.",
+            "default": "1024x1024",
+            "type": "string",
+            "enum": ["1024x1024", "2048x2048", "2304x2304"],
+          }
+        output_format:
+          {
+            "description": "The format of the output image",
+            "default": "png",
+            "type": "string",
+            "enum": ["webp", "png", "gif"],
+          }
+        output_mask:
+          {
+            "description": "Whether to output the mask used to remove the background",
+            "default": false,
+            "type": "boolean",
+          }
+        refine_foreground:
+          {
+            "description": "Whether to refine the foreground using the estimated mask",
+            "default": true,
+            "type": "boolean",
+          }
+        image_url: { "description": "URL of the image to remove background from", "type": "string" }
+        model:
+          {
+            "description": "Model to use for background removal. The 'General Use (Light)' model is the original model used in the BiRefNet repository. The 'General Use (Light 2K)' model is the original model used in the BiRefNet repository but trained with 2K images. The 'General Use (Heavy)' model is a slower but more accurate model. The 'Matting' model is a model trained specifically for matting images. The 'Portrait' model is a model trained specifically for portrait images. The 'General Use (Dynamic)' model supports dynamic resolutions from 256x256 to 2304x2304. The 'General Use (Light)' model is recommended for most use cases. The corresponding models are as follows: - 'General Use (Light)': BiRefNet - 'General Use (Light 2K)': BiRefNet_lite-2K - 'General Use (Heavy)': BiRefNet_lite - 'Matting': BiRefNet-matting - 'Portrait': BiRefNet-portrait - 'General Use (Dynamic)': BiRefNet_dynamic",
+            "default": "General Use (Light)",
+            "type": "string",
+            "enum":
+              [
+                "General Use (Light)",
+                "General Use (Light 2K)",
+                "General Use (Heavy)",
+                "Matting",
+                "Portrait",
+                "General Use (Dynamic)",
+              ],
+          }
+  - id: fal-ai/iclight-v2
+    name: "IC-Light v2"
+    family: iclight
+    modality: image
+    tasks: [relighting]
+    pricing:
+      - { unit: per_image, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt, image_url]
+      properties:
+        enable_safety_checker:
+          {
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+            "default": true,
+            "type": "boolean",
+          }
+        mask_image_url:
+          {
+            "description": "URL of mask to be used for ic-light conditioning image",
+            "type": "string",
+            "x-ui": { "widget": "hidden" },
+          }
+        lowres_denoise:
+          {
+            "description": "Strength for low-resolution pass.",
+            "default": 0.98,
+            "minimum": 0.01,
+            "maximum": 1,
+            "type": "number",
+          }
+        background_threshold:
+          {
+            "description": "Threshold for the background removal algorithm. A high threshold will produce sharper masks. Note: This parameter is currently deprecated and has no effect on the output.",
+            "default": 0.67,
+            "minimum": 0.01,
+            "maximum": 1,
+            "type": "number",
+          }
+        enable_hr_fix: { "description": "Use HR fix", "default": false, "type": "boolean" }
+        image_url: { "description": "URL of image to be used for relighting", "type": "string" }
+        hr_downscale:
+          { "description": "", "default": 0.5, "minimum": 0.01, "maximum": 1, "type": "number" }
+        initial_latent:
+          {
+            "description": "Provide lighting conditions for the model",
+            "default": "None",
+            "type": "string",
+            "enum": ["None", "Left", "Right", "Top", "Bottom"],
+          }
+        guidance_scale:
+          {
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "default": 5,
+            "minimum": 0,
+            "maximum": 20,
+            "type": "number",
+          }
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "jpeg",
+            "type": "string",
+            "enum": ["jpeg", "png"],
+          }
+        negative_prompt:
+          { "description": "Negative Prompt for the image", "default": "", "type": "string" }
+        num_inference_steps:
+          {
+            "description": "The number of inference steps to perform.",
+            "default": 28,
+            "minimum": 1,
+            "maximum": 50,
+            "type": "integer",
+          }
+        seed:
+          {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer",
+          }
+        num_images:
+          {
+            "description": "The number of images to generate.",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4,
+            "type": "integer",
+          }
+        cfg:
+          {
+            "description": "The real classifier-free-guidance scale for the generation.",
+            "default": 1,
+            "minimum": 0.01,
+            "maximum": 5,
+            "type": "number",
+          }
+        highres_denoise:
+          {
+            "description": "Strength for high-resolution pass. Only used if enable_hr_fix is True.",
+            "default": 0.95,
+            "minimum": 0.01,
+            "maximum": 1,
+            "type": "number",
+          }
+        image_size:
+          {
+            "description": "The size of the generated image.",
+            "type": "string",
+            "enum":
+              [
+                "square_hd",
+                "square",
+                "portrait_4_3",
+                "portrait_16_9",
+                "landscape_4_3",
+                "landscape_16_9",
+              ],
+          }
+        prompt: { "description": "The prompt to generate an image from.", "type": "string" }
+      x-pricing: { "floor": true }
+  - id: fal-ai/bria/background/replace
+    name: "Bria Replace Background"
+    family: bria
+    modality: image
+    tasks: [replace-background]
+    pricing:
+      - { unit: per_image, price: 0.04 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        refine_prompt:
+          { "description": "Whether to refine prompt", "default": true, "type": "boolean" }
+        ref_image_url:
+          {
+            "description": 'The URL of the reference image to be used for generating the new background. Use "" to leave empty. Either ref_image_url or bg_prompt has to be provided but not both. If both ref_image_url and ref_image_file are provided, ref_image_url will be used. Accepted formats are jpeg, jpg, png, webp.',
+            "default": "",
+            "type": "string",
+            "x-ui": { "widget": "hidden" },
+          }
+        fast: { "description": "Whether to use the fast model", "default": true, "type": "boolean" }
+        negative_prompt:
+          {
+            "description": "The negative prompt you would like to use to generate images.",
+            "default": "",
+            "type": "string",
+          }
+        prompt:
+          {
+            "description": "The prompt you would like to use to generate images.",
+            "type": "string",
+          }
+        seed:
+          {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "type": "integer",
+          }
+        image_url: { "description": "Input Image to erase from", "type": "string" }
+        num_images:
+          {
+            "description": "Number of Images to generate.",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4,
+            "type": "integer",
+          }
+      x-pricing: { "floor": true }
+  - id: fal-ai/codeformer
+    name: "CodeFormer"
+    family: codeformer
+    modality: image
+    tasks: [face-restoration]
+    pricing:
+      - { unit: per_image, price: 0.0021 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        upscale_factor:
+          { "description": "Upscaling factor", "default": 2, "minimum": 1, "type": "number" }
+        only_center_face:
+          {
+            "description": "Should only center face be restored",
+            "default": false,
+            "type": "boolean",
+          }
+        seed: { "description": "Random seed for reproducible generation.", "type": "integer" }
+        image_url: { "description": "URL of image to be used for relighting", "type": "string" }
+        face_upscale:
+          { "description": "Should faces be upscaled", "default": true, "type": "boolean" }
+        aligned:
+          {
+            "description": "Should faces etc should be aligned.",
+            "default": false,
+            "type": "boolean",
+          }
+        fidelity:
+          { "description": "Weight of the fidelity factor.", "default": 0.5, "type": "number" }
+      x-pricing: { "floor": true }
+  - id: fal-ai/qwen-image-layered
+    name: "Qwen-Image-Layered"
+    family: qwen-image-layered
+    modality: image
+    tasks: [layer-decomposition]
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        output_format:
+          {
+            "description": "The format of the generated image.",
+            "default": "png",
+            "type": "string",
+            "enum": ["png", "webp"],
+          }
+        num_inference_steps:
+          {
+            "description": "The number of inference steps to perform.",
+            "default": 28,
+            "minimum": 1,
+            "maximum": 50,
+            "type": "integer",
+          }
+        image_url: { "description": "The URL of the input image.", "type": "string" }
+        prompt: { "description": "A caption for the input image.", "type": "string" }
+        acceleration:
+          {
+            "description": "The acceleration level to use.",
+            "default": "regular",
+            "type": "string",
+            "enum": ["none", "regular", "high"],
+          }
+        negative_prompt:
+          {
+            "description": "The negative prompt to generate an image from.",
+            "default": "",
+            "type": "string",
+          }
+        seed:
+          {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer",
+          }
+        guidance_scale:
+          {
+            "description": "The guidance scale to use for the image generation.",
+            "default": 5,
+            "minimum": 1,
+            "maximum": 20,
+            "type": "number",
+          }
+        num_layers:
+          {
+            "description": "The number of layers to generate.",
+            "default": 4,
+            "minimum": 1,
+            "maximum": 10,
+            "type": "integer",
+          }
+        enable_safety_checker:
+          {
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "default": true,
+            "type": "boolean",
+          }
+      x-pricing: { "floor": true }

@@ -12,6 +12,7 @@ import {
 } from "./region";
 import { expandFields, jobInput, maskMode, modelsFor, nearestRatio, unavailable } from "./actions";
 import { EDITOR_SAMPLES } from "./samples";
+import falModels from "../../../catalog/__snapshots__/fal.models.json";
 
 const model = (over: Partial<CatalogModel>): CatalogModel => ({
   provider: "p",
@@ -181,5 +182,30 @@ describe("catalog capabilities", () => {
     ]);
     expect(o.media.mask?.format).toBe("alpha");
     expect(o.expand?.shape).toBe("aspect_ratio");
+  });
+});
+
+describe("real fal entries (catalog snapshot)", () => {
+  const fal = falModels as unknown as CatalogModel[];
+  const get = (id: string) => fal.find((m) => m.model === id) as CatalogModel;
+  const sides = { left: 128, right: 128, top: 0, bottom: 0 };
+
+  it("routes every editor action to a fal endpoint except segmentation", () => {
+    for (const a of ["fill", "remove", "expand", "bg_replace", "bg_remove", "relight", "face", "split"] as const)
+      expect(modelsFor(a, fal).length, a).toBeGreaterThan(0);
+    expect(modelsFor("select_text", fal)).toEqual([]);
+  });
+
+  it("builds Bria expand and FLUX.2 outpaint inputs without a competing ratio", () => {
+    const bria = jobInput({ action: "expand", model: get("fal-ai/bria/expand"), prompt: "", image: "a", size: [1024, 768], sides });
+    expect(bria).toMatchObject({ canvas_size: [1280, 768], original_image_location: [128, 0] });
+    expect(bria).not.toHaveProperty("aspect_ratio");
+    const flux = jobInput({ action: "expand", model: get("fal-ai/flux-2-pro/outpaint"), prompt: "", image: "a", size: [1024, 768], sides });
+    expect(flux).toMatchObject({ expand_left: 128, expand_right: 128, expand_top: 0, expand_bottom: 0 });
+  });
+
+  it("sends FLUX.1 Fill the mask and the eraser no prompt", () => {
+    expect(jobInput({ action: "fill", model: get("fal-ai/flux-pro/v1/fill"), prompt: "x", image: "a", mask: "m", size: [1024, 1024] })).toMatchObject({ image_url: "{{asset:a}}", mask_url: "{{asset:m}}", prompt: "x" });
+    expect(jobInput({ action: "remove", model: get("fal-ai/bria/eraser"), prompt: "", image: "a", mask: "m", size: [1024, 1024] })).not.toHaveProperty("prompt");
   });
 });

@@ -275,13 +275,20 @@ export function jobInput(p: JobParts): Record<string, unknown> {
     ...(p.mask && maskMode(m) === "field" ? { mask: p.mask } : {}),
     loras: [],
   });
+  const outpaint = p.action === "expand" && !!m.expand;
   // An output size near the crop: the size option reaching it, or the model's own choice.
   const fit = sizeFor(m, p.size[0], p.size[1]);
-  if (fit && !(p.action === "expand" && m.expand)) input[fit[0]] = fit[1];
+  if (fit && !outpaint) input[fit[0]] = fit[1];
   for (const c of m.controls)
     if (c.kind === "aspect_ratio" && c.field && !p.values?.[c.field]) {
-      const near = c.options.includes("auto") ? "auto" : nearestRatio(c.options, p.size[0] / p.size[1]);
-      if (near) input[c.field] = near;
+      // An outpaint endpoint's own ratio field would override the expand fields (Bria expand).
+      if (outpaint && m.expand?.shape !== "aspect_ratio") delete input[c.field];
+      else if (!outpaint) {
+        const near = c.options.includes("auto")
+          ? "auto"
+          : nearestRatio(c.options, p.size[0] / p.size[1]);
+        if (near) input[c.field] = near;
+      }
     }
   // Canvas-and-position values are JSON arrays.
   if (p.action === "expand" && m.expand?.shape === "canvas_and_position")
