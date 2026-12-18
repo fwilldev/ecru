@@ -50,6 +50,7 @@ fn core_with(dir: &Path, providers: &Path) -> Core {
         comfy_info: Default::default(),
         comfy_ws: Default::default(),
         local_env: Default::default(),
+        activity: Default::default(),
     }
 }
 

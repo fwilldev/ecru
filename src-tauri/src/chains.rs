@@ -23,7 +23,9 @@ use serde_json::{Map, Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{
-    Core, db,
+    Core,
+    activity::Source,
+    db,
     jobs::{self, JobRequest, router},
     library, tools,
 };
@@ -375,10 +377,15 @@ pub trait Engine: Send + Sync {
     }
 }
 
-struct AppEngine(AppHandle);
+/// The app and the run's activity entry (its steps' preflight, submit and job steps go there).
+struct AppEngine(AppHandle, Option<String>);
 
 impl Engine for AppEngine {
     fn submit(&self, req: JobRequest) -> BoxFut<'_, Result<String, String>> {
+        let req = JobRequest {
+            activity_id: self.1.clone(),
+            ..req
+        };
         Box::pin(async move {
             let core = self.0.state::<Core>();
             let pf = jobs::preflight(&core, req.clone()).await?;
@@ -484,6 +491,7 @@ impl Engine for AppEngine {
             log::warn!("chain run {}: {e}", run.id);
         }
         let _ = self.0.emit("chain-event", run);
+        crate::activity::on_chain(&core, self.1.as_deref(), run);
     }
 }
 
@@ -649,6 +657,7 @@ async fn run_step(engine: &impl Engine, run: &mut Run, i: usize) -> Result<(), S
                 estimated_cost_usd: step.estimated_cost_usd,
                 project: run.project.clone(),
                 loras: Vec::new(),
+                activity_id: None,
             };
             let id = engine.submit(req).await?;
             run.states[i].job_id = Some(id.clone());
@@ -733,14 +742,32 @@ pub fn new_run(
     }
 }
 
-fn spawn(app: AppHandle, mut run: Run) {
+/// `existing`: the UI's activity entry for this run; otherwise one is begun (`source`).
+fn spawn(app: AppHandle, mut run: Run, source: Source, existing: Option<String>) {
     if !RUNNING.lock().unwrap().insert(run.id.clone()) {
         return;
     }
     CANCELLED.lock().unwrap().remove(&run.id);
+    let act = crate::activity::claim(
+        &app.state::<Core>(),
+        existing,
+        crate::activity::New {
+            kind: crate::activity::Kind::Chain,
+            source,
+            title: Some(run.name.clone()),
+            project: run.project.clone(),
+            count: Some(run.steps.len() as u32),
+            request: serde_json::to_value(&run.steps).ok(),
+            links: Some(crate::activity::Links {
+                chain_run_id: Some(run.id.clone()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    );
     tauri::async_runtime::spawn(async move {
         let id = run.id.clone();
-        drive(&AppEngine(app), &mut run).await;
+        drive(&AppEngine(app, act), &mut run).await;
         RUNNING.lock().unwrap().remove(&id);
         CANCELLED.lock().unwrap().remove(&id);
     });
@@ -835,17 +862,18 @@ pub fn chain_runs(app: AppHandle) -> Result<Vec<Run>, String> {
     Ok(runs)
 }
 
-/// Saves and starts a run of `steps` (the chat's multi-step plans).
+/// Saves and starts a run of `steps` (the chat's multi-step plans, templates).
 pub fn start(
     app: &AppHandle,
     name: &str,
     steps: Vec<Step>,
     project: Option<String>,
+    source: Source,
 ) -> Result<Run, String> {
     check_steps(&steps)?;
     let run = new_run(name, None, steps, project);
     save_run(&app.state::<Core>().db.lock().unwrap(), &run)?;
-    spawn(app.clone(), run.clone());
+    spawn(app.clone(), run.clone(), source, None);
     Ok(run)
 }
 
@@ -855,11 +883,16 @@ pub fn is_running(id: &str) -> bool {
 
 /// Starts a saved chain (or the given steps) in a project.
 #[tauri::command]
-pub fn chain_start(app: AppHandle, chain: ChainIn, project: Option<String>) -> Result<Run, String> {
+pub fn chain_start(
+    app: AppHandle,
+    chain: ChainIn,
+    project: Option<String>,
+    activity_id: Option<String>,
+) -> Result<Run, String> {
     check_steps(&chain.steps)?;
     let run = new_run(&chain.name, chain.id, chain.steps, project);
     save_run(&app.state::<Core>().db.lock().unwrap(), &run)?;
-    spawn(app, run.clone());
+    spawn(app, run.clone(), Source::Chain, activity_id);
     Ok(run)
 }
 
@@ -871,13 +904,17 @@ pub fn chain_cancel(id: String) {
 }
 
 #[tauri::command]
-pub fn chain_resume(app: AppHandle, id: String) -> Result<Run, String> {
+pub fn chain_resume(
+    app: AppHandle,
+    id: String,
+    activity_id: Option<String>,
+) -> Result<Run, String> {
     let mut run = load_run(&app.state::<Core>().db.lock().unwrap(), &id)?;
     if RUNNING.lock().unwrap().contains(&id) {
         return Ok(run);
     }
     resume_states(&mut run.states);
-    spawn(app, run.clone());
+    spawn(app, run.clone(), Source::Chain, activity_id);
     Ok(run)
 }
 

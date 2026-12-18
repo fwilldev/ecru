@@ -865,15 +865,35 @@ async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, Strin
 
 /// Preflight, then one job per `count` the Composer's way (budgets, `jobs::send`); each is recorded
 /// for `client` (Inspector label, ledger source, tags when done) and watched.
+/// The run is an activity entry of its own (source `chat` for the chat, else `mcp`).
 pub async fn send_jobs(s: &Server, client: &str, p: &Plan) -> Result<Vec<String>, String> {
+    use crate::activity::{self, Kind, New, Source};
     let core = s.host.core();
-    let pf = jobs::preflight(core, p.request.clone()).await?;
+    let mut req = p.request.clone();
+    req.activity_id = activity::begin(
+        core,
+        New {
+            kind: Kind::Generate,
+            source: if client == crate::chat::CLIENT {
+                Source::Chat
+            } else {
+                Source::Mcp
+            },
+            project: req.project.clone(),
+            provider: Some(req.provider.clone()),
+            model: Some(req.model.clone()),
+            count: Some(p.count),
+            request: serde_json::to_value(&req).ok(),
+            ..Default::default()
+        },
+    );
+    let pf = jobs::preflight(core, req.clone()).await?;
     if !pf.ready {
         return Err(format!("preflight:{}", pf.problems.join("; ")));
     }
     let mut ids = Vec::new();
     for _ in 0..p.count {
-        let job = jobs::send(core, &p.request).await?;
+        let job = jobs::send(core, &req).await?;
         let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
         mcp::record_job(
             &core.db.lock().unwrap(),

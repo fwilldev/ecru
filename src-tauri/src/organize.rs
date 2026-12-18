@@ -554,18 +554,35 @@ pub async fn assets_similar(
 
 /// Writes the selection as a ZIP into the Downloads folder; returns the file path.
 #[tauri::command]
-pub async fn assets_export_zip(app: AppHandle, ids: Vec<String>) -> Result<String, String> {
+pub async fn assets_export_zip(
+    app: AppHandle,
+    ids: Vec<String>,
+    activity_id: Option<String>,
+) -> Result<String, String> {
+    use crate::activity::{self, Kind, New, Source, State, Step};
     let core = app.state::<Core>();
-    let dest = app.path().download_dir().map_err(|e| e.to_string())?;
-    let path = export_zip_at(
-        &core.http,
-        &base(&core)?,
-        &ids,
-        &core.paths.router_home,
-        &dest,
-    )
-    .await?;
-    Ok(path.to_string_lossy().into_owned())
+    let new = New {
+        kind: Kind::Export,
+        source: Source::Library,
+        ..Default::default()
+    };
+    let step = Step::new("export").with(json!({ "n": ids.len() }));
+    let work = async {
+        let dest = app.path().download_dir().map_err(|e| e.to_string())?;
+        let path = export_zip_at(
+            &core.http,
+            &base(&core)?,
+            &ids,
+            &core.paths.router_home,
+            &dest,
+        )
+        .await?;
+        Ok(path.to_string_lossy().into_owned())
+    };
+    activity::track(&core, activity_id, new, step, work, |_| {
+        (State::Done, Vec::new())
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -34,12 +34,40 @@ pub fn check(name: &str, source: &str, recipe: &str) -> Result<String, String> {
     Ok(ext)
 }
 
+/// An activity entry (kind `edit`, step `render`); `x-activity-id` appends to the UI's.
 #[tauri::command]
 pub async fn asset_edit_save(
     app: AppHandle,
     request: tauri::ipc::Request<'_>,
 ) -> Result<library::Item, String> {
+    use crate::activity::{self, Kind, New, Source, Step};
     let core = app.state::<Core>();
+    let new = New {
+        kind: Kind::Edit,
+        source: Source::Editor,
+        title: request
+            .headers()
+            .get("x-name")
+            .and_then(|v| v.to_str().ok())
+            .map(library::decode),
+        ..Default::default()
+    };
+    let work = save_edit(&core, &request);
+    activity::track(
+        &core,
+        activity::header(&request),
+        new,
+        Step::new("render"),
+        work,
+        activity::made,
+    )
+    .await
+}
+
+async fn save_edit(
+    core: &Core,
+    request: &tauri::ipc::Request<'_>,
+) -> Result<library::Item, String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected the image bytes".into());
     };
@@ -85,7 +113,7 @@ pub async fn asset_edit_save(
         RECIPE_PREFIX
     };
     save_file(
-        &core, &path, &name, source, refs, revision, project, prefix, &recipe,
+        core, &path, &name, source, refs, revision, project, prefix, &recipe,
     )
     .await
 }

@@ -131,10 +131,26 @@ pub struct ToolRun {
     project: Option<String>,
 }
 
+/// An activity entry (kind `mediaTool`, step `toolRun`) unless `activity_id` names the UI's.
 #[tauri::command]
-pub async fn media_tool(app: AppHandle, req: ToolRun) -> Result<library::Item, String> {
+pub async fn media_tool(
+    app: AppHandle,
+    req: ToolRun,
+    activity_id: Option<String>,
+) -> Result<library::Item, String> {
+    use crate::activity::{self, Kind, New, Source, Step};
     let core = app.state::<Core>();
-    run_edit(&core, &req.op, &req.params, req.project.as_deref()).await
+    let new = New {
+        kind: Kind::MediaTool,
+        source: Source::Tools,
+        project: req.project.clone(),
+        model: Some(req.op.clone()),
+        request: Some(json!({ "op": req.op, "params": req.params })),
+        ..Default::default()
+    };
+    let step = Step::new("toolRun").with(json!({ "tool": req.op }));
+    let work = run_edit(&core, &req.op, &req.params, req.project.as_deref());
+    activity::track(&core, activity_id, new, step, work, activity::made).await
 }
 
 #[cfg(test)]

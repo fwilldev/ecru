@@ -262,10 +262,19 @@ fn fresh(prev: &Option<(String, i64)>, t: i64, ttl: i64) -> Option<String> {
         .map(|(r, _)| r.clone())
 }
 
-async fn upload(cx: &Ctx<'_>, l: &db::Lora, provider: &str, ttl: i64) -> Result<String, String> {
+/// The activity a resolve reports its LoRA steps to.
+type Act<'a> = Option<(&'a Core, &'a str)>;
+
+async fn upload(
+    cx: &Ctx<'_>,
+    l: &db::Lora,
+    provider: &str,
+    ttl: i64,
+    act: Act<'_>,
+) -> Result<String, String> {
     single_flight(
         format!("{}\n{provider}", l.id),
-        upload_once(cx, l, provider, ttl),
+        upload_once(cx, l, provider, ttl, act),
     )
     .await
 }
@@ -276,11 +285,21 @@ async fn upload_once(
     l: &db::Lora,
     provider: &str,
     ttl: i64,
+    act: Act<'_>,
 ) -> Result<String, String> {
     let prev = db::upload_of(&cx.db.lock().unwrap(), &l.id, provider).map_err(|e| e.to_string())?;
     let t = now();
     if let Some(r) = fresh(&prev, t, ttl) {
         return Ok(r);
+    }
+    // The router uploads in one request, so there is no byte progress to show.
+    if let Some((core, id)) = act {
+        let mb = (l.file_size.unwrap_or(0) as f64 / 1e6 * 10.0).round() / 10.0;
+        crate::activity::step(
+            core,
+            Some(id),
+            crate::activity::Step::new("loraUpload").with(json!({ "name": l.name, "mb": mb })),
+        );
     }
     let mut asset = db::lora(&cx.db.lock().unwrap(), &l.id)
         .map_err(|e| e.to_string())?
@@ -339,6 +358,7 @@ async fn reference(
     l: &db::Lora,
     provider: &str,
     upload: bool,
+    act: Act<'_>,
 ) -> Result<Option<String>, String> {
     match l.source_kind.as_str() {
         "providerRef" => match (&l.provider, &l.provider_ref) {
@@ -359,7 +379,7 @@ async fn reference(
                 ((name, _), _) => Ok(Some(name)),
             },
             (Mode::Upload(ttl), _) if kind == "localFile" && upload => {
-                self::upload(cx, l, provider, ttl).await.map(Some)
+                self::upload(cx, l, provider, ttl, act).await.map(Some)
             }
             (Mode::Upload(ttl), _) if kind == "localFile" => {
                 let prev = db::upload_of(&cx.db.lock().unwrap(), &l.id, provider)
@@ -416,8 +436,9 @@ pub fn server_file(
 }
 
 /// Replaces every `{{lora:<id>}}` in `input` with what `provider` accepts.
+#[cfg(test)]
 pub async fn resolve_with(cx: &Ctx<'_>, provider: &str, input: &mut Value) -> Result<(), String> {
-    resolve_inner(cx, provider, input, true).await
+    resolve_inner(cx, provider, input, true, None).await
 }
 
 async fn resolve_inner(
@@ -425,6 +446,7 @@ async fn resolve_inner(
     provider: &str,
     input: &mut Value,
     upload: bool,
+    act: Act<'_>,
 ) -> Result<(), String> {
     let ids = placeholders(input);
     if ids.is_empty() {
@@ -435,7 +457,14 @@ async fn resolve_inner(
         let l = db::lora(&cx.db.lock().unwrap(), &id)
             .map_err(|e| e.to_string())?
             .ok_or("lora:a LoRA of this job is no longer in the library")?;
-        if let Some(r) = reference(cx, &l, provider, upload).await? {
+        if let Some((core, id)) = act {
+            crate::activity::next(
+                core,
+                Some(id),
+                crate::activity::Step::new("loraResolve").with(json!({ "name": l.name })),
+            );
+        }
+        if let Some(r) = reference(cx, &l, provider, upload, act).await? {
             refs.insert(id, r);
         }
     }
@@ -443,11 +472,17 @@ async fn resolve_inner(
     Ok(())
 }
 
-pub async fn resolve(core: &Core, provider: &str, input: &mut Value) -> Result<(), String> {
+/// `act`: the activity that shows a `loraResolve` step per LoRA and `loraUpload` when one goes up.
+pub async fn resolve(
+    core: &Core,
+    provider: &str,
+    input: &mut Value,
+    act: Option<&str>,
+) -> Result<(), String> {
     if placeholders(input).is_empty() {
         return Ok(());
     }
-    resolve_with(&ctx(core)?, provider, input).await
+    resolve_inner(&ctx(core)?, provider, input, true, act.map(|a| (core, a))).await
 }
 
 /// Like `resolve`, for a price quote: never uploads. A local LoRA without a valid cached upload is
@@ -461,7 +496,7 @@ pub async fn resolve_for_quote(
     if placeholders(input).is_empty() {
         return Ok(());
     }
-    resolve_inner(&ctx(core)?, provider, input, false).await?;
+    resolve_inner(&ctx(core)?, provider, input, false, None).await?;
     drop_unresolved(input);
     Ok(())
 }

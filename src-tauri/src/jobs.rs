@@ -7,7 +7,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{Core, db, library};
+use crate::{
+    Core,
+    activity::{self, Step},
+    db, library,
+};
 
 /// Router budget every job counts against when the global budget is set; the router enforces it too.
 pub const GLOBAL_BUDGET: &str = "ecru-global";
@@ -61,6 +65,9 @@ pub struct JobRequest {
     /// LoRAs the input refers to as `{{lora:<id>}}`, with their strength (Inspector, "used in").
     #[serde(default)]
     pub loras: Vec<db::JobLora>,
+    /// Activity entry the steps of preflight, submit and the watcher go to (docs/activity.md).
+    #[serde(default)]
+    pub activity_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -172,9 +179,9 @@ pub fn inline_assets(v: &mut Value, uris: &HashMap<String, String>) -> usize {
 /// (OpenRouter's built-in spec), local references go in as `data:` URIs, which OpenRouter accepts.
 /// Providers with an inline size limit (provider.yaml `references.max_inline_bytes`) get oversized
 /// images as a downscaled JPEG instead (`ffmpeg::shrink`, else the router's 512 px preview).
-async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
+async fn prepare(core: &Core, req: &JobRequest, act: Option<&str>) -> Result<JobRequest, String> {
     let mut input = Value::Object(req.input.clone());
-    crate::loras::resolve(core, &req.provider, &mut input).await?;
+    crate::loras::resolve(core, &req.provider, &mut input, act).await?;
     let req = &JobRequest {
         input: input.as_object().cloned().unwrap_or_default(),
         ..req.clone()
@@ -198,6 +205,11 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     use base64::Engine;
     let mut uris = HashMap::new();
     let share = ROUTER_INLINE_BUDGET / ids.len().max(1) as u64;
+    activity::step(
+        core,
+        act,
+        Step::new("refsPrepare").with(json!({ "n": ids.len() })),
+    );
     for id in ids {
         let a = router(
             core,
@@ -214,6 +226,15 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
         let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
         let plan = inline_plan(size, mime, limit, hosted, share);
         if let Inline::Shrink(target) = plan {
+            let name = a["prompt"]
+                .as_str()
+                .filter(|p| !p.is_empty())
+                .unwrap_or(&id);
+            activity::next(
+                core,
+                act,
+                Step::new("refsShrink").with(json!({ "name": name })),
+            );
             let jpeg = match &core.ffmpeg.ffmpeg {
                 Some(ff) => {
                     crate::ffmpeg::shrink(&ff.path, std::path::Path::new(path), target)
@@ -570,7 +591,23 @@ pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightR
     preflight(&app.state::<Core>(), req).await
 }
 
+/// With an activity: LoRA steps, a `preflight` step that fails with the failed checks as detail; a
+/// refused preflight ends an entry its jobs drive.
 pub async fn preflight(core: &Core, req: JobRequest) -> Result<PreflightResult, String> {
+    let id = req.activity_id.clone();
+    let act = id.as_deref();
+    let res = preflight_checks(core, req).await;
+    match &res {
+        Ok(p) if p.skipped => activity::step(core, act, Step::new("preflight").skipped()),
+        Ok(p) if p.ready => activity::step(core, act, Step::new("preflight").done()),
+        Ok(p) => activity::fail_before_job(core, act, "preflight", &p.problems.join("\n")),
+        Err(e) => activity::fail_before_job(core, act, "preflight", e),
+    }
+    res
+}
+
+async fn preflight_checks(core: &Core, req: JobRequest) -> Result<PreflightResult, String> {
+    let act = req.activity_id.as_deref();
     let downscaled = downscaled(core, &req).await;
     if skip_preflight(&req.provider, &req.model) {
         return Ok(PreflightResult {
@@ -586,7 +623,8 @@ pub async fn preflight(core: &Core, req: JobRequest) -> Result<PreflightResult, 
         .iter()
         .any(|b| b.scope == "global");
     let mut input = Value::Object(req.input.clone());
-    crate::loras::resolve(core, &req.provider, &mut input).await?;
+    crate::loras::resolve(core, &req.provider, &mut input, act).await?;
+    activity::step(core, act, Step::new("preflight"));
     let req = JobRequest {
         input: input.as_object().cloned().unwrap_or_default(),
         ..req
@@ -635,19 +673,48 @@ pub async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
 }
 
 /// Budgets, references, `POST /v1/jobs`, the job's threads and LoRAs in app.db; no watcher yet.
+/// With an activity, the first submit shows its preparation steps, every one `submit` n of total; a
+/// failure before the job exists fails the step and counts for the entry.
 pub async fn send(core: &Core, req: &JobRequest) -> Result<Value, String> {
-    let budgets = budgets(core, req.project.as_deref()).await?;
-    check_budgets(req.estimated_cost_usd, &budgets)?;
+    let act = req.activity_id.as_deref();
+    let (n, total) = activity::next_submit(core, act);
+    let shown = act.filter(|_| n == 1);
+    let fail = |key: &str, e: String| {
+        activity::fail_before_job(core, act, key, &e);
+        e
+    };
+    activity::step(core, shown, Step::new("budget"));
+    let budgets = budgets(core, req.project.as_deref())
+        .await
+        .map_err(|e| fail("budget", e))?;
+    check_budgets(req.estimated_cost_usd, &budgets).map_err(|e| fail("budget", e))?;
     let global = budgets.iter().any(|b| b.scope == "global");
-    let sent = prepare(core, req).await?;
+    let sent = prepare(core, req, shown).await.map_err(|e| {
+        let key = if e.starts_with("lora:") {
+            "loraResolve"
+        } else {
+            "refsPrepare"
+        };
+        fail(key, e)
+    })?;
+    activity::step(
+        core,
+        act,
+        Step::new("submit").with(json!({ "n": n, "total": total })),
+    );
     let job = router(
         core,
         reqwest::Method::POST,
         "/v1/jobs",
         Some(&router_body(&sent, global)),
     )
-    .await?;
-    let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
+    .await
+    .map_err(|e| fail("submit", e))?;
+    let id = job["id"]
+        .as_str()
+        .ok_or_else(|| fail("submit", "router:no job id".into()))?
+        .to_owned();
+    activity::link_job(core, act, &job, req.estimated_cost_usd);
     if let Some(p) = &req.project {
         db::add_project(&core.db.lock().unwrap(), p).map_err(|e| e.to_string())?;
     }
@@ -683,16 +750,29 @@ async fn local_prompt(core: &Core, id: &str) -> Option<(crate::comfyui::Conn, St
 }
 
 /// Starts the same request again: provider, model, input (placeholders kept), project, estimate, roles.
+/// An activity of its own (source `retry`) unless the UI passes one.
 #[tauri::command]
-pub async fn job_retry(app: AppHandle, id: String) -> Result<Value, String> {
+pub async fn job_retry(
+    app: AppHandle,
+    id: String,
+    activity_id: Option<String>,
+) -> Result<Value, String> {
     let core = app.state::<Core>();
-    let job = router(
+    let job = match router(
         &core,
         reqwest::Method::GET,
         &format!("/v1/jobs/{}", library::encode(&id)),
         None,
     )
-    .await?;
+    .await
+    {
+        Ok(j) => j,
+        Err(e) => {
+            let act = activity_id.or_else(|| activity::begin(&core, retry_activity(&Value::Null)));
+            activity::fail_before_job(&core, act.as_deref(), "submit", &e);
+            return Err(e);
+        }
+    };
     let threads = db::roles(&core.db.lock().unwrap())
         .map_err(|e| e.to_string())?
         .1
@@ -710,8 +790,22 @@ pub async fn job_retry(app: AppHandle, id: String) -> Result<Value, String> {
         project: job["save_to"]["collection"].as_str().map(Into::into),
         threads,
         loras,
+        activity_id: activity_id.or_else(|| activity::begin(&core, retry_activity(&job))),
     };
     submit(&app, req).await
+}
+
+fn retry_activity(job: &Value) -> activity::New {
+    let text = |k: &str| job[k].as_str().map(str::to_owned);
+    activity::New {
+        kind: activity::Kind::Generate,
+        source: activity::Source::Retry,
+        project: job["save_to"]["collection"].as_str().map(str::to_owned),
+        provider: text("provider"),
+        model: text("model"),
+        request: Some(json!({ "retryOf": job["id"], "input": job["input"] })),
+        ..Default::default()
+    }
 }
 
 /// Router jobs still running (after a restart of Ecru) get a watcher again.
@@ -727,6 +821,7 @@ pub async fn resume(app: AppHandle) {
             watch(app.clone(), id.to_owned());
         }
     }
+    activity::recover(&core).await;
 }
 
 #[tauri::command]
@@ -743,6 +838,7 @@ pub fn watch(app: AppHandle, id: String) {
     crate::tray::update(&app);
     tauri::async_runtime::spawn(async move {
         let core = app.state::<Core>();
+        let act = activity::of_job(&core, &id);
         // The router's long poll answers only when the job finishes, so the first look is a plain
         // GET: jobs with a progress source are then polled briefly, the rest long-polled.
         let mut path = format!("/v1/jobs/{}", library::encode(&id));
@@ -842,6 +938,12 @@ pub fn watch(app: AppHandle, id: String) {
                     || j["progress"] != job["progress"]
                     || j["progressInfo"] != job["progressInfo"]
             });
+            if changed && let Some(a) = &act {
+                if phase.finished() {
+                    activity::snapshot_trace(&core, a, &id, phase != Phase::Done).await;
+                }
+                activity::on_job(&core, a, &id, &job);
+            }
             if changed {
                 let items = if phase == Phase::Done {
                     finished_items(&core, &job)
@@ -1187,6 +1289,7 @@ mod tests {
             project: Some("Night Shift".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: Some("act_x".into()),
         };
         assert_eq!(
             router_body(&req, true),

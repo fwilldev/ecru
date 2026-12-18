@@ -315,6 +315,48 @@ const MIGRATIONS: &[&str] = &[
         at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         PRIMARY KEY (kind, key)
     );",
+    // Activity log (activity.rs, docs/activity.md): one row per user action, its steps in order.
+    // Times in unix milliseconds; `request`/`trace` are redacted JSON, `meta` the core's bookkeeping.
+    "CREATE TABLE activities (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        source TEXT NOT NULL,
+        title TEXT,
+        state TEXT NOT NULL,
+        project TEXT,
+        provider TEXT,
+        model TEXT,
+        count INTEGER NOT NULL DEFAULT 1,
+        job_ids TEXT NOT NULL DEFAULT '[]',
+        outputs TEXT NOT NULL DEFAULT '[]',
+        cost_usd REAL,
+        cost_estimated INTEGER NOT NULL DEFAULT 0,
+        error TEXT,
+        error_step TEXT,
+        links TEXT,
+        dismissed INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        finished_at INTEGER,
+        request TEXT,
+        trace TEXT,
+        meta TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE INDEX activities_created ON activities (created_at);
+    CREATE INDEX activities_state ON activities (state);
+    CREATE TABLE activity_steps (
+        activity_id TEXT NOT NULL REFERENCES activities (id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        key TEXT NOT NULL,
+        params TEXT,
+        state TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        fraction REAL,
+        detail TEXT,
+        job_id TEXT,
+        PRIMARY KEY (activity_id, seq)
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

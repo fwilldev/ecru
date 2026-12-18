@@ -599,7 +599,24 @@ pub async fn asset_import(
         .and_then(|v| v.to_str().ok())
         .map(decode)
         .unwrap_or_default();
-    import_bytes(&core, bytes, &name).await
+    use crate::activity::{self, Kind, New, Source, Step};
+    let new = New {
+        kind: Kind::Import,
+        source: Source::Library,
+        title: Some(name.clone()),
+        ..Default::default()
+    };
+    let step = Step::new("import").with(serde_json::json!({ "n": 1 }));
+    let work = import_bytes(&core, bytes, &name);
+    activity::track(
+        &core,
+        activity::header(&request),
+        new,
+        step,
+        work,
+        activity::made,
+    )
+    .await
 }
 
 /// Imports file bytes into the router library under `name` (its extension picks the type).

@@ -25,7 +25,7 @@ use tauri::{AppHandle, Manager, ipc::Channel};
 use tokio::sync::Notify;
 
 use crate::{
-    Core, chains, claude_code, db, jobs, keys, library,
+    Core, activity, chains, claude_code, db, jobs, keys, library,
     llm::{self, Api, Endpoint, LlmEvent},
     llm_tools::{self, Turn},
     mcp::{self, BoxFut, ChatTools, Host, Output, Server, Shared},
@@ -2310,6 +2310,18 @@ async fn reestimate(s: &Server, chat: &ChatInfo, plan: &Plan) -> Result<Plan, St
     .await
 }
 
+/// The activity entry of a one-step plan that runs in the core.
+fn plan_activity(kind: activity::Kind, plan: &Plan) -> activity::New {
+    activity::New {
+        kind,
+        source: activity::Source::Chat,
+        title: Some(plan.title.clone()),
+        project: plan.project.clone(),
+        request: plan.steps.first().map(|s| Value::Object(s.args.clone())),
+        ..Default::default()
+    }
+}
+
 /// Starts a confirmed plan: one step the Composer's way, several as a chain. Returns the job ids
 /// (single step) or the chain run. `progress` gets every change until the plan is finished.
 pub async fn run_plan(
@@ -2377,11 +2389,22 @@ pub async fn run_plan(
     if plan.steps.len() == 1 && data_step {
         set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
         progress(report("running", Vec::new(), Vec::new(), None, None));
-        let made = if action == crate::character_step::OP {
-            crate::character_step::run(&s.host, &s.shared, &plan.steps[0].args).await
-        } else {
-            apply_data_step(core, &plan.steps[0].args)
+        let work = async {
+            if action == crate::character_step::OP {
+                crate::character_step::run(&s.host, &s.shared, &plan.steps[0].args).await
+            } else {
+                apply_data_step(core, &plan.steps[0].args)
+            }
         };
+        let made = activity::track(
+            core,
+            None,
+            plan_activity(activity::Kind::Chat, &plan),
+            activity::Step::new("toolRun").with(json!({ "tool": action })),
+            work,
+            |_| (activity::State::Done, Vec::new()),
+        )
+        .await;
         if made.is_ok() {
             s.host.emit("templates-changed", ());
         }
@@ -2403,18 +2426,33 @@ pub async fn run_plan(
         let made = if local {
             set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
             progress(report("running", Vec::new(), Vec::new(), None, None));
-            crate::local_edit::run(
-                &s.host,
-                &s.shared,
-                text("source"),
-                a.get("ops").unwrap_or(&Value::Null),
-                plan.project.as_deref(),
-                prompt,
-                a.get("revision_of").and_then(Value::as_str),
+            activity::track(
+                core,
+                None,
+                plan_activity(activity::Kind::Edit, &plan),
+                activity::Step::new("render"),
+                crate::local_edit::run(
+                    &s.host,
+                    &s.shared,
+                    text("source"),
+                    a.get("ops").unwrap_or(&Value::Null),
+                    plan.project.as_deref(),
+                    prompt,
+                    a.get("revision_of").and_then(Value::as_str),
+                ),
+                |id| (activity::State::Done, vec![id.clone()]),
             )
             .await
         } else {
-            crate::svg::create(core, text("code"), prompt, plan.project.as_deref()).await
+            activity::track(
+                core,
+                None,
+                plan_activity(activity::Kind::Chat, &plan),
+                activity::Step::new("toolRun").with(json!({ "tool": "svg" })),
+                crate::svg::create(core, text("code"), prompt, plan.project.as_deref()),
+                |id| (activity::State::Done, vec![id.clone()]),
+            )
+            .await
         };
         let (status, assets, error) = match made {
             Ok(id) => ("done", vec![id], None),
@@ -2463,7 +2501,13 @@ pub async fn run_plan(
     }
     let app = app.ok_or("multi-step plans need the app")?;
     let steps = chain_steps(s, &plan).await?;
-    let run = chains::start(app, &plan.title, steps, plan.project.clone())?;
+    let run = chains::start(
+        app,
+        &plan.title,
+        steps,
+        plan.project.clone(),
+        crate::activity::Source::Chat,
+    )?;
     plan.run_id = Some(run.id.clone());
     save_plan(&core.db.lock().unwrap(), &msg.id, &plan, "running", &[])
         .map_err(|e| e.to_string())?;
@@ -2843,7 +2887,13 @@ pub async fn template_run(app: AppHandle, req: TemplateRun) -> Result<chains::Ru
     }
     let s = server_for(&app, None);
     let steps = chain_steps(&s, &plan).await?;
-    chains::start(&app, &plan.title, steps, plan.project)
+    chains::start(
+        &app,
+        &plan.title,
+        steps,
+        plan.project,
+        crate::activity::Source::Chain,
+    )
 }
 
 /// Runs a plan the user confirmed, optionally as edited; progress goes to `on_event`.

@@ -156,6 +156,7 @@ async fn mock_provider_end_to_end_through_the_real_router() {
             project: Some("E2E Project".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
         let body = crate::jobs::router_body(&req, false);
         let pf: Value = http
@@ -313,6 +314,7 @@ async fn real_openrouter_image() {
         project: Some("Phase 4 real run".into()),
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     jobs::check_budgets(req.estimated_cost_usd, &[global]).unwrap();
     assert!(jobs::skip_preflight(&req.provider, &req.model));
@@ -478,6 +480,7 @@ async fn real_openrouter_i2v_local_start_frame() {
         project: Some("Phase 4 real run".into()),
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     assert!(!jobs::skip_preflight(&req.provider, &req.model));
     let pf = json(
@@ -672,6 +675,7 @@ async fn presets_and_references_through_the_real_router() {
         project: None,
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let pf = send(
         reqwest::Method::POST,
@@ -887,6 +891,7 @@ async fn real_character_run_spicyapi() {
             project: Some("Phase 5 character run".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
         let body = crate::jobs::router_body(&req, false);
         let pf: Value = http
@@ -1062,6 +1067,7 @@ async fn nanogpt_jobs_preflight_through_the_real_router() {
                 project: None,
                 threads: vec![],
                 loras: vec![],
+                activity_id: None,
             };
             assert!(!crate::jobs::skip_preflight(&req.provider, &req.model));
             let pf: Value = http
@@ -1188,6 +1194,7 @@ async fn real_nanogpt_run() {
             project: Some("Phase 6 NanoGPT run".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
         let started = Instant::now();
         let job: Value = http
@@ -1306,6 +1313,7 @@ async fn novita_jobs_preflight_through_the_real_router() {
                 project: None,
                 threads: vec![],
                 loras: vec![],
+                activity_id: None,
             };
             let pf: Value = http
                 .post(format!("{base}/v1/jobs/preflight"))
@@ -1350,6 +1358,7 @@ async fn real_novita_run() {
             project: Some("Novita first run".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
         let done = run_job(&http, &base, &req).await;
         if let Some(dir) = std::env::var_os("ECRU_TRACE_OUT").map(PathBuf::from) {
@@ -1547,6 +1556,7 @@ async fn loras_resolve_through_the_real_router() {
         project: None,
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let job: Value = http
         .post(format!("{base}/v1/jobs"))
@@ -1853,6 +1863,7 @@ async fn real_spicyapi_lora_runs() {
             project: Some("Phase 7 LoRA run".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
         let started = Instant::now();
         let done = run_job(&http, &base, &req).await;
@@ -1929,6 +1940,7 @@ async fn real_dataset_run_spicyapi() {
             project: Some("Phase 7 dataset run".into()),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         }
     };
     let face_req = run("openai/gpt-image-2/text-to-image", face_input, 0.0051);
@@ -2007,6 +2019,7 @@ async fn real_fal_lora_image() {
         project: None,
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let done = run_job(&http, &base, &req).await;
     assert_eq!(done["status"], "done", "{done}");
@@ -3729,6 +3742,7 @@ async fn library_tools_and_private_links_through_the_real_router() {
         project: None,
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let first = run_job(&http, &base, &t2i).await;
     let mut states = vec![chains::StepState {
@@ -3896,6 +3910,7 @@ async fn real_nanogpt_tool_with_large_reference() {
         project: None,
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let job = run_job(&http, &base, &req).await;
     let after = nanogpt_balance(&http, &key).await;
@@ -4228,6 +4243,7 @@ async fn real_openrouter_vector() {
         project: Some("Vector real run".into()),
         threads: vec![],
         loras: vec![],
+        activity_id: None,
     };
     let started = Instant::now();
     let job = json(
@@ -4374,6 +4390,7 @@ async fn mock_core(tmp: &Path) -> (crate::Core, std::sync::Arc<Sidecar>, PathBuf
         comfy_info: Default::default(),
         comfy_ws: Default::default(),
         local_env: Default::default(),
+        activity: Default::default(),
     };
     (core, router, home)
 }
@@ -4513,6 +4530,48 @@ async fn mcp_server_round_trip_against_the_mock() {
         assert_eq!(job["assets"][0]["tags"], json!(["from-mcp"]));
         let asset = job["assets"][0]["id"].as_str().unwrap().to_owned();
         let job_id = job["id"].as_str().unwrap().to_owned();
+
+        // Activity log: the run over the budget failed at the router's preflight before any job
+        // existed; the generation went through preflight, budget and submit. Tests have no watcher,
+        // so its observations are fed as the watcher does (waiting, running with progress, done).
+        {
+            use crate::activity::{self, Query, Source, State};
+            let all = activity::list(&fake.core.db.lock().unwrap(), &Query::default()).unwrap();
+            println!("activities: {}", serde_json::to_string(&all).unwrap());
+            let refused = all.iter().find(|a| a.state == State::Failed).expect("the refused run");
+            assert_eq!(refused.error_step.as_deref(), Some("preflight"), "{refused:?}");
+            assert!(refused.error.as_deref().unwrap_or("").contains("ecru-global"), "{refused:?}");
+            assert!(refused.job_ids.is_empty() && refused.finished_at.is_some());
+            let ran = all.iter().find(|a| a.job_ids == std::slice::from_ref(&job_id)).expect("the generation");
+            assert_eq!((ran.source, ran.state), (Source::Mcp, State::Running));
+            let keys: Vec<&str> = ran.steps.iter().map(|s| s.key.as_str())
+                .filter(|k| ["preflight", "budget", "submit"].contains(k)).collect();
+            assert_eq!(keys, ["preflight", "budget", "submit"]);
+            assert_eq!(ran.steps.last().unwrap().job_id.as_deref(), Some(job_id.as_str()));
+            let id = ran.id.clone();
+            let path = format!("/v1/jobs/{job_id}");
+            let done = crate::jobs::router(&fake.core, reqwest::Method::GET, &path, None).await.unwrap();
+            let mut waiting = done.clone();
+            waiting["status"] = json!("waiting");
+            let mut running = done.clone();
+            running["status"] = json!("running");
+            running["progressInfo"] = json!({ "fraction": 0.5, "step": 2, "total": 4 });
+            for j in [&waiting, &running, &done] {
+                activity::on_job(&fake.core, &id, &job_id, j);
+            }
+            activity::snapshot_trace(&fake.core, &id, &job_id, false).await;
+            let (a, _) = activity::load(&fake.core.db.lock().unwrap(), &id).unwrap().unwrap();
+            let keys: Vec<&str> = a.steps.iter().map(|s| s.key.as_str()).collect();
+            assert!(keys.ends_with(&["submit", "queued", "progress", "saved"]), "{keys:?}");
+            assert_eq!(a.state, State::Done);
+            assert_eq!(a.outputs, std::slice::from_ref(&asset));
+            assert_eq!((a.cost_usd, a.cost_estimated), (Some(0.002), false));
+            let trace: String = fake.core.db.lock().unwrap()
+                .query_row("SELECT trace FROM activities WHERE id = ?1", [&id], |r| r.get(0))
+                .unwrap();
+            println!("trace snapshot: {} bytes", trace.len());
+            assert!(trace.starts_with('[') && !trace.contains("mock-key-mcp"), "{trace}");
+        }
 
         let (v, _, _) = c.tool("get_job", json!({ "id": job_id })).await;
         assert_eq!((v["status"].as_str(), v["costUsd"].as_f64()), (Some("done"), Some(0.002)));
@@ -4662,6 +4721,10 @@ async fn chat_plan_runs_against_the_mock() {
             .unwrap();
         println!("started: {started:?}");
         assert_eq!(started.job_ids.len(), 2);
+        let acts = crate::activity::list(&fake.core.db.lock().unwrap(), &Default::default()).unwrap();
+        assert_eq!(acts.len(), 1, "{acts:?}");
+        assert_eq!((acts[0].source, acts[0].count), (crate::activity::Source::Chat, 2));
+        assert_eq!(acts[0].job_ids, started.job_ids);
         let last = seen.lock().unwrap().last().cloned().unwrap();
         println!("finished: {last:?}");
         assert_eq!(last.status, "done", "{last:?}");
@@ -4748,6 +4811,7 @@ async fn data_export_import_round_trip_through_the_real_router() {
             project: project.map(Into::into),
             threads: vec![],
             loras: vec![],
+            activity_id: None,
         };
 
         // Library A.

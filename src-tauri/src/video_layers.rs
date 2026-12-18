@@ -174,12 +174,35 @@ pub async fn composite(
 }
 
 /// The layer PNG as the raw body, the spec as JSON in `x-spec`; returns the new video asset.
+/// An activity entry (kind `edit`, step `render`); `x-activity-id` appends to the UI's.
 #[tauri::command]
 pub async fn video_layers_save(
     app: AppHandle,
     request: tauri::ipc::Request<'_>,
 ) -> Result<library::Item, String> {
+    use crate::activity::{self, Kind, New, Source, Step};
     let core = app.state::<Core>();
+    let new = New {
+        kind: Kind::Edit,
+        source: Source::Editor,
+        ..Default::default()
+    };
+    let work = save_layers(&core, &request);
+    activity::track(
+        &core,
+        activity::header(&request),
+        new,
+        Step::new("render"),
+        work,
+        activity::made,
+    )
+    .await
+}
+
+async fn save_layers(
+    core: &Core,
+    request: &tauri::ipc::Request<'_>,
+) -> Result<library::Item, String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected the layer image".into());
     };
@@ -230,7 +253,7 @@ pub async fn video_layers_save(
     }
     let recipe = serde_json::json!({ "v": 1, "kind": "local_edit", "ops": spec.ops }).to_string();
     crate::editor::save_file(
-        &core,
+        core,
         &out,
         spec.name.as_deref().unwrap_or("Video layers"),
         spec.source.clone(),

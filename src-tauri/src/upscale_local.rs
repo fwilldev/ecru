@@ -161,14 +161,36 @@ pub fn local_upscale_available(app: AppHandle) -> bool {
     tool(&app).is_some()
 }
 
+/// An activity entry (kind `upscale`, step `render`) unless `activity_id` names the UI's.
 #[tauri::command]
 pub async fn local_upscale(
     app: AppHandle,
     asset_id: String,
     height: u32,
     project: Option<String>,
+    activity_id: Option<String>,
 ) -> Result<library::Item, String> {
-    run(&app, &asset_id, height, project.as_deref()).await
+    use crate::activity::{self, Kind, New, Source, Step};
+    let new = New {
+        kind: Kind::Upscale,
+        source: Source::Library,
+        project: project.clone(),
+        provider: Some("local".into()),
+        model: Some(MODEL.into()),
+        request: Some(json!({ "assetId": asset_id, "height": height })),
+        ..Default::default()
+    };
+    let work = run(&app, &asset_id, height, project.as_deref());
+    let core = app.state::<Core>();
+    activity::track(
+        &core,
+        activity_id,
+        new,
+        Step::new("render"),
+        work,
+        activity::made,
+    )
+    .await
 }
 
 #[cfg(test)]

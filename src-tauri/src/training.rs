@@ -370,18 +370,42 @@ async fn dataset(core: &Core, images: &[CaptionedImage]) -> Result<Vec<DatasetIt
 }
 
 /// "Export dataset": the zip in the Downloads folder; returns its path.
+/// An activity entry (kind `dataset`, step `export`) unless `activity_id` names the UI's.
 #[tauri::command]
 pub async fn dataset_export(
     app: AppHandle,
     name: String,
     trigger_word: String,
     images: Vec<CaptionedImage>,
+    activity_id: Option<String>,
 ) -> Result<String, String> {
+    use crate::activity::{self, Kind, New, Source, State, Step};
     let core = app.state::<Core>();
+    let new = New {
+        kind: Kind::Dataset,
+        source: Source::Loras,
+        title: Some(name.clone()),
+        ..Default::default()
+    };
+    let step = Step::new("export").with(json!({ "n": images.len() }));
+    let work = export_dataset(&app, &core, &name, &trigger_word, &images);
+    activity::track(&core, activity_id, new, step, work, |_| {
+        (State::Done, Vec::new())
+    })
+    .await
+}
+
+async fn export_dataset(
+    app: &AppHandle,
+    core: &Core,
+    name: &str,
+    trigger_word: &str,
+    images: &[CaptionedImage],
+) -> Result<String, String> {
     if images.is_empty() {
         return Err("the dataset has no images".into());
     }
-    let zip = dataset_zip(&dataset(&core, &images).await?, &trigger_word)?;
+    let zip = dataset_zip(&dataset(core, images).await?, trigger_word)?;
     let dir = app
         .path()
         .download_dir()
@@ -529,12 +553,25 @@ pub struct ImportedImage {
 pub async fn dataset_zip_import(
     app: AppHandle,
     token: String,
+    activity_id: Option<String>,
 ) -> Result<Vec<ImportedImage>, String> {
+    use crate::activity::{self, Kind, New, Source, State, Step};
     let core = app.state::<Core>();
-    let path = crate::data_transfer::upload_path(&core, &token)?;
-    let res = import_zip(&core, &path).await;
-    let _ = tokio::fs::remove_file(&path).await;
-    res
+    let new = New {
+        kind: Kind::Dataset,
+        source: Source::Loras,
+        ..Default::default()
+    };
+    let work = async {
+        let path = crate::data_transfer::upload_path(&core, &token)?;
+        let res = import_zip(&core, &path).await;
+        let _ = tokio::fs::remove_file(&path).await;
+        res
+    };
+    activity::track(&core, activity_id, new, Step::new("import"), work, |v| {
+        (State::Done, v.iter().map(|i| i.asset_id.clone()).collect())
+    })
+    .await
 }
 
 async fn import_zip(core: &Core, path: &std::path::Path) -> Result<Vec<ImportedImage>, String> {
@@ -753,8 +790,44 @@ pub struct StartRequest {
 }
 
 /// Starts a paid training run after the explicit confirm; returns the new row.
+/// An activity entry (kind `training`, linked to the run) unless `activity_id` names the UI's; the
+/// run's phases reach it through every `training-event` (`activity::on_training`).
 #[tauri::command]
-pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Training, String> {
+pub async fn training_start(
+    app: AppHandle,
+    req: StartRequest,
+    activity_id: Option<String>,
+) -> Result<db::Training, String> {
+    use crate::activity::{self, Kind, New, Source, State, Step};
+    let core = app.state::<Core>();
+    let act = activity::claim(
+        &core,
+        activity_id,
+        New {
+            kind: Kind::Training,
+            source: Source::Loras,
+            title: Some(req.name.trim().to_owned()),
+            provider: Some(req.provider.clone()),
+            model: Some(req.trainer.clone()),
+            request: Some(
+                json!({ "steps": req.steps, "images": req.images.len(), "baseModel": req.base_model }),
+            ),
+            ..Default::default()
+        },
+    );
+    activity::step(&core, act.as_deref(), Step::new("preflight"));
+    let res = start(&app, req, act.as_deref()).await;
+    if let Err(e) = &res {
+        activity::finish(&core, act.as_deref(), State::Failed, Some(e), &[]);
+    }
+    res
+}
+
+async fn start(
+    app: &AppHandle,
+    req: StartRequest,
+    act: Option<&str>,
+) -> Result<db::Training, String> {
     let core = app.state::<Core>();
     let (pkg, spec) = trainer(&core, &req.provider, &req.trainer)?;
     let local = spec.get("local").is_some();
@@ -902,6 +975,7 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
     let saved = db::training(&core.db.lock().unwrap(), &row.id)
         .map_err(|e| e.to_string())?
         .ok_or("training vanished")?;
+    crate::activity::on_training_of(&core, act, &saved);
     log::info!(
         "training {} started at {} ({})",
         row.id,
@@ -1314,6 +1388,7 @@ pub fn ctx<'a>(app: &AppHandle, core: &'a Core) -> Ctx<'a> {
         db: &core.db,
         loras_dir: loras::dir(core),
         emit: Box::new(move |t| {
+            crate::activity::on_training(&app.state::<Core>(), t);
             let _ = app.emit("training-event", t);
         }),
     }

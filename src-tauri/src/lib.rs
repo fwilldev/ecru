@@ -1,3 +1,4 @@
+mod activity;
 mod affiliates;
 mod catalog;
 mod chains;
@@ -85,6 +86,7 @@ struct Core {
     comfy_info: comfyui::InfoCache,
     comfy_ws: comfy_ws::Hub,
     local_env: Arc<std::sync::Mutex<comfyui::LocalEnv>>,
+    activity: activity::Hub,
 }
 
 struct Paths {
@@ -818,6 +820,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         comfy_info: comfyui::InfoCache::default(),
         comfy_ws: comfy_ws::Hub::default(),
         local_env,
+        activity: activity::Hub::new(Some(app.handle().clone())),
+    });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            activity::prune_now(&handle.state::<Core>());
+            tokio::time::sleep(activity::PRUNE_EVERY).await;
+        }
     });
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
@@ -956,6 +966,14 @@ pub fn run() {
             dev_smoke,
             dev_smoke_onboarding,
             dev_log,
+            activity::activity_list,
+            activity::activity_get,
+            activity::activity_begin,
+            activity::activity_step,
+            activity::activity_finish,
+            activity::activity_dismiss,
+            activity::activity_delete,
+            activity::activity_clear,
             jobs::job_preflight,
             jobs::quote_input,
             jobs::job_submit,

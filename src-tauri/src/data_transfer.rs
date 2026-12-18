@@ -159,8 +159,8 @@ struct Collected {
     files: Vec<Entry>,
 }
 
-/// Tables in import order (parents before children). `spend`, `trash`, `mcp_jobs` and `lora_uploads`
-/// are device state and never exported.
+/// Tables in import order (parents before children). `spend`, `trash`, `mcp_jobs`, `lora_uploads` and
+/// the activity log (`activities`, `activity_steps`) are device state and never exported.
 const TABLES: &[&str] = &[
     "settings",
     "llm_endpoints",
@@ -2362,7 +2362,8 @@ impl Drop for Running {
     }
 }
 
-fn ctl(app: &AppHandle, flag: Arc<AtomicBool>) -> Ctl {
+/// Progress goes to `data-transfer` and, as the fraction of its `export`/`import` step, to `act`.
+fn ctl(app: &AppHandle, flag: Arc<AtomicBool>, act: Option<String>) -> Ctl {
     let app = app.clone();
     let last = Mutex::new(std::time::Instant::now());
     Ctl {
@@ -2374,8 +2375,42 @@ fn ctl(app: &AppHandle, flag: Arc<AtomicBool>) -> Ctl {
                 return;
             }
             *l = std::time::Instant::now();
+            let step = crate::activity::Step::new(p.phase)
+                .with(json!({ "n": p.total }))
+                .fraction(Some(p.done as f64 / p.total.max(1) as f64))
+                .detail(Some(p.step));
+            crate::activity::step(&app.state::<Core>(), act.as_deref(), step);
             let _ = app.emit("data-transfer", p);
         }),
+    }
+}
+
+/// The activity entry of an export or import (`activity_id`: the UI's).
+fn transfer_activity(
+    app: &AppHandle,
+    kind: crate::activity::Kind,
+    activity_id: Option<String>,
+) -> Option<String> {
+    crate::activity::claim(
+        &app.state::<Core>(),
+        activity_id,
+        crate::activity::New {
+            kind,
+            source: crate::activity::Source::Library,
+            ..Default::default()
+        },
+    )
+}
+
+/// Ends the transfer's entry: cancelled (also an import that stopped), failed or done.
+fn transfer_end(app: &AppHandle, act: Option<&str>, res: Result<bool, &String>) {
+    use crate::activity::{self, State};
+    let core = app.state::<Core>();
+    match res {
+        Ok(false) => activity::finish(&core, act, State::Done, None, &[]),
+        Ok(true) => activity::finish(&core, act, State::Cancelled, None, &[]),
+        Err(e) if e == CANCELLED => activity::finish(&core, act, State::Cancelled, None, &[]),
+        Err(e) => activity::finish(&core, act, State::Failed, Some(e), &[]),
     }
 }
 
@@ -2385,12 +2420,27 @@ pub async fn data_export_estimate(app: AppHandle) -> Result<Estimate, String> {
 }
 
 #[tauri::command]
-pub async fn data_export(app: AppHandle, options: ExportOptions) -> Result<ExportResult, String> {
-    let run = Running::start()?;
-    let day = &crate::mcp_tools::iso(crate::templates::now_ms())[..10];
-    let dest = crate::templates::export_path(&app, &format!("ecru-export-{day}"), "ecru")?;
-    let ctl = ctl(&app, run.0.clone());
-    export(&app.state::<Core>(), &options, &dest, &ctl).await
+pub async fn data_export(
+    app: AppHandle,
+    options: ExportOptions,
+    activity_id: Option<String>,
+) -> Result<ExportResult, String> {
+    let act = transfer_activity(&app, crate::activity::Kind::Export, activity_id);
+    crate::activity::step(
+        &app.state::<Core>(),
+        act.as_deref(),
+        crate::activity::Step::new("export"),
+    );
+    let res = async {
+        let run = Running::start()?;
+        let day = &crate::mcp_tools::iso(crate::templates::now_ms())[..10];
+        let dest = crate::templates::export_path(&app, &format!("ecru-export-{day}"), "ecru")?;
+        let ctl = ctl(&app, run.0.clone(), act.clone());
+        export(&app.state::<Core>(), &options, &dest, &ctl).await
+    }
+    .await;
+    transfer_end(&app, act.as_deref(), res.as_ref().map(|_| false));
+    res
 }
 
 #[tauri::command]
@@ -2531,15 +2581,27 @@ pub async fn data_import_apply(
     app: AppHandle,
     token: String,
     settings: bool,
+    activity_id: Option<String>,
 ) -> Result<Summary, String> {
-    let run = Running::start()?;
-    let core = app.state::<Core>();
-    let path = upload_path(&core, &token)?;
-    let ctl = ctl(&app, run.0.clone());
-    let res = apply(&core, &path, settings, &ctl).await;
-    if res.as_ref().is_ok_and(|s| !s.cancelled) {
-        let _ = std::fs::remove_file(&path);
+    let act = transfer_activity(&app, crate::activity::Kind::Import, activity_id);
+    crate::activity::step(
+        &app.state::<Core>(),
+        act.as_deref(),
+        crate::activity::Step::new("import"),
+    );
+    let res = async {
+        let run = Running::start()?;
+        let core = app.state::<Core>();
+        let path = upload_path(&core, &token)?;
+        let ctl = ctl(&app, run.0.clone(), act.clone());
+        let res = apply(&core, &path, settings, &ctl).await;
+        if res.as_ref().is_ok_and(|s| !s.cancelled) {
+            let _ = std::fs::remove_file(&path);
+        }
+        res
     }
+    .await;
+    transfer_end(&app, act.as_deref(), res.as_ref().map(|s| s.cancelled));
     res
 }
 
