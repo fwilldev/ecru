@@ -16,7 +16,6 @@ describe("blend modes", () => {
     close(blendRgb("lighten", b, s), [0.6, 0.5, 0.8]);
     close(blendRgb("difference", b, s), [0.4, 0.2, 0.7]);
     close(blendRgb("exclusion", b, s), [0.56, 0.5, 0.74]);
-    // overlay = hard light with the operands swapped
     close(blendRgb("overlay", b, s), blendRgb("hard_light", s, b));
     close(blendRgb("hard_light", b, s), [0.2 + 0.2 - 0.2 * 0.2, 0.3, 0.16]);
   });
