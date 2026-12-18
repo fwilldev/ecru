@@ -1,0 +1,141 @@
+{
+  "models": [
+    {
+      "id": "sam2.1-tiny",
+      "name": "SAM 2.1 tiny",
+      "purpose": "object",
+      "default": true,
+      "source": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX",
+      "licence": "Apache-2.0",
+      "notice": "SAM 2.1 (hiera-tiny) by Meta Platforms, Inc., Apache License 2.0; ONNX export by onnx-community.",
+      "files": [
+        {
+          "name": "vision_encoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx",
+          "bytes": 354238,
+          "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"
+        },
+        {
+          "name": "vision_encoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx_data",
+          "bytes": 134084864,
+          "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"
+        },
+        {
+          "name": "prompt_encoder_mask_decoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx",
+          "bytes": 213114,
+          "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"
+        },
+        {
+          "name": "prompt_encoder_mask_decoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx_data",
+          "bytes": 20958208,
+          "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"
+        }
+      ]
+    },
+    {
+      "id": "birefnet-lite",
+      "name": "BiRefNet lite",
+      "purpose": "subject",
+      "default": true,
+      "source": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX",
+      "licence": "MIT",
+      "notice": "BiRefNet_lite by Peng Zheng et al., MIT License; ONNX export (fp16) by onnx-community. The authors note that the training data includes DIS5K, whose own terms are for research use.",
+      "files": [
+        {
+          "name": "model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model_fp16.onnx",
+          "bytes": 114538221,
+          "sha256": "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402"
+        }
+      ]
+    },
+    {
+      "id": "modnet",
+      "name": "MODNet",
+      "purpose": "subject",
+      "default": false,
+      "source": "https://huggingface.co/Xenova/modnet",
+      "licence": "Apache-2.0",
+      "notice": "MODNet by Zhanghan Ke et al., Apache License 2.0; ONNX export by Xenova.",
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx",
+          "bytes": 25888640,
+          "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
+        }
+      ]
+    },
+    {
+      "id": "selfie-multiclass",
+      "name": "MediaPipe selfie multiclass",
+      "purpose": "parts",
+      "default": true,
+      "source": "https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX",
+      "licence": "Apache-2.0",
+      "notice": "MediaPipe selfie_multiclass_256x256 by Google LLC, Apache License 2.0; ONNX conversion by senty-au (weights unchanged).",
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/resolve/6db8421a7150ac20558f2c24675078eb3a1a04d0/onnx/model.onnx",
+          "bytes": 16454560,
+          "sha256": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0"
+        }
+      ]
+    },
+    {
+      "id": "depth-anything-v2-small",
+      "name": "Depth Anything V2 Small",
+      "purpose": "depth",
+      "default": true,
+      "source": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+      "licence": "Apache-2.0",
+      "notice": "Depth Anything V2 Small by Lihe Yang et al., Apache License 2.0; ONNX export (fp16) by onnx-community.",
+      "files": [
+        {
+          "name": "model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_fp16.onnx",
+          "bytes": 49642442,
+          "sha256": "2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04"
+        }
+      ]
+    },
+    {
+      "id": "migan",
+      "name": "MI-GAN",
+      "purpose": "erase",
+      "default": true,
+      "source": "https://huggingface.co/andraniksargsyan/migan",
+      "licence": "MIT",
+      "notice": "MI-GAN by Picsart AI Research, MIT License; ONNX pipeline by Andranik Sargsyan.",
+      "files": [
+        {
+          "name": "migan_pipeline_v2.onnx",
+          "url": "https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx",
+          "bytes": 28079181,
+          "sha256": "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b"
+        }
+      ]
+    },
+    {
+      "id": "lama",
+      "name": "LaMa",
+      "purpose": "erase",
+      "default": false,
+      "source": "https://huggingface.co/Carve/LaMa-ONNX",
+      "licence": "Apache-2.0",
+      "notice": "LaMa (big-lama) by Samsung AI Center Moscow, Apache License 2.0; ONNX export by Carve.",
+      "files": [
+        {
+          "name": "lama_fp32.onnx",
+          "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+          "bytes": 208044816,
+          "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
+        }
+      ]
+    }
+  ]
+}

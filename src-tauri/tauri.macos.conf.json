@@ -17,5 +17,10 @@
         "dragDropEnabled": false
       }
     ]
+  },
+  "bundle": {
+    "macOS": {
+      "minimumSystemVersion": "13.4"
+    }
   }
 }

@@ -24,7 +24,9 @@ mod keys;
 mod library;
 mod llm;
 mod llm_tools;
+mod local_ai;
 mod local_edit;
+mod local_models;
 mod loras;
 mod mcp;
 mod mcp_tools;
@@ -1089,6 +1091,18 @@ pub fn run() {
             editor::editor_doc_delete,
             editor::editor_blob_put,
             editor::editor_blob_get,
+            local_models::local_models_list,
+            local_models::local_models_dir,
+            local_models::local_model_download,
+            local_models::local_model_cancel,
+            local_models::local_model_delete,
+            local_ai::local_matte,
+            local_ai::local_parts,
+            local_ai::local_depth,
+            local_ai::local_sam_embed,
+            local_ai::local_sam_has,
+            local_ai::local_sam_decode,
+            local_ai::local_inpaint,
             loras::lora_add_url,
             loras::lora_add_private,
             loras::lora_add_ref,

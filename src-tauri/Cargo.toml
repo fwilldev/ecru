@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Ecru, a multi-provider AI media studio"
 license = "MIT"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.92"
 
 [lib]
 # Distinct lib name avoids a bin/lib name clash on Windows (rust-lang/cargo#8519).
@@ -27,6 +27,8 @@ keyring = { version = "3", features = ["apple-native", "windows-native", "sync-s
 log = "0.4.35"
 minisign-verify = "0.2"
 num-bigint = "0.4"
+# Local editor models (SAM, MI-GAN, BiRefNet, ...); static ONNX Runtime 1.31, see docs/editor-pro/decisions.md D1.
+ort = "=2.0.0-rc.15"
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
 resvg = "0.50"
 roxmltree = "0.21"
