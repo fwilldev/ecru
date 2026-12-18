@@ -1091,6 +1091,7 @@ pub fn run() {
             editor::editor_doc_delete,
             editor::editor_blob_put,
             editor::editor_blob_get,
+            editor::editor_export_file,
             local_models::local_models_list,
             local_models::local_models_dir,
             local_models::local_model_download,

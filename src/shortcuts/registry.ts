@@ -39,6 +39,7 @@ export const SHORTCUTS = {
   "nav.chat": { keys: "mod+6", group: "navigation" },
   "nav.templates": { keys: "mod+7", group: "navigation" },
   "nav.models": { keys: "mod+8", group: "navigation" },
+  "nav.editor": { keys: "mod+9", group: "navigation" },
   generate: { keys: "mod+enter", group: "studio" },
   "composer.toggle": { keys: "[", group: "studio" },
   "asset.inspect": { keys: "i", group: "studio" },
@@ -99,6 +100,16 @@ export const SHORTCUTS = {
   "editor.actualSize": { keys: "mod+alt+0", group: "editor" },
   "editor.compare": { keys: "\\", group: "editor" },
   "editor.save": { keys: "mod+s", group: "editor" },
+  "editor.clone": { keys: "s", group: "editor" },
+  "editor.heal": { keys: "j", group: "editor" },
+  "editor.dodge": { keys: "shift+o", group: "editor" },
+  "editor.blur": { keys: "shift+r", group: "editor" },
+  "editor.liquify": { keys: "mod+shift+x", group: "editor" },
+  "editor.rulers": { keys: "mod+r", group: "editor" },
+  "editor.grid": { keys: "mod+'", group: "editor" },
+  "editor.guides": { keys: "mod+;", group: "editor" },
+  "editor.snap": { keys: "mod+alt+;", group: "editor" },
+  "editor.export": { keys: "mod+alt+shift+w", group: "editor" },
 } as const satisfies Record<
   string,
   { keys: string; alt?: string; group: ShortcutGroup; capture?: boolean; fields?: boolean }
@@ -181,6 +192,8 @@ const PHYSICAL: Record<string, string> = {
   "[": "BracketLeft",
   "]": "BracketRight",
   "0": "Digit0",
+  "'": "Quote",
+  ";": "Semicolon",
 };
 
 export function isEditable(target: EventTarget | null): boolean {

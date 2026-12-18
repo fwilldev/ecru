@@ -25,7 +25,8 @@
     "loras": "LoRAs",
     "models": "Models",
     "settings": "Settings",
-    "settingsMenu": "Settings…"
+    "settingsMenu": "Settings…",
+    "editor": "Editor"
   },
   "window": {
     "minimize": "Minimize",
@@ -110,7 +111,8 @@
         "loras": "Go to LoRAs",
         "chat": "Go to Chat",
         "templates": "Go to Templates",
-        "models": "Go to Models"
+        "models": "Go to Models",
+        "editor": "Go to Editor"
       },
       "generate": "Generate",
       "composer": {
@@ -119,7 +121,7 @@
       "asset": {
         "inspect": "Open Inspector for the selection",
         "useAsRef": "Use selection as reference",
-        "adjust": "Edit the selected image",
+        "adjust": "Open the selected image in the Editor",
         "close": "Close Inspector",
         "openInStudio": "Show the selection in the Studio timeline"
       },
@@ -175,7 +177,17 @@
         "actualSize": "Actual size",
         "compare": "Hold to see the original",
         "save": "Save as new image",
-        "object": "Object select"
+        "object": "Object select",
+        "clone": "Clone stamp (⌥/Alt-click sets the source)",
+        "heal": "Healing brush",
+        "dodge": "Dodge, burn and sponge",
+        "blur": "Blur, sharpen and smudge brushes",
+        "liquify": "Liquify",
+        "rulers": "Show or hide rulers",
+        "grid": "Show or hide the grid",
+        "guides": "Show or hide guides",
+        "snap": "Snapping on or off",
+        "export": "Export…"
       }
     }
   },
@@ -1240,7 +1252,7 @@
     "findSimilar": "Find similar",
     "openInTools": "Open in Tools",
     "removeBackground": "Remove background",
-    "adjust": "Edit image",
+    "adjust": "Open in Editor",
     "vectorize": "Vectorize",
     "editVector": "Edit vector",
     "openInStudio": "Open in Studio",
@@ -4011,7 +4023,7 @@
     }
   },
   "editorPro": {
-    "title": "Edit image",
+    "title": "Editor",
     "tools": "Tools",
     "toolOptions": "Tool options",
     "fg": "Foreground colour",
@@ -4036,7 +4048,17 @@
       "shape": "Shape",
       "hand": "Hand (or hold Space)",
       "zoom": "Zoom",
-      "object": "Object select"
+      "object": "Object select",
+      "clone": "Clone stamp",
+      "heal": "Healing brush",
+      "spot": "Spot removal",
+      "dodge": "Dodge",
+      "burn": "Burn",
+      "sponge": "Sponge",
+      "blur": "Blur brush",
+      "sharpen": "Sharpen brush",
+      "smudge": "Smudge",
+      "liquify": "Liquify"
     },
     "opt": {
       "size": "Size",
@@ -4548,5 +4570,90 @@
     "select": "Select",
     "depthMask": "Add as layer mask",
     "depthMaskHint": "Adds the depth range as a mask to the active layer (it must not have one yet)."
+  },
+  "editorRetouch": {
+    "slot": "Tool in this group",
+    "needSource": "Alt-click (⌥-click) the spot to copy from first.",
+    "sourceHint": "⌥/Alt-click sets the source",
+    "sourceSet": "Source set · ⌥/Alt-click to move it",
+    "aligned": "Aligned",
+    "strength": "Strength",
+    "exposure": "Exposure",
+    "range": "Range",
+    "ranges": {
+      "shadows": "Shadows",
+      "midtones": "Midtones",
+      "highlights": "Highlights"
+    },
+    "spongeMode": "Sponge mode",
+    "sponge": {
+      "saturate": "Saturate",
+      "desaturate": "Desaturate"
+    },
+    "spotHint": "Paint over a spot; it is removed on this computer when you let go.",
+    "spotNeedsModel": "Spot removal uses the local Remove model.",
+    "spotName": "Spot removal",
+    "warped": "This layer is distorted or liquified: rasterize it to paint on it.",
+    "liquifyNeedsLayer": "Liquify works on pixel, text and shape layers.",
+    "liquifyMode": "Liquify mode",
+    "liquify": {
+      "push": "Push",
+      "bloat": "Bloat",
+      "pucker": "Pucker",
+      "reconstruct": "Reconstruct"
+    },
+    "liquifyReset": "Remove liquify"
+  },
+  "editorLayout": {
+    "transformMode": "Corner handles",
+    "mode": {
+      "scale": "Scale",
+      "distort": "Distort",
+      "perspective": "Perspective"
+    },
+    "resetWarp": "Remove distortion",
+    "align": "Align",
+    "aligns": {
+      "left": "Align left edges",
+      "hcenter": "Align horizontal centres",
+      "right": "Align right edges",
+      "top": "Align top edges",
+      "vcenter": "Align vertical centres",
+      "bottom": "Align bottom edges"
+    },
+    "toCanvas": "{{what}} (to the canvas)",
+    "distributeH": "Distribute horizontally (3 or more layers)",
+    "distributeV": "Distribute vertically (3 or more layers)",
+    "maskLinked": "Moves with layer"
+  },
+  "editorFx": {
+    "title": "Effects",
+    "add": "Add effect",
+    "none": "No effects. Effects stay editable and are drawn around the layer.",
+    "remove": "Remove effect",
+    "color": "Effect colour",
+    "type": {
+      "drop_shadow": "Drop shadow",
+      "outer_glow": "Outer glow",
+      "stroke": "Stroke",
+      "color_overlay": "Colour overlay"
+    },
+    "field": {
+      "opacity": "Opacity",
+      "distance": "Distance",
+      "angle": "Angle",
+      "size": "Size",
+      "spread": "Spread"
+    }
+  },
+  "editorPresets": {
+    "mine": "My presets",
+    "none": "No presets saved yet.",
+    "saveCurrent": "Save current as preset…",
+    "saveTitle": "Save preset",
+    "save": "Save preset",
+    "name": "Preset name",
+    "remove": "Remove “{{name}}”",
+    "aiMenu": "Presets"
   }
 }

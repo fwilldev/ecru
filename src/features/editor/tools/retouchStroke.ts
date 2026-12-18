@@ -6,7 +6,7 @@
  */
 import type { Affine } from "../geometry";
 import type { Sel } from "../selection/selection";
-import type { BrushOpts, Patch } from "../store";
+import type { BrushOpts, PixelPatch as Patch } from "../store";
 import { ctx2d } from "../pixels";
 import { Stroke, clip, dabsAlong, selectionCanvas, smooth, type Pt } from "./paint";
 import { applyDab, heal, loadFinger, type DabMode, type Img, type ToneRange } from "./retouch";

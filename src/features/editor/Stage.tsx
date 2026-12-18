@@ -37,15 +37,32 @@ import {
   type Sel,
   type SelectMode,
 } from "./selection/selection";
-import { maskId, ctx2d } from "./pixels";
+import { ctx2d } from "./pixels";
 import { useEd, type EdState, type Patch } from "./store";
 import { aspectValue } from "./aspects";
 import { CREAM, MAGENTA, NAVY } from "./colors";
 import * as obj from "./tools/objectSelect";
+import type { RetouchStroke } from "./tools/retouchStroke";
+import * as rt from "./tools/retouchTools";
+import { drawGridAndGuides, drawGuide, drawRulers, guideAt, RULER } from "./tools/guides";
+import { gridTargets, guideTargets } from "./tools/layout";
+import { dragQuad, rectQuad } from "./compositor/perspective";
+import { invert, layerMatrix } from "./compositor/transform";
 
 type Drag =
   | { kind: "pan"; from: Pt; pan: Pt }
-  | { kind: "move"; from: Pt; start: Map<string, { x: number; y: number }>; box: Rect | null }
+  | {
+      kind: "move";
+      from: Pt;
+      start: Map<string, { x: number; y: number }>;
+      /** Linked masks that move along. */
+      masks: Map<string, { x: number; y: number }>;
+      box: Rect | null;
+    }
+  | { kind: "retouch"; stroke: RetouchStroke; key: string; toTarget: (p: Pt) => Pt }
+  | { kind: "liquify"; d: rt.LiquifyDrag }
+  | { kind: "quad"; k: number; start: Layer }
+  | { kind: "guide"; index: number; axis: "x" | "y"; at: number }
   | { kind: "scale"; k: number; start: Layer }
   | { kind: "rotate"; from: Pt; start: Layer }
   | { kind: "crop"; handle: CropHandle; from: Pt; start: Rect }
@@ -55,6 +72,8 @@ type Drag =
       key: string;
       toTarget: (p: Pt) => Pt;
       sel?: HTMLCanvasElement;
+      /** Spot removal: the stroke marks the spot. */
+      spot?: boolean;
     }
   | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" | "object" }
   | { kind: "lasso"; pts: Pt[] }
@@ -64,15 +83,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 type CropHandle = "move" | "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 const HANDLE = 6;
 
-/** Painting tools need pixels: a raster layer, or its mask when the mask is the target. */
-export function paintTarget(c: Ctx, s: EdState): { key: string; layer: Layer } | null {
-  const l = findLayer(s.doc.layers, s.active);
-  if (!l || l.locked || !l.visible) return null;
-  if (s.target === "mask" && l.mask)
-    return c.pixels.canvas(maskId(l.id)) ? { key: maskId(l.id), layer: l } : null;
-  if (l.kind !== "raster" && l.kind !== "generative") return null;
-  return c.pixels.canvas(l.id) ? { key: l.id, layer: l } : null;
-}
+export const paintTarget = act.paintTarget;
 
 function modeOf(e: { shiftKey: boolean; altKey: boolean }, fallback: SelectMode): SelectMode {
   if (e.shiftKey && e.altKey) return "intersect";
@@ -206,6 +217,8 @@ export function Stage({
     } else if (s.sel) drawAnts(g, s.sel, (x, y) => cssToDoc(s.view, Dd, box, x, y));
 
     if (s.tool === "object") drawObject(g, toCss);
+    drawGridAndGuides(g, s, box, toCss);
+    if (d?.kind === "guide") drawGuide(g, d.axis, d.at, box, toCss, true);
 
     const l = findLayer(s.doc.layers, s.active);
     // Transform box of the active layer.
@@ -304,8 +317,20 @@ export function Stage({
       g.stroke();
     }
     g.setLineDash([]);
-    if (cursor && (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush")) {
-      const size = s[s.tool].size * s.view.zoom;
+    if ((s.tool === "clone" || s.tool === "heal") && s.clone.src) {
+      const off = s.clone.offset;
+      const at: Pt = d?.kind === "retouch" && cursor && off ? [cursor[0] + off[0], cursor[1] + off[1]] : s.clone.src;
+      const [sx, sy] = toCss(...at);
+      g.strokeStyle = CREAM;
+      g.beginPath();
+      g.moveTo(sx - 7, sy);
+      g.lineTo(sx + 7, sy);
+      g.moveTo(sx, sy - 7);
+      g.lineTo(sx, sy + 7);
+      g.stroke();
+    }
+    if (cursor && rt.BRUSH_CURSOR.has(s.tool)) {
+      const size = rt.brushSize(s) * s.view.zoom;
       const [cx, cy] = toCss(...cursor);
       g.strokeStyle = "rgba(0,0,0,0.6)";
       g.beginPath();
@@ -316,6 +341,8 @@ export function Stage({
       g.arc(cx, cy, Math.max(1, size / 2 - 1), 0, Math.PI * 2);
       g.stroke();
     }
+    if (s.rulers)
+      drawRulers(g, s, box, toCss, (x, y) => cssToDoc(s.view, Dd, box, x, y), cursor);
   }
 
   const hoverCache = useRef<{ plane: obj.ObjState["hover"]; c: HTMLCanvasElement } | null>(null);
@@ -517,6 +544,18 @@ export function Stage({
       drag.current = { kind: "pan", from: css, pan: [s.view.panX, s.view.panY] };
       return;
     }
+    if (s.rulers && s.mode === "full" && (css[0] < RULER || css[1] < RULER)) {
+      const axis = css[1] < RULER ? "y" : "x";
+      drag.current = { kind: "guide", index: -1, axis, at: axis === "x" ? p[0] : p[1] };
+      return;
+    }
+    const toCss = (x: number, y: number) => docToCss(s.view, D, box, x, y);
+    const gi = s.tool === "move" ? guideAt(s, css, toCss) : -1;
+    const hitGuide = gi >= 0 ? s.doc.guides?.[gi] : undefined;
+    if (hitGuide) {
+      drag.current = { kind: "guide", index: gi, axis: hitGuide.axis, at: hitGuide.at };
+      return;
+    }
     const l = findLayer(s.doc.layers, s.active);
     switch (s.tool) {
       case "zoom": {
@@ -537,16 +576,29 @@ export function Stage({
             ([x, y]) => Math.abs(css[0] - x) <= HANDLE && Math.abs(css[1] - y) <= HANDLE,
           );
           if (k >= 0) {
-            drag.current = { kind: "scale", k, start: l };
+            drag.current =
+              s.transformMode === "scale" ? { kind: "scale", k, start: l } : { kind: "quad", k, start: l };
             return;
           }
         }
         const start = new Map<string, { x: number; y: number }>();
-        const add = (x: Layer) => start.set(x.id, { x: x.transform.x, y: x.transform.y });
-        if (l.kind === "group") walk(l.children, add);
-        else add(l);
+        const masks = new Map<string, { x: number; y: number }>();
+        const add = (x: Layer) => {
+          start.set(x.id, { x: x.transform.x, y: x.transform.y });
+          if (x.mask?.linked) masks.set(x.id, { x: x.mask.x, y: x.mask.y });
+        };
+        if (l.kind === "group") {
+          if (l.mask?.linked) masks.set(l.id, { x: l.mask.x, y: l.mask.y });
+          walk(l.children, add);
+        } else add(l);
         const pts0 = layerCorners(l);
-        drag.current = { kind: "move", from: p, start, box: pts0.length ? bounds(pts0) : null };
+        drag.current = {
+          kind: "move",
+          from: p,
+          start,
+          masks,
+          box: pts0.length ? bounds(pts0) : null,
+        };
         return;
       }
       case "crop": {
@@ -621,6 +673,47 @@ export function Stage({
         drag.current = { kind: "stroke", stroke, key: tg.key, toTarget: map };
         const r = stroke.to(map(p), pressure);
         if (r) c.pixels.touched(tg.key, r);
+        drawRef.current();
+        return;
+      }
+      case "clone":
+      case "heal":
+      case "dodge":
+      case "burn":
+      case "sponge":
+      case "blur":
+      case "sharpen":
+      case "smudge": {
+        const r = rt.startRetouch(c, s, p, e.altKey);
+        if (r) {
+          drag.current = { kind: "retouch", stroke: r.stroke, key: r.key, toTarget: r.map };
+          const rect = r.stroke.to(r.map(p), e.pointerType === "pen" ? e.pressure : 1);
+          if (rect) c.pixels.touched(r.key, rect);
+        }
+        drawRef.current();
+        return;
+      }
+      case "spot": {
+        const cv = document.createElement("canvas");
+        cv.width = s.doc.width;
+        cv.height = s.doc.height;
+        const stroke = new Stroke(
+          cv,
+          s.spot,
+          "paint",
+          hexOf(224, 86, 155),
+          null,
+          { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 },
+          1,
+        );
+        drag.current = { kind: "stroke", stroke, key: "", toTarget: (q) => q, sel: cv, spot: true };
+        stroke.to(p, e.pointerType === "pen" ? e.pressure : 1);
+        drawOverlay();
+        return;
+      }
+      case "liquify": {
+        const d = rt.startLiquify(c, s, p);
+        if (d) drag.current = { kind: "liquify", d };
         drawRef.current();
         return;
       }
@@ -707,8 +800,7 @@ export function Stage({
     const css = local(e);
     const p = toDoc(css);
     const s = store.s;
-    if (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush" || s.tool === "polygon")
-      setCursor(p);
+    if (rt.BRUSH_CURSOR.has(s.tool) || s.tool === "polygon" || s.rulers) setCursor(p);
     const d = drag.current;
     if (!d && s.tool === "object") void obj.hover(c, p);
     if (!d) return;
@@ -728,8 +820,13 @@ export function Stage({
         let dy = p[1] - d.from[1];
         if (e.shiftKey && Math.abs(dx) > Math.abs(dy)) dy = 0;
         else if (e.shiftKey) dx = 0;
-        if (d.box) {
-          const targets = [{ x: 0, y: 0, w: s.doc.width, h: s.doc.height }];
+        if (d.box && s.snap) {
+          const moved = { ...d.box, x: d.box.x + dx, y: d.box.y + dy };
+          const targets = [
+            { x: 0, y: 0, w: s.doc.width, h: s.doc.height },
+            ...(s.guidesShown ? guideTargets(s.doc.guides) : []),
+            ...(s.grid.show ? gridTargets(moved, s.grid.size) : []),
+          ];
           walk(s.doc.layers, (x) => {
             if (
               !d.start.has(x.id) &&
@@ -755,6 +852,12 @@ export function Stage({
             ...x,
             transform: { ...x.transform, x: st.x + dx, y: st.y + dy },
           }));
+        for (const [id, m] of d.masks)
+          doc = updateLayer(doc, id, (x) =>
+            x.mask
+              ? { ...x, mask: { ...x.mask, x: Math.round(m.x + dx), y: Math.round(m.y + dy) } }
+              : x,
+          );
         store.commit(doc, "move", "move");
         return;
       }
@@ -769,6 +872,39 @@ export function Stage({
         );
         return;
       }
+      case "quad": {
+        const l = d.start;
+        const { w, h } = contentSize(l, s.doc);
+        const m = invert(layerMatrix(l.transform, w, h));
+        const local: Pt = [m.a * p[0] + m.b * p[1] + m.c, m.d * p[0] + m.e * p[1] + m.f];
+        const quad = dragQuad(
+          l.transform.quad ?? rectQuad(w, h),
+          d.k,
+          local,
+          s.transformMode === "perspective" ? "perspective" : "distort",
+        );
+        if (quad)
+          store.commit(
+            updateLayer(s.doc, l.id, (x) => ({ ...x, transform: { ...x.transform, quad } })),
+            "transform",
+            "transform",
+          );
+        return;
+      }
+      case "retouch": {
+        const r = d.stroke.to(d.toTarget(p), e.pointerType === "pen" ? e.pressure : 1);
+        if (r) c.pixels.touched(d.key, r);
+        drawRef.current();
+        return;
+      }
+      case "liquify":
+        rt.liquifyTo(c, s, d.d, p);
+        drawRef.current();
+        return;
+      case "guide":
+        d.at = d.axis === "x" ? p[0] : p[1];
+        setDragTick((x) => x + 1);
+        return;
       case "rotate": {
         const next = rotateBy(d.start.transform, d.from, p, e.shiftKey);
         store.commit(
@@ -819,9 +955,40 @@ export function Stage({
       case "move":
       case "scale":
       case "rotate":
+      case "quad":
         store.seal();
         return;
+      case "retouch": {
+        const patch = d.stroke.finish(d.key);
+        if (patch) finishPixels(s.tool, patch);
+        return;
+      }
+      case "liquify":
+        rt.endLiquify(c, d.d);
+        return;
+      case "guide": {
+        const css = local(e);
+        const off =
+          css[0] < (s.rulers ? RULER : 0) ||
+          css[1] < (s.rulers ? RULER : 0) ||
+          d.at < 0 ||
+          d.at > (d.axis === "x" ? W : H);
+        const list = [...(s.doc.guides ?? [])];
+        if (d.index >= 0) list.splice(d.index, 1);
+        if (!off) list.push({ axis: d.axis, at: Math.round(d.at) });
+        if (d.index < 0 && off) return;
+        store.commit({ ...s.doc, guides: list }, off ? "guideRemove" : "guide");
+        return;
+      }
       case "stroke": {
+        if (d.spot && d.sel) {
+          const px = ctx2d(d.sel).getImageData(0, 0, W, H).data;
+          const spot = emptySel(W, H);
+          for (let i = 0; i < spot.data.length; i++) spot.data[i] = px[i * 4 + 3] ?? 0;
+          d.stroke.finish("");
+          void rt.spotRemove(c, spot);
+          return;
+        }
         if (d.sel) {
           const px = ctx2d(d.sel).getImageData(0, 0, W, H).data;
           const out = emptySel(W, H);
@@ -905,6 +1072,14 @@ export function Stage({
   useEffect(() => {
     store.applyPatches = (patches, side) => {
       for (const p of patches) {
+        if ("field" in p) {
+          const f = c.pixels.field(p.key);
+          if (f) {
+            f.data.set(side === "before" ? (p.before ?? new Float32Array(f.data.length)) : p.after);
+            c.pixels.touchedField(p.key);
+          }
+          continue;
+        }
         const cv = c.pixels.canvas(p.key);
         if (!cv) continue;
         applyPatch(cv, p, side);
@@ -965,14 +1140,19 @@ export function Stage({
           ? "move"
           : tool === "text"
             ? "text"
-            : tool === "brush" || tool === "eraser" || tool === "selbrush"
+            : rt.BRUSH_CURSOR.has(tool)
               ? "none"
               : "crosshair";
 
   const blocked =
-    (tool === "brush" || tool === "eraser" || tool === "fill" || tool === "gradient") &&
-    !paintTarget(c, store.s) &&
-    mode === "full";
+    mode === "full" &&
+    (((tool === "brush" ||
+      tool === "eraser" ||
+      tool === "fill" ||
+      tool === "gradient" ||
+      rt.isRetouch(tool)) &&
+      !paintTarget(c, store.s)) ||
+      (tool === "liquify" && !rt.canLiquify(c, store.s)));
 
   return (
     <div

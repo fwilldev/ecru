@@ -41,6 +41,8 @@ import { useFonts } from "../fonts";
 import type { ShapeOp, TextOp } from "../localEdit";
 import { BLACK, WHITE } from "../colors";
 import { GenerativeSection } from "../ai/PromptBar";
+import { EffectsEditor } from "./Effects";
+import { AdjustPresets } from "./Presets";
 
 /** Label + slider; double-click resets. `live` changes fold into one undo step until release. */
 export function SliderRow({
@@ -112,6 +114,7 @@ export function PropertiesPanel({ c }: { c: Ctx }) {
         <TransformEditor layer={l} c={c} set={set} seal={seal} />
       )}
       {l.kind !== "adjustment" && <FiltersEditor layer={l} set={set} seal={seal} />}
+      {l.kind !== "adjustment" && <EffectsEditor layer={l} set={set} seal={seal} />}
       {l.mask && (
         <Section label={t("editorPro.mask")}>
           <div className="edp-row">
@@ -127,6 +130,13 @@ export function PropertiesPanel({ c }: { c: Ctx }) {
               checked={l.mask.invert}
               onCheckedChange={(v) =>
                 set((x) => (x.mask ? { ...x, mask: { ...x.mask, invert: v } } : x), "mask")
+              }
+            />
+            <Checkbox
+              label={t("editorLayout.maskLinked")}
+              checked={l.mask.linked}
+              onCheckedChange={(v) =>
+                set((x) => (x.mask ? { ...x, mask: { ...x.mask, linked: v } } : x), "mask")
               }
             />
           </div>
@@ -627,6 +637,29 @@ function AdjustmentEditor({
     );
   const seal = () => store.seal();
   const title = t(`editorPro.adjustment.${a.type}` as TKey);
+  return (
+    <>
+      <AdjustPresets c={c} layer={l} />
+      <AdjustmentBody c={c} layer={l} put={put} seal={seal} title={title} />
+    </>
+  );
+}
+
+function AdjustmentBody({
+  c,
+  layer: l,
+  put,
+  seal,
+  title,
+}: {
+  c: Ctx;
+  layer: Extract<Layer, { kind: "adjustment" }>;
+  put: (next: Adjustment, key?: string | null) => void;
+  seal: () => void;
+  title: string;
+}) {
+  const { t } = useTranslation();
+  const a = l.adjust;
   switch (a.type) {
     case "basic": {
       const preset = activePreset(a.adjust);

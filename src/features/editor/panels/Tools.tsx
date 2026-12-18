@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeftRight,
@@ -20,15 +20,37 @@ import {
   WandSparkles,
   ZoomIn,
   Blend,
+  Stamp,
+  Bandage,
+  Target,
+  Sun,
+  Flame,
+  Droplets,
+  Droplet,
+  Triangle,
+  Fingerprint,
+  Waves,
+  AlignHorizontalJustifyStart,
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignVerticalJustifyStart,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
 } from "lucide-react";
 import { Button, Checkbox, Kbd, Segmented, Select, Slider, Tooltip, cx } from "../../../components";
 import type { TKey } from "../../../i18n";
-import type { ShortcutId } from "../../../shortcuts/registry";
-import { useEd, type BrushOpts, type EdStore, type ToolId } from "../store";
+import { SHORTCUTS, type ShortcutId } from "../../../shortcuts/registry";
+import { TOOL_SLOTS, useEd, type BrushOpts, type EdStore, type ToolId } from "../store";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
 import { CROP_ASPECTS, aspectValue } from "../aspects";
 import { ObjectOptions } from "../local/ObjectOptions";
+import { DownloadButton } from "../local/ModelDownload";
+import { useLocalModels } from "../local/models";
+import { ALIGNS, type Align } from "../tools/layout";
+import { canLiquify, isRetouch, resetLiquify } from "../tools/retouchTools";
 
 export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "move", icon: <Move /> },
@@ -47,11 +69,25 @@ export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "eyedropper", icon: <Pipette /> },
   { id: "text", icon: <Type /> },
   { id: "shape", icon: <Shapes /> },
+  { id: "clone", icon: <Stamp /> },
+  { id: "heal", icon: <Bandage /> },
+  { id: "spot", icon: <Target /> },
+  { id: "dodge", icon: <Sun /> },
+  { id: "burn", icon: <Flame /> },
+  { id: "sponge", icon: <Droplets /> },
+  { id: "blur", icon: <Droplet /> },
+  { id: "sharpen", icon: <Triangle /> },
+  { id: "smudge", icon: <Fingerprint /> },
+  { id: "liquify", icon: <Waves /> },
   { id: "hand", icon: <Hand />, mask: true },
   { id: "zoom", icon: <ZoomIn />, mask: true },
 ];
 
 export const toolShortcut = (id: ToolId) => `editor.${id}` as ShortcutId;
+const hasShortcut = (id: ToolId) => `editor.${id}` in SHORTCUTS;
+const slotOf = (id: ToolId) => TOOL_SLOTS.find((s) => s.includes(id)) ?? null;
+/** The tool each slot shows (the one last used in it). */
+const slotPick = new Map<ToolId[], ToolId>();
 
 export function Toolbar({ store }: { store: EdStore }) {
   const { t } = useTranslation();
@@ -59,15 +95,23 @@ export function Toolbar({ store }: { store: EdStore }) {
   const mode = useEd(store, (s) => s.mode);
   const fg = useEd(store, (s) => s.fg);
   const bg = useEd(store, (s) => s.bg);
+  const [, rerender] = useState(0);
+  const slot = slotOf(tool);
+  if (slot) slotPick.set(slot, tool);
+  const shown = TOOLS.filter((x) => mode === "full" || x.mask).filter((x) => {
+    const sl = slotOf(x.id);
+    return !sl || (slotPick.get(sl) ?? sl[0]) === x.id;
+  });
   return (
     <nav className="edp-tools" aria-label={t("editorPro.tools")}>
-      {TOOLS.filter((x) => mode === "full" || x.mask).map((x) => (
+      {shown.map((x) => (
         <Tooltip
           key={x.id}
           side="right"
           content={
             <span className="edp-tip">
-              {t(`editorPro.tool.${x.id}` as TKey)} <Kbd shortcut={toolShortcut(x.id)} />
+              {t(`editorPro.tool.${x.id}` as TKey)}{" "}
+              {hasShortcut(x.id) && <Kbd shortcut={toolShortcut(x.id)} />}
             </span>
           }
         >
@@ -76,7 +120,10 @@ export function Toolbar({ store }: { store: EdStore }) {
             className={cx("edp-tool", tool === x.id && "is-on")}
             aria-label={t(`editorPro.tool.${x.id}` as TKey)}
             aria-pressed={tool === x.id}
-            onClick={() => store.set({ tool: x.id, crop: x.id === "crop" ? store.s.crop : null })}
+            onClick={() => {
+              store.set({ tool: x.id, crop: x.id === "crop" ? store.s.crop : null });
+              rerender((n) => n + 1);
+            }}
           >
             {x.icon}
           </button>
@@ -151,12 +198,17 @@ function Num({
 function BrushOptions({
   store,
   which,
+  paint = which === "brush" || which === "eraser",
+  opacity = paint,
 }: {
   store: EdStore;
-  which: "brush" | "eraser" | "selbrush";
+  which: "brush" | "eraser" | "selbrush" | "spot" | "retouch";
+  /** Opacity and flow. */
+  paint?: boolean;
+  opacity?: boolean;
 }) {
   const { t } = useTranslation();
-  const o = useEd(store, (s) => s[which]);
+  const o = useEd(store, (s) => s[which] as BrushOpts);
   const set = (p: Partial<BrushOpts>) => store.set({ [which]: { ...store.s[which], ...p } });
   return (
     <>
@@ -176,25 +228,25 @@ function BrushOptions({
         unit="%"
         onChange={(hardness) => set({ hardness })}
       />
-      {which !== "selbrush" && (
-        <>
-          <Num
-            label={t("editorPro.opt.opacity")}
-            value={o.opacity}
-            min={1}
-            max={100}
-            unit="%"
-            onChange={(opacity) => set({ opacity })}
-          />
-          <Num
-            label={t("editorPro.opt.flow")}
-            value={o.flow}
-            min={1}
-            max={100}
-            unit="%"
-            onChange={(flow) => set({ flow })}
-          />
-        </>
+      {opacity && (
+        <Num
+          label={t("editorPro.opt.opacity")}
+          value={o.opacity}
+          min={1}
+          max={100}
+          unit="%"
+          onChange={(v) => set({ opacity: v })}
+        />
+      )}
+      {paint && (
+        <Num
+          label={t("editorPro.opt.flow")}
+          value={o.flow}
+          min={1}
+          max={100}
+          unit="%"
+          onChange={(flow) => set({ flow })}
+        />
       )}
       <Num
         label={t("editorPro.opt.smoothing")}
@@ -244,8 +296,11 @@ export function ToolOptions({ c }: { c: Ctx }) {
   const target = useEd(store, (s) => s.target);
   // Re-render when the active layer changes (the warning below depends on it).
   useEd(store, (s) => s.active);
-  const paintable = (["brush", "eraser", "fill", "gradient"] as ToolId[]).includes(tool);
+  const paintable =
+    (["brush", "eraser", "fill", "gradient"] as ToolId[]).includes(tool) || isRetouch(tool);
   const needsPixels = paintable && !canPaint(c);
+  const al = store.activeLayer();
+  const warped = paintable && target === "content" && !!al && act.isWarped(al);
   let body: ReactNode = null;
   switch (tool) {
     case "brush":
@@ -396,11 +451,25 @@ export function ToolOptions({ c }: { c: Ctx }) {
     case "eyedropper":
       body = <span className="t-meta fg-3">{t("editorPro.eyedropperHint")}</span>;
       break;
+    case "clone":
+    case "heal":
+    case "spot":
+    case "dodge":
+    case "burn":
+    case "sponge":
+    case "blur":
+    case "sharpen":
+    case "smudge":
+      body = <RetouchOptions c={c} />;
+      break;
+    case "liquify":
+      body = <LiquifyOptions c={c} />;
+      break;
     case "text":
       body = <span className="t-meta fg-3">{t("editorPro.textHint")}</span>;
       break;
     case "move":
-      body = <span className="t-meta fg-3">{t("editorPro.moveHint")}</span>;
+      body = <MoveOptions c={c} />;
       break;
     default:
       body = null;
@@ -411,8 +480,17 @@ export function ToolOptions({ c }: { c: Ctx }) {
       {body}
       {needsPixels && (
         <span className="edp-warn t-meta">
-          {t(target === "mask" ? "editorPro.noMask" : "editorPro.needsRaster")}
+          {t(
+            target === "mask"
+              ? "editorPro.noMask"
+              : warped
+                ? "editorRetouch.warped"
+                : "editorPro.needsRaster",
+          )}
         </span>
+      )}
+      {tool === "liquify" && !canLiquify(c, c.store.s) && (
+        <span className="edp-warn t-meta">{t("editorRetouch.liquifyNeedsLayer")}</span>
       )}
     </div>
   );
@@ -423,5 +501,226 @@ function canPaint(c: Ctx) {
   const l = c.store.activeLayer();
   if (!l) return false;
   if (s.target === "mask") return !!l.mask;
-  return l.kind === "raster" || l.kind === "generative";
+  return (l.kind === "raster" || l.kind === "generative") && !act.isWarped(l);
+}
+
+/** Switch between the tools of one toolbar slot (clone / heal / spot, …). */
+function SlotSwitch({ store }: { store: EdStore }) {
+  const { t } = useTranslation();
+  const tool = useEd(store, (s) => s.tool);
+  const slot = slotOf(tool);
+  if (!slot) return null;
+  return (
+    <Segmented
+      aria-label={t("editorRetouch.slot")}
+      value={tool}
+      onValueChange={(v) => store.set({ tool: v as ToolId })}
+      options={slot.map((id) => ({ value: id, label: t(`editorPro.tool.${id}` as TKey) }))}
+    />
+  );
+}
+
+function RetouchOptions({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const tool = useEd(store, (s) => s.tool);
+  const o = useEd(store, (s) => s.retouch);
+  const clone = useEd(store, (s) => s.clone);
+  const erase = useLocalModels((s) => s.list.filter((m) => m.purpose === "erase"));
+  const set = (p: Partial<typeof o>) => store.set({ retouch: { ...store.s.retouch, ...p } });
+  const cloning = tool === "clone" || tool === "heal";
+  if (tool === "spot") {
+    const missing = !erase.some((m) => m.installed);
+    const def = erase.find((m) => m.default) ?? erase[0];
+    return (
+      <>
+        <SlotSwitch store={store} />
+        <BrushOptions store={store} which="spot" paint={false} />
+        {missing && def ? (
+          <>
+            <span className="t-meta fg-2">{t("editorRetouch.spotNeedsModel")}</span>
+            <DownloadButton id={def.id} />
+          </>
+        ) : (
+          <span className="t-meta fg-3">{t("editorRetouch.spotHint")}</span>
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      <SlotSwitch store={store} />
+      <BrushOptions store={store} which="retouch" paint={false} opacity={cloning} />
+      {cloning ? (
+        <>
+          <Checkbox
+            label={t("editorRetouch.aligned")}
+            checked={clone.aligned}
+            onCheckedChange={(aligned) =>
+              store.set({ clone: { ...store.s.clone, aligned, offset: null } })
+            }
+          />
+          <span className="t-meta fg-3">
+            {t(clone.src ? "editorRetouch.sourceSet" : "editorRetouch.sourceHint")}
+          </span>
+        </>
+      ) : (
+        <>
+          <Num
+            label={t(
+              tool === "dodge" || tool === "burn"
+                ? "editorRetouch.exposure"
+                : "editorRetouch.strength",
+            )}
+            value={o.strength}
+            min={1}
+            max={100}
+            unit="%"
+            onChange={(strength) => set({ strength })}
+          />
+          {(tool === "dodge" || tool === "burn") && (
+            <Segmented
+              aria-label={t("editorRetouch.range")}
+              value={o.range}
+              onValueChange={(v) => set({ range: v as typeof o.range })}
+              options={(["shadows", "midtones", "highlights"] as const).map((r) => ({
+                value: r,
+                label: t(`editorRetouch.ranges.${r}`),
+              }))}
+            />
+          )}
+          {tool === "sponge" && (
+            <Segmented
+              aria-label={t("editorRetouch.spongeMode")}
+              value={o.saturate ? "saturate" : "desaturate"}
+              onValueChange={(v) => set({ saturate: v === "saturate" })}
+              options={(["desaturate", "saturate"] as const).map((r) => ({
+                value: r,
+                label: t(`editorRetouch.sponge.${r}`),
+              }))}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function LiquifyOptions({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const o = useEd(store, (s) => s.liquify);
+  useEd(store, (s) => s.doc);
+  const l = store.activeLayer();
+  const set = (p: Partial<typeof o>) => store.set({ liquify: { ...store.s.liquify, ...p } });
+  return (
+    <>
+      <Segmented
+        aria-label={t("editorRetouch.liquifyMode")}
+        value={o.mode}
+        onValueChange={(v) => set({ mode: v as typeof o.mode })}
+        options={(["push", "bloat", "pucker", "reconstruct"] as const).map((m) => ({
+          value: m,
+          label: t(`editorRetouch.liquify.${m}`),
+        }))}
+      />
+      <Num
+        label={t("editorPro.opt.size")}
+        value={o.size}
+        min={4}
+        max={1000}
+        unit=" px"
+        onChange={(size) => set({ size })}
+      />
+      <Num
+        label={t("editorRetouch.strength")}
+        value={o.strength}
+        min={1}
+        max={100}
+        unit="%"
+        onChange={(strength) => set({ strength })}
+      />
+      {l?.liquify && (
+        <Button size="sm" variant="ghost" onClick={() => resetLiquify(c, l)}>
+          {t("editorRetouch.liquifyReset")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+const ALIGN_ICON: Record<Align, ReactNode> = {
+  left: <AlignHorizontalJustifyStart />,
+  hcenter: <AlignHorizontalJustifyCenter />,
+  right: <AlignHorizontalJustifyEnd />,
+  top: <AlignVerticalJustifyStart />,
+  vcenter: <AlignVerticalJustifyCenter />,
+  bottom: <AlignVerticalJustifyEnd />,
+};
+
+function MoveOptions({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const mode = useEd(store, (s) => s.transformMode);
+  const picked = useEd(store, (s) => s.picked.length);
+  const l = store.activeLayer();
+  return (
+    <>
+      <Segmented
+        aria-label={t("editorLayout.transformMode")}
+        value={mode}
+        onValueChange={(v) => store.set({ transformMode: v as typeof mode })}
+        options={(["scale", "distort", "perspective"] as const).map((m) => ({
+          value: m,
+          label: t(`editorLayout.mode.${m}`),
+        }))}
+      />
+      {l?.transform.quad && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => act.resetQuad(c, l.id)}
+        >
+          {t("editorLayout.resetWarp")}
+        </Button>
+      )}
+      <span className="ed-sep" />
+      <div className="edp-align" role="group" aria-label={t("editorLayout.align")}>
+        {ALIGNS.map((a) => (
+          <button
+            key={a}
+            type="button"
+            className="edp-tool"
+            aria-label={t(`editorLayout.aligns.${a}`)}
+            title={t(picked > 1 ? `editorLayout.aligns.${a}` : "editorLayout.toCanvas", {
+              what: t(`editorLayout.aligns.${a}`),
+            })}
+            onClick={() => act.alignPicked(c, a)}
+          >
+            {ALIGN_ICON[a]}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="edp-tool"
+          aria-label={t("editorLayout.distributeH")}
+          title={t("editorLayout.distributeH")}
+          disabled={picked < 3}
+          onClick={() => act.distributePicked(c, "horizontal")}
+        >
+          <AlignHorizontalDistributeCenter />
+        </button>
+        <button
+          type="button"
+          className="edp-tool"
+          aria-label={t("editorLayout.distributeV")}
+          title={t("editorLayout.distributeV")}
+          disabled={picked < 3}
+          onClick={() => act.distributePicked(c, "vertical")}
+        >
+          <AlignVerticalDistributeCenter />
+        </button>
+      </div>
+    </>
+  );
 }

@@ -26,9 +26,26 @@ export type ToolId =
   | "wand"
   | "object"
   | "hand"
-  | "zoom";
+  | "zoom"
+  | "clone"
+  | "heal"
+  | "spot"
+  | "dodge"
+  | "burn"
+  | "sponge"
+  | "blur"
+  | "sharpen"
+  | "smudge"
+  | "liquify";
 
-export interface Patch {
+/** Tools that share a toolbar slot (the options bar switches between them). */
+export const TOOL_SLOTS: ToolId[][] = [
+  ["clone", "heal", "spot"],
+  ["dodge", "burn", "sponge"],
+  ["blur", "sharpen", "smudge"],
+];
+
+export interface PixelPatch {
   /** Pixel canvas key: a layer id or `<id>:mask`. */
   key: string;
   x: number;
@@ -38,6 +55,21 @@ export interface Patch {
   /** The whole canvas, whose size may differ between the sides (canvas turns). */
   full?: boolean;
 }
+
+/** A liquify stroke: the layer's whole displacement field before and after. */
+export interface FieldPatch {
+  key: string;
+  field: true;
+  before: Float32Array | null;
+  after: Float32Array;
+}
+
+export type Patch = PixelPatch | FieldPatch;
+
+const patchBytes = (p: Patch) =>
+  "field" in p
+    ? (p.before?.byteLength ?? 0) + p.after.byteLength
+    : p.before.data.length + p.after.data.length;
 
 export interface Entry {
   label: string;
@@ -57,6 +89,13 @@ export interface BrushOpts {
   /** 0…100: pulls the stroke behind the pointer like a string. */
   smoothing: number;
   pressure: boolean;
+}
+
+export interface RetouchOpts extends BrushOpts {
+  /** 0…100 per dab (dodge, burn, sponge, blur, sharpen, smudge). */
+  strength: number;
+  range: "shadows" | "midtones" | "highlights";
+  saturate: boolean;
 }
 
 export interface View {
@@ -103,6 +142,17 @@ export interface EdState {
   mode: "full" | "mask";
   /** Bumped when pixels change without a document change (forces a redraw). */
   pixelTick: number;
+  retouch: RetouchOpts;
+  /** Clone / heal source: Alt-click sets `src`; aligned keeps the offset across strokes. */
+  clone: { src: [number, number] | null; offset: [number, number] | null; aligned: boolean };
+  spot: BrushOpts;
+  liquify: { mode: "push" | "bloat" | "pucker" | "reconstruct"; size: number; strength: number };
+  /** Corner handles of the move tool: scale, or distort / perspective (quad). */
+  transformMode: "scale" | "distort" | "perspective";
+  rulers: boolean;
+  guidesShown: boolean;
+  grid: { show: boolean; size: number };
+  snap: boolean;
 }
 
 /** Memory budget of undo steps: pixel patches and selection buffers. */
@@ -153,12 +203,27 @@ export function initialState(
     split: null,
     mode,
     pixelTick: 0,
+    retouch: {
+      ...brush(60),
+      hardness: 50,
+      strength: 50,
+      range: "midtones",
+      saturate: false,
+    },
+    clone: { src: null, offset: null, aligned: true },
+    spot: { ...brush(40), hardness: 70 },
+    liquify: { mode: "push", size: 120, strength: 50 },
+    transformMode: "scale",
+    rulers: false,
+    guidesShown: true,
+    grid: { show: false, size: 64 },
+    snap: true,
   };
 }
 
 const entryBytes = (e: Entry) =>
   (e.sel?.data.length ?? 0) +
-  (e.patches ?? []).reduce((n, p) => n + p.before.data.length + p.after.data.length, 0);
+  (e.patches ?? []).reduce((n, p) => n + patchBytes(p), 0);
 
 /** Drops the oldest steps beyond the budget (the current one always stays). */
 export function trimHistory(history: Entry[], index: number, budget = HISTORY_BYTES) {

@@ -6,7 +6,7 @@
 import type { Affine } from "../geometry";
 import type { Sel } from "../selection/selection";
 import { wandSel } from "../selection/selection";
-import type { BrushOpts, Patch } from "../store";
+import type { BrushOpts, PixelPatch as Patch } from "../store";
 import { ctx2d } from "../pixels";
 
 export type Pt = [number, number];

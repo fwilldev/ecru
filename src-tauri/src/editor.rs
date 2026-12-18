@@ -13,7 +13,8 @@ pub const RECIPE_PREFIX: &str = "editor.recipe.";
 const MAX_BYTES: usize = 512 * 1024 * 1024;
 const MAX_RECIPE: usize = 64 * 1024;
 
-/// Checks what the frontend sends; returns the file extension.
+/// Checks what the frontend sends; returns the file extension. An empty source is a document with
+/// no source asset (a blank canvas or an imported PSD): its result gets no `edit` thread.
 pub fn check(name: &str, source: &str, recipe: &str) -> Result<String, String> {
     let ext = std::path::Path::new(name)
         .extension()
@@ -21,10 +22,9 @@ pub fn check(name: &str, source: &str, recipe: &str) -> Result<String, String> {
         .map(str::to_ascii_lowercase)
         .filter(|e| matches!(e.as_str(), "png" | "jpg" | "jpeg" | "webp"))
         .ok_or("the edit must be a PNG, JPEG or WebP")?;
-    let id_ok = !source.is_empty()
-        && source
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let id_ok = source
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !id_ok {
         return Err("invalid source asset id".into());
     }
@@ -97,6 +97,9 @@ async fn save_edit(
         .map(str::to_owned)
         .collect();
     let revision = header("x-revision-of").filter(|r| !r.is_empty());
+    if local && source.is_empty() {
+        return Err("a local edit needs its source asset".into());
+    }
     if refs
         .iter()
         .chain(&revision)
@@ -161,11 +164,14 @@ pub async fn save_file(
         let base = core.sidecar.base_url().ok_or("router:not running")?;
         organize::collection_at(&core.http, &base, p, std::slice::from_ref(&id), true).await?;
     }
-    let mut threads = vec![db::Thread {
-        source_asset_id: source,
-        role: "edit".into(),
-        slot_field: Some("edit".into()),
-    }];
+    let mut threads: Vec<db::Thread> = (!source.is_empty())
+        .then(|| db::Thread {
+            source_asset_id: source,
+            role: "edit".into(),
+            slot_field: Some("edit".into()),
+        })
+        .into_iter()
+        .collect();
     threads.extend(refs.into_iter().map(|r| db::Thread {
         source_asset_id: r,
         role: "reference".into(),
@@ -205,6 +211,49 @@ pub fn to_webp(bytes: &[u8]) -> Result<Vec<u8>, String> {
         .write_to(&mut out, image::ImageFormat::WebP)
         .map_err(|e| format!("webp: {e}"))?;
     Ok(out.into_inner())
+}
+
+/// Writes an editor export (PNG, JPEG, WebP or PSD; raw body) into the Downloads folder and returns
+/// its path. Name and extension ride in headers; WebP arrives as PNG and is re-encoded here.
+#[tauri::command]
+pub fn editor_export_file(
+    app: AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the file bytes".into());
+    };
+    if bytes.len() > MAX_BYTES {
+        return Err(format!("file is larger than {} MB", MAX_BYTES >> 20));
+    }
+    let header = |k: &str| {
+        request
+            .headers()
+            .get(k)
+            .and_then(|v| v.to_str().ok())
+            .map(library::decode)
+    };
+    let ext = export_ext(&header("x-ext").unwrap_or_default())?;
+    let name = header("x-name").unwrap_or_else(|| "ecru-edit".into());
+    let path = crate::templates::export_path(&app, &name, ext)?;
+    let data = if ext == "webp" {
+        std::borrow::Cow::Owned(to_webp(bytes)?)
+    } else {
+        std::borrow::Cow::Borrowed(&bytes[..])
+    };
+    std::fs::write(&path, &*data).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// The export extensions the editor may write.
+pub fn export_ext(ext: &str) -> Result<&'static str, String> {
+    match ext.to_ascii_lowercase().as_str() {
+        "png" => Ok("png"),
+        "jpg" | "jpeg" => Ok("jpg"),
+        "webp" => Ok("webp"),
+        "psd" => Ok("psd"),
+        _ => Err("unsupported export format".into()),
+    }
 }
 
 /* ---------- editor documents ---------- */
@@ -415,7 +464,11 @@ mod tests {
         assert!(check("edit.svg", "a1", r).is_err());
         assert!(check("edit", "a1", r).is_err());
         assert!(check("edit.png", "../x", r).is_err());
-        assert!(check("edit.png", "", r).is_err());
+        assert_eq!(check("edit.png", "", r).unwrap(), "png");
+        assert!(check("edit.png", "a b", r).is_err());
+        assert_eq!(export_ext("PSD").unwrap(), "psd");
+        assert_eq!(export_ext("jpeg").unwrap(), "jpg");
+        assert!(export_ext("exe").is_err());
         assert!(check("edit.png", "a1", "[1]").is_err());
         assert!(check("edit.png", "a1", "not json").is_err());
         assert!(

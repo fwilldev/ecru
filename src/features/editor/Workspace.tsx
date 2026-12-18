@@ -340,10 +340,13 @@ function handleKey(
     const n = e.shiftKey ? 10 : 1;
     const dx = e.key === "ArrowLeft" ? -n : e.key === "ArrowRight" ? n : 0;
     const dy = e.key === "ArrowUp" ? -n : e.key === "ArrowDown" ? n : 0;
-    const shift = (x: Layer): Layer =>
-      x.kind === "group"
-        ? { ...x, children: x.children.map(shift) }
-        : { ...x, transform: { ...x.transform, x: x.transform.x + dx, y: x.transform.y + dy } };
+    const shift = (x: Layer): Layer => {
+      const mask = x.mask?.linked ? { ...x.mask, x: x.mask.x + dx, y: x.mask.y + dy } : x.mask;
+      const out: Layer = mask ? { ...x, mask } : x;
+      return out.kind === "group"
+        ? { ...out, children: out.children.map(shift) }
+        : { ...out, transform: { ...x.transform, x: x.transform.x + dx, y: x.transform.y + dy } };
+    };
     store.commit(updateLayer(s.doc, l.id, shift), "move", `nudge:${l.id}`);
     return;
   }

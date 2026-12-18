@@ -47,6 +47,7 @@ import { isLocal, localOffers } from "../local/catalog";
 import { modelsState, useLocalModels } from "../local/models";
 import { PART_CLASSES, type Part } from "../local/infer";
 import { DownloadButton } from "../local/ModelDownload";
+import { AiPresetsMenu } from "../panels/Presets";
 
 const EXPAND_PRESETS = ["grow", "16:9", "4:5", "1:1", "9:16"] as const;
 type ExpandPreset = (typeof EXPAND_PRESETS)[number];
@@ -228,6 +229,26 @@ export function PromptBar({ c }: { c: Ctx }) {
         {def.prompt === "none" && (
           <span className="t-meta fg-2 edp-ai-hint">{t(`editorAi.hint.${action}` as TKey)}</span>
         )}
+        <AiPresetsMenu
+          current={{
+            action,
+            prompt,
+            count,
+            strength,
+            ...(model && !isLocal(model) ? { model: offerKey(model) } : {}),
+          }}
+          onApply={(p) => {
+            if (!(ACTIONS as readonly string[]).includes(p.action)) return;
+            const a = p.action as ActionId;
+            setAction(a);
+            setPrompts((x) => ({ ...x, [a]: p.prompt }));
+            setCount(p.count);
+            setStrength(p.strength);
+            const want = p.model;
+            if (want && modelsFor(a, catalog).some((m) => offerKey(m) === want))
+              setOffers((o) => ({ ...o, [a]: want }));
+          }}
+        />
         <IconButton
           label={t("editorAi.close")}
           icon={<ChevronDown />}

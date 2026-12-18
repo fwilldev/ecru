@@ -4,7 +4,8 @@
  * with the pixel side and record one undo step each.
  */
 import type { Compositor } from "./compositor/compositor";
-import { layerMatrix, invert } from "./compositor/transform";
+import { layerMatrix, invert, corners, bounds } from "./compositor/transform";
+import { alignBoxes, distributeBoxes, unionBox, type Align, type Distribute } from "./tools/layout";
 import {
   adjustmentLayer,
   below,
@@ -46,7 +47,7 @@ import {
   wandSel,
   type Sel,
 } from "./selection/selection";
-import type { EdStore, Patch } from "./store";
+import type { EdState, EdStore, Patch } from "./store";
 import { loadSource } from "./renderer";
 import { paintWhole, selectionCanvas } from "./tools/paint";
 import { fullOf } from "../references/common";
@@ -540,4 +541,93 @@ export function targetMaps(c: Ctx, l: Layer, target: "content" | "mask") {
   const m = layerMatrix(l.transform, w, h);
   const toTarget = invert(m);
   return { toTarget, scale: 1 / Math.max(1e-6, Math.hypot(m.a, m.d)) };
+}
+
+/** Painting tools need pixels: a raster layer (not warped), or its mask when that is the target. */
+export function paintTarget(c: Ctx, s: EdState): { key: string; layer: Layer } | null {
+  const l = findLayer(s.doc.layers, s.active);
+  if (!l || l.locked || !l.visible) return null;
+  if (s.target === "mask" && l.mask)
+    return c.pixels.canvas(maskId(l.id)) ? { key: maskId(l.id), layer: l } : null;
+  if ((l.kind !== "raster" && l.kind !== "generative") || isWarped(l)) return null;
+  return c.pixels.canvas(l.id) ? { key: l.id, layer: l } : null;
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** A layer's bounds on the canvas (groups: their children's); null for adjustments and empties. */
+export function layerBox(l: Layer, doc: EditorDocument): Box | null {
+  if (l.kind === "adjustment") return null;
+  if (l.kind === "group") {
+    const boxes = l.children.map((ch) => layerBox(ch, doc)).filter((b): b is Box => !!b);
+    return boxes.length ? unionBox(boxes) : null;
+  }
+  const { w, h } = contentSize(l, doc);
+  return bounds(corners(l.transform, w, h));
+}
+
+/** Moves a layer (a group: its children) and its linked mask by (dx, dy). */
+export function shiftLayer(l: Layer, dx: number, dy: number): Layer {
+  const mask = l.mask?.linked
+    ? { ...l.mask, x: Math.round(l.mask.x + dx), y: Math.round(l.mask.y + dy) }
+    : l.mask;
+  const out: Layer = mask ? { ...l, mask } : l;
+  if (out.kind === "group")
+    return { ...out, children: out.children.map((ch) => shiftLayer(ch, dx, dy)) };
+  return { ...out, transform: { ...out.transform, x: out.transform.x + dx, y: out.transform.y + dy } };
+}
+
+function movable(c: Ctx) {
+  const doc = docOf(c);
+  return c.store.s.picked
+    .map((id) => findLayer(doc.layers, id))
+    .filter((l): l is Layer => !!l && !l.locked)
+    .map((l) => ({ l, box: layerBox(l, doc) }))
+    .filter((x): x is { l: Layer; box: Box } => !!x.box);
+}
+
+/** Aligns the picked layers to each other, or one layer to the canvas. */
+export function alignPicked(c: Ctx, how: Align) {
+  const items = movable(c);
+  if (!items.length) return;
+  const { width: W, height: H } = docOf(c);
+  const to = items.length === 1 ? { x: 0, y: 0, w: W, h: H } : unionBox(items.map((i) => i.box));
+  const moves = alignBoxes(
+    items.map((i) => i.box),
+    how,
+    to,
+  );
+  let doc = docOf(c);
+  items.forEach(({ l }, k) => {
+    const [dx, dy] = moves[k] ?? [0, 0];
+    if (dx || dy) doc = updateLayer(doc, l.id, (x) => shiftLayer(x, dx, dy));
+  });
+  c.store.commit(doc, "align");
+}
+
+export function distributePicked(c: Ctx, axis: Distribute) {
+  const items = movable(c);
+  if (items.length < 3) return;
+  const moves = distributeBoxes(
+    items.map((i) => i.box),
+    axis,
+  );
+  let doc = docOf(c);
+  items.forEach(({ l }, k) => {
+    const [dx, dy] = moves[k] ?? [0, 0];
+    if (dx || dy) doc = updateLayer(doc, l.id, (x) => shiftLayer(x, dx, dy));
+  });
+  c.store.commit(doc, "distribute");
+}
+
+/** Back to the plain rectangle (distort / perspective removed). */
+export function resetQuad(c: Ctx, id: string) {
+  c.store.commit(
+    updateLayer(docOf(c), id, (x) => {
+      const transform = { ...x.transform };
+      delete transform.quad;
+      return { ...x, transform };
+    }),
+    "transform",
+  );
 }
