@@ -167,3 +167,34 @@ build), libx264, libx265, libsvtav1, libvpx, VideoToolbox, AudioToolbox; 488 fil
   `expand: ExpandSpec` (five shapes) are typed. Nothing sets them yet: P2 extends
   `config/schemas/override.schema.json` (task enum, mask fields, `expand`) and the override merge when
   it wires the first endpoint.
+
+## D5 Editor foundation: document, storage, history and interaction rules (P1)
+
+1. **Document v1** (`document.ts`): layers bottom to top, one adjustment per adjustment layer (as in
+   Photoshop, not a stack inside one layer), filters as entries on a layer (applied to its pixels
+   before blending). Text and shape layers keep the local-edit ops plus the `frame` their percentages
+   refer to, so a canvas crop does not move them. `generative` is typed and parsed but only P2 writes
+   it.
+2. **Masks live in canvas space** with their own rectangle (an unlinked Photoshop mask): moving a
+   layer leaves its mask in place, crop shifts it, canvas turns turn its pixels. Outside its
+   rectangle a mask reveals. P2's AI masks are produced in the same space.
+3. **Pixel refs**: `{asset}` until a layer is painted on, then `{file}` = `<layer id>` (masks
+   `<layer id>.mask`) in `<app data>/editor/<doc id>/`, written by the autosave. Merge, flatten,
+   rasterize and apply mask always create a new layer id, so undo never needs to restore a replaced
+   file. Reopening a saved result copies the document and its folder (`editor_doc_copy`).
+4. **History**: snapshots of the immutable document (structural sharing) + before/after pixel patches
+   of the touched rectangle; full-canvas patches may change the canvas size (mask turns). Budget: 200
+   steps or 512 MB of patches and selection buffers, oldest dropped first. The history is not stored
+   with the draft (the brief asked for it): a reopened draft starts with a fresh history. See "Left
+   for later" in the P1 report.
+5. **Straighten** is no longer a crop option: a layer's rotation (Move tool handle or Properties)
+   does it; old recipes with straighten load as a rotated, scaled source layer (exact, unit tested).
+6. **Preview downscale over the texture budget** (D2.3) is not implemented: the editor counts texture
+   bytes and shows a note above 1.5 GB. `WORK_MAX` still caps loaded images at 8192 px.
+7. **Shortcuts** that would clash with the app's registry moved to a modified key: eraser ⇧E,
+   eyedropper ⇧I, lasso ⇧L, polygon lasso ⌥L, brush size ⌥[ / ⌥] (matched by the physical key, so
+   they work on non-US layouts and with ⌥ on macOS), save ⌘S. ⌘Z stays the editor's undo (the
+   registry's `undoDelete` owns the combo globally; the editor stops it from reaching the app).
+8. **WebP** is saved lossless: WebKit cannot encode WebP, the `image` crate has no lossy encoder.
+9. The editor's dev hook `window.ecruEditor` (dev builds only) opens the mask mode, reads the state
+   and runs the GPU blend check for the smoke test.

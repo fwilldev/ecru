@@ -1,82 +1,145 @@
 # Image editor
 
-Classic global adjustments for image assets: light, colour, detail, effects, crop/rotate/flip and presets. Everything else (masks, inpainting, layers, text) is left to AI models. Code: `src/features/editor/`, Rust: `src-tauri/src/editor.rs`.
+A layer editor for image assets: pixel, adjustment, text, shape and group layers with blend modes,
+masks and clipping; selection tools; brushes, fill and gradient; non-destructive adjustments and
+filters; undo history; autosaved drafts. It replaces the classic "Adjust" view (its sliders are the
+**Basic** adjustment layer now). Code: `src/features/editor/`, Rust: `src-tauri/src/editor.rs`.
+Feature overview and later phases (AI actions, local models, video): `docs/editor-pro/README.md`.
 
 ## Opening
 
-- Inspector › **Adjust**, the asset context menu on the canvas and in the Library, or **E** with an image selected (`asset.adjust` in `src/shortcuts/registry.ts`).
-- Images only; video assets and running/failed jobs do not show the action.
-- An asset saved by the editor reopens on its **original** with the stored recipe (its `edit` thread names the source). Saving again makes another new asset; nothing is overwritten.
+- Inspector › **Edit image**, the asset menu, or **E** with an image selected (`asset.adjust`).
+  Images only; running or failed jobs do not show the action.
+- **Drafts.** Every change is autosaved (1.2 s after the last edit) as a draft in app.db. Opening an
+  image that has a draft continues it; the Inspector then also shows **Continue editing**, and
+  **Edit image** starts fresh. Close asks whether to keep or discard the draft.
+- **Reopening a result.** An image the editor saved reopens its document (as a new draft copy, so the
+  saved result never changes). An image saved by the classic Adjust (recipe v1) opens as its source
+  plus a Basic adjustment layer; a chat design (`local_edit`) opens as its layers. Both keep their own
+  formats; the chat's `local_edit` and templates render exactly as before (`localEdit.ts` is
+  unchanged apart from exported helpers; `localEdit.test.ts` proves it).
+- **Mask mode.** The Composer's mask slot opens the same editor with only the selection tools; **Use
+  mask** returns the selection as a black/white PNG (white = repaint) into the slot.
 
-## Pipeline
+## Workspace
 
-```
-media://asset/<id> ─fetch─▶ Blob ─createImageBitmap─▶ ImageBitmap (EXIF orientation applied, colour → sRGB)
-      └─▶ WebGL2 texture SRGB8_ALPHA8 + mipmaps (the GPU linearises on sample)
-             └─▶ one fragment shader (renderer.ts) ─▶ preview canvas  (canvas size × devicePixelRatio)
-                                                   └▶ export canvas   (output size) ─toBlob─▶ PNG/JPEG
-```
+Header (Image and Select menus, undo/redo, zoom, before/after, save), the tool options bar, the tool
+column on the left, the stage, and on the right the Layers panel, the Properties of the active layer
+and the History. The panel column can be hidden; at 960 × 600 everything still fits.
 
-- **Preview == export.** Both run the same shader with the same recipe; only the canvas size differs. WKWebView has no `CanvasRenderingContext2D.filter`, so CSS/canvas filters were never an option.
-- **Order in the shader:** source sample → sharpen (unsharp mask, 8 taps at 1 output px) → white balance and exposure (linear light) → sRGB encode → blacks/whites (levels) → brightness (midtone gamma) → shadows/highlights (luminance masks) → contrast (smoothstep S-curve / flatten) → vibrance → saturation → vignette → grain → triangular dither (±1/255, against banding) → 8-bit canvas.
-- **Geometry** is one affine map from an output pixel to a source texture coordinate (`geometry.ts › outToSrc`): rotate in 90° steps → flip → straighten (about the centre, with the zoom that keeps the frame covered) → crop. Crop coordinates are normalised to the straightened frame, so the crop tool shows exactly what the export samples.
-- **Grain** uses an integer hash (PCG) seeded from `recipe.seed` and the output pixel coordinate, so the export has the same pattern on every GPU. In a downscaled preview the grain and the sharpening are sampled, not filtered: they show their full effect only near 1:1.
-- **Before/after:** the shader takes a split position; pixels left of it skip the adjustments (geometry still applies). Hold **\\** or the eye button for the whole image, or toggle the split line and drag it.
+- **Zoom and pan:** wheel or pinch zooms around the cursor, two-finger scroll pans, Space or the Hand
+  tool drags, ⌘= / ⌘− / ⌘0 (fit) / ⌘⌥0 (100 %). The maths is in `tools/view.ts`.
+- **Before/after:** hold the eye button or `\` to see the opened image; the split button shows both.
+- **Shortcuts:** `src/shortcuts/registry.ts`, group `editor`, listed in the shortcut overview (`?`).
+  Photoshop's letters where they do not clash with the app's: V move, M / ⇧M marquee, ⇧L lasso, ⌥L
+  polygon lasso, W wand, Q selection brush, C crop, ⇧I eyedropper, B brush, ⇧E eraser, G fill, ⇧G
+  gradient, T text, U shape, H hand, Z zoom, ⌥[ / ⌥] brush size, X swap, D default colours, ⌘A / ⌘D /
+  ⌘⇧I select all / deselect / invert, ⌘⇧N new layer, ⌘J duplicate, ⌘E merge down, ⌘G / ⌘⇧G group /
+  ungroup, Delete (clears the selected pixels when there is a selection), ⌘S save, ⌘Z / ⌘⇧Z undo /
+  redo.
 
-## Texture size limit
+## Document
 
-The source is uploaded at most at `min(MAX_TEXTURE_SIZE, 8192)` on its long side (`WORK_MAX` in `renderer.ts`; most GPUs report 8192–16384). A larger source is scaled down once on load (`createImageBitmap` resize, high quality), and the panel says so: "Large image: editing and saving at W × H px (original W × H px)". The export then has that size. There is no tiling; generated images are ≤ 4K, so this only hits huge imports.
+`document.ts` defines `EditorDocument` v1: canvas size, seed, source asset and `layers` bottom to top.
+Every layer has `id`, `name`, `visible`, `locked`, `opacity`, `blend` (16 modes, `compositor/blend.ts`),
+`transform` (centre, scale, rotation, flips), optional `mask`, `clip` (to the layer below) and
+`filters`. Kinds:
 
-Memory for a 4K source: bitmap ≈ 64 MB (CPU), texture + mipmaps ≈ 85 MB (GPU), plus the export canvas ≈ 64 MB while saving (its context is lost right after). The image never crosses IPC as JSON: the encoded file goes as the raw IPC body (like Library imports), the metadata in headers.
+| Kind         | Data                                                                                |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `raster`     | pixel ref + size; optional `look` (a chat overlay's radius, circle, border, shadow) |
+| `adjustment` | one adjustment (`adjustments.ts`)                                                   |
+| `text`       | a local-edit `TextOp` + the frame its percentages refer to                          |
+| `shape`      | a local-edit `ShapeOp` + frame                                                      |
+| `group`      | children                                                                            |
+| `generative` | generation settings, variants, pixel ref (written by the AI actions from P2)        |
+
+Pixels never sit in the JSON: a ref is `{asset}` (a library asset, e.g. the source) or `{file}` (a
+PNG in the document's folder). `parseDocument` clamps values, fills defaults, drops unknown keys and
+bad layers, and renews duplicate ids. Masks live in canvas space (they stay put when the layer
+moves, like an unlinked Photoshop mask); white reveals; `feather`, `density`, `invert`, `enabled`.
+
+**Storage.** `editor_documents` in app.db (`id`, `source_asset_id`, `saved_asset_id`, `data`,
+`updated_at`; draft = no saved asset) and the files in `<app data>/editor/<doc id>/`
+(`editor_doc_*`, `editor_blob_put` / `editor_blob_get` in `editor.rs`; file bytes travel as the raw
+IPC body). Documents are device data and are not part of the data export. The browser preview keeps
+both in memory (`storage.ts`).
+
+## Compositor
+
+`compositor/compositor.ts` (WebGL2) with the shaders in `compositor/shaders.ts`; decisions D2 and D5.
+
+- Every raster, text and shape layer is an RGBA8 texture with mipmaps; masks are R8; LUTs RGB16F 3D
+  textures. Text and shape layers are drawn by the local-edit code on a 2D canvas (fonts as there)
+  and uploaded when they change.
+- Per frame, the layer tree is walked into view-size RGBA16F buffers (premultiplied, display space):
+  **content pass** (the layer's texture through its transform) → **filter passes** → **blend pass**
+  (mode, opacity, mask, clip). An adjustment layer is one **adjustment pass** on the composite below,
+  mixed in by its opacity, mask and clip. Groups composite their children into their own buffer and
+  then blend like a layer. The screen pass adds the checkerboard, the pasteboard, before/after and a
+  dither.
+- **Preview = export.** The preview composites at view resolution; export (`exportCanvas`) runs the
+  same passes at scale 1 in 2048² tiles that overlap by the widest filter reach, read back as 8-bit
+  and stitched. Merge down, flatten, rasterize, apply mask and the wand's "all layers" sample use the
+  same export.
+- `WORK_MAX` (8192) still limits a loaded image; texture bytes are counted and a note appears above
+  the 1.5 GB budget.
+
+## Adjustments and filters
+
+Adjustment layers (one adjustment each): **Basic** (the classic sliders, presets and their shader
+maths: exposure, white balance in linear light, tone, vibrance, saturation, sharpness, vignette,
+grain), **Curves** (RGB and per channel; monotone spline, `curveTable`), **Levels**, **HSL** (eight
+hue ranges), **Colour balance** (shadows/midtones/highlights, preserve luminosity), **Black and white**
+(six-colour mix), **LUT** (`.cube` import, stored as a document file, 3D texture, intensity),
+**Invert**, **Posterize**, **Threshold**.
+
+Filters are entries on a layer, applied to its pixels before blending, editable and switchable:
+Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
+
+## Tools
+
+| Tool                                                                  | Notes                                                                                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Move and transform                                                    | drag to move with snapping to the canvas and other layers; corners scale (Shift: free), the dot rotates (Shift: 15°); arrows nudge; flips and numbers in Properties |
+| Crop                                                                  | the box may reach beyond the image: the canvas grows (transparent); aspect presets; Enter applies                                                                   |
+| Brush, eraser                                                         | size, hardness, opacity, flow, smoothing, pen pressure; on pixels or on the mask (grey of the colour)                                                               |
+| Fill, gradient                                                        | bucket with tolerance and contiguous; linear or radial gradient, to the background colour or transparent                                                            |
+| Eyedropper                                                            | samples the composite; Alt picks the background colour                                                                                                              |
+| Text, shape                                                           | add text and shape layers (local-edit drawing); edit them in Properties                                                                                             |
+| Rectangle, ellipse, lasso, polygon lasso, selection brush, magic wand | Shift adds, Alt subtracts, Shift+Alt intersects; the options bar sets the default mode                                                                              |
+
+Painting tools work on pixel layers and masks only; other layers say "rasterize first". Every tool
+respects the selection.
+
+## Selection
+
+One coverage buffer at canvas size (255 = selected), `selection/selection.ts`: rectangle, ellipse,
+polygon fill, magic wand (tolerance, contiguous, all layers), colour range, combine modes, grow and
+shrink (Euclidean distance transform), feather (three box blurs ≈ Gaussian), smooth, invert, load
+from a mask or a layer's alpha, save as a layer mask. Shown as marching ants or a tinted overlay
+(Select menu).
+
+## History
+
+`store.ts`: every edit pushes a document snapshot (structural sharing); strokes and fills add
+before/after pixel patches of the touched rectangle; selections are part of a step. Slider drags fold
+into one step. Steps are dropped oldest first beyond 200 or 512 MB. The History panel jumps to any
+step.
 
 ## Saving
 
-- `exportType`: PNG for PNG (and other lossless) sources, JPEG at quality 0.95 for JPEG/WebP sources. WebKit cannot encode WebP (`toBlob` falls back to PNG), and a PNG of a photo-like JPEG source is 5–10× larger for no visible gain.
-- Rust `asset_edit_save`: writes a temp file, `POST /v1/assets` (the router copies it into its library), adds it to the current project's collection, stores the thread `{source, role: "edit", slotField: "edit"}` in `thread_roles`, and stores the recipe JSON in the app.db setting `editor.recipe.<new asset id>`. No migration, the source asset is never touched.
-- The new asset joins the canvas/Library with the "job finished" highlight (`markFinished`).
+**Save as new image** renders the document at full size and stores it as a new asset with an `edit`
+thread to the source, in the source's format family (PNG for lossless sources, JPEG otherwise); the
+arrow next to it saves as PNG, JPEG or WebP (WebKit cannot encode WebP: the core re-encodes the PNG
+losslessly, `editor::to_webp`). The asset's setting `editor.recipe.<id>` holds
+`{"v":2,"kind":"document","doc":"<id>"}`, and the document row records the saved asset. Saving never
+changes the source.
 
-## Recipe format
+## Tests
 
-```json
-{
-  "v": 1,
-  "adjust": {
-    "exposure": 0,
-    "brightness": 0,
-    "contrast": 0,
-    "highlights": 0,
-    "shadows": 0,
-    "whites": 0,
-    "blacks": 0,
-    "temperature": 0,
-    "tint": 0,
-    "saturation": 0,
-    "vibrance": 0,
-    "sharpness": 0,
-    "vignette": 0,
-    "vignetteMidpoint": 50,
-    "vignetteFeather": 50,
-    "grain": 0,
-    "grainSize": 25
-  },
-  "geometry": {
-    "rotate": 0,
-    "flipH": false,
-    "flipV": false,
-    "straighten": 0,
-    "crop": { "x": 0, "y": 0, "w": 1, "h": 1 },
-    "aspect": "free"
-  },
-  "seed": 1
-}
-```
-
-Exposure is in EV (−3…+3); sharpness, grain and the vignette shape are 0…100; everything else −100…+100. `parseRecipe` clamps values, fills missing keys with defaults and drops unknown ones, so old recipes keep loading when parameters are added. Ranges and defaults live in one table (`ADJUST` in `recipe.ts`).
-
-## Presets
-
-`src/features/editor/presets.ts`: each preset is an id plus the adjustments it changes from the defaults; applying one sets the sliders (crop and rotation stay), and the user can tweak them afterwards. Thumbnails are rendered with the same shader from a 96 px copy of the source.
-
-**Adding a preset:** add `{ id, adjust }` to `PRESETS`, add its label under `editor.presets.<id>` in `src/i18n/en.json`. The test checks that every preset has a label and stays within the slider ranges.
-
-**LUTs (.cube), not built:** a preset would get an optional `lut` file; the renderer would parse the .cube into a 3D texture (`TEXTURE_3D`, WebGL2 has it) and the shader would do one lookup after the tone steps and before vignette/grain, with an intensity mix.
+- Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,
+  `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`; Rust `editor::tests`, `db::tests`.
+- Browser: `scripts/smoke-editor-p1.mjs` (Playwright WebKit against `pnpm exec vite`), screenshots in
+  `docs/report-editor-pro/p1/`. It also checks all 16 blend modes through the real compositor
+  against the TypeScript reference (`compositor/check.ts`, dev builds only).

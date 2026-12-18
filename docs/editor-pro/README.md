@@ -12,7 +12,7 @@ the state of each phase in [PROGRESS.md](PROGRESS.md), phase reports in
 
 ## Architecture in short
 
-- **Document** (`EditorDocument`, versioned JSON, from P1): canvas, layers bottom to top
+- **Document** (`EditorDocument` v1, `document.ts`): canvas, layers bottom to top
   (`raster`, `adjustment`, `text`, `shape`, `group`, `generative`), each with opacity, blend mode,
   transform, optional mask and clip-to-below. Stored in `app.db`; pixel data lives in library assets
   or app-data files referenced by id. Recipe v1 and local-edit op lists load as documents.
@@ -23,8 +23,8 @@ the state of each phase in [PROGRESS.md](PROGRESS.md), phase reports in
   (normal, multiply, screen, overlay, soft light, hard light, darken, lighten, color dodge, color
   burn, difference, exclusion, hue, saturation, color, luminosity), blended in display space. The
   TypeScript functions are the reference; the GLSL string `BLEND_GLSL` implements the same maths and
-  is checked against it on the GPU by the spike.
-- **Selection**: one 8-bit coverage buffer at document resolution, 255 = selected (from P1).
+  is checked against it on the GPU by `compositor/check.ts` (smoke test).
+- **Selection**: one 8-bit coverage buffer at document resolution, 255 = selected.
 - **AI actions** (`src/features/editor/ai/`, from P2): region around the selection, image and mask
   crops, a per-endpoint mask adapter, the normal job path, the result blended back through a feathered
   mask, variants, accepted variant = generative layer.
@@ -56,11 +56,21 @@ from the research notes and are verified per endpoint when P2 wires it.
 `media.mask_video` describes a mask video, `expand` (`ExpandSpec`) how an outpaint endpoint takes the
 new canvas: pixels per side, canvas size + position, aspect ratio, ratio per side, or target size.
 
-## Spike tools (kept for re-measuring)
+## State per phase
+
+- **P1 (done):** the layer editor itself, see [docs/editor.md](../editor.md) (document format,
+  compositor, tools, selection, history, storage, shortcuts). Main files: `document.ts`, `legacy.ts`,
+  `adjustments.ts`, `compositor/` (`compositor.ts`, `shaders.ts`, `transform.ts`, `blend.ts`),
+  `selection/selection.ts`, `tools/` (`paint.ts`, `view.ts`), `pixels.ts`, `storage.ts`, `store.ts`,
+  `actions.ts`, `Stage.tsx`, `Workspace.tsx`, `panels/`, `Editor.tsx` (entry points). Rust:
+  `editor.rs` (document and file commands, WebP), `db.rs` (`editor_documents`).
+
+## Tools for re-measuring
 
 - `docs/editor-pro/spikes/ort-bench/`: standalone Cargo project (not part of the app) timing SAM 2.1
   tiny and MI-GAN through `ort`, CPU vs CoreML. Models are not in the repo; the paths in `main.rs`
   point at a scratch directory.
-- `scripts/spike-compositor.mjs` + `src/features/editor/compositor/spike.html`: compositor frame time
-  and memory in Playwright WebKit. Start `pnpm exec vite --port 5643`, then
-  `node scripts/spike-compositor.mjs http://localhost:5643 docs/report-editor-pro/p0`.
+- `scripts/smoke-editor-p1.mjs`: the editor's main flows in Playwright WebKit, including all 16 blend
+  modes through the real compositor vs the TypeScript reference. Start `pnpm exec vite --port 5651`,
+  then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`. The P0
+  compositor spike page was removed in P1 (its numbers stay in decisions D2).
