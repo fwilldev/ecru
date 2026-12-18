@@ -136,7 +136,8 @@ export function ToolsPage() {
     const provider = tools.some((x) => x.task === tool);
     const svg = tool === "svg" || tool === "vectorize";
     const hires = tool === "hires";
-    if (media) setPick({ kind: "media", id: tool as MediaOp });
+    if (tool === "chains") setPick({ kind: "chains" });
+    else if (media) setPick({ kind: "media", id: tool as MediaOp });
     else if (provider) setPick({ kind: "provider", task: tool as Task });
     else if (svg) setPick({ kind: "svg" });
     else if (hires) setPick({ kind: "hires" });
@@ -146,7 +147,7 @@ export function ToolsPage() {
         options: svg ? { svgTool: tool } : request.options,
         nonce: request.nonce,
       });
-    else setMissingTool({ task: tool as Task, nonce: request.nonce });
+    else if (tool !== "chains") setMissingTool({ task: tool as Task, nonce: request.nonce });
   }
   useEffect(() => {
     if (missingTool)
@@ -678,7 +679,7 @@ function ProviderTool({
     setBusy(true);
     setResult(null);
     try {
-      const [id] = await live.run(req, 1);
+      const [id] = await live.run(req, 1, undefined, undefined, "tools");
       if (id) {
         const made = await awaitJob(id);
         setResult(made[0] ?? null);

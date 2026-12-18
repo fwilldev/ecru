@@ -74,6 +74,12 @@ import {
   trashRestore,
   onAssetsPatched,
   appMenu,
+  chainCancel,
+  chainResume,
+  trainingCancel,
+  type Activity,
+  type ActivityFinish,
+  type ActivitySource,
   type TrashKind,
   type BudgetView,
   type Character,
@@ -111,6 +117,9 @@ import {
 } from "./assets";
 import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
+import { NO_FILTER, isActive, matches, queryOf, upsert, type ActivityFilter } from "./activity";
+import { activityApi, activityLog, coreActivity, setActivityLive } from "./activity-log";
+import { activityMock, seedActivityMock } from "./activity-mock";
 import {
   SETTING_TRASH_DAYS,
   characterTag,
@@ -330,20 +339,23 @@ interface State {
   editingPrompt: string | null;
   /** Counts Recreate requests: the Studio opens the Composer and focuses the prompt. */
   promptFocus: number;
-  /** Finished jobs cleared from the jobs popover (`SETTING_JOBS_DISMISSED`); assets stay. */
-  jobsDismissed: ReadonlySet<string>;
+  /** Activity log (`./activity`): every loaded or announced entry, newest first. */
+  activities: Activity[];
+  activityLoad: LoadState;
+  /** The Activity page's filter has older entries than loaded ("Load more"). */
+  activityMore: boolean;
+  activityFilter: ActivityFilter;
+  /** The entry the Activity page shows. */
+  activitySelected: string | null;
+  /** Failures that ended after this (ms) count as unseen: the popover button's error dot. */
+  activitySeenAt: number;
 }
 
-/** app.db (live) or localStorage (browser preview): JSON array of asset ids hidden from the jobs popover. */
-export const SETTING_JOBS_DISMISSED = "jobs.dismissed";
-const readDismissed = (raw: string | null | undefined): Set<string> => {
-  try {
-    const list: unknown = JSON.parse(raw ?? "[]");
-    return new Set(Array.isArray(list) ? list.filter((x) => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-};
+/** History entries per `activity_list` page of the Activity page. */
+export const ACTIVITY_PAGE = 50;
+/** Entries loaded at start for the popover (running, failed, the last done). */
+const ACTIVITY_START = 200;
+const SEEN_KEY = "ecru.activity.seenAt";
 
 // Declared before `state`, whose initial Composer already reads them.
 let fullCatalog: Catalog | null = null;
@@ -530,9 +542,12 @@ let state: State = {
   tagging: null,
   editingPrompt: null,
   promptFocus: 0,
-  jobsDismissed: inTauri
-    ? new Set()
-    : readDismissed(globalThis.localStorage?.getItem(SETTING_JOBS_DISMISSED)),
+  activities: [],
+  activityLoad: "idle",
+  activityMore: false,
+  activityFilter: NO_FILTER,
+  activitySelected: null,
+  activitySeenAt: Number(globalThis.localStorage?.getItem(SEEN_KEY) ?? 0) || 0,
 };
 const listeners = new Set<() => void>();
 
@@ -712,6 +727,7 @@ function tick() {
       jobs.delete(id);
       progress.delete(id);
     }
+    sampleDone(finished);
     set((s) => ({
       assets: s.assets.map((a) =>
         finished.has(a.id) ? { ...a, status: "done" as const, progress: undefined } : a,
@@ -728,6 +744,50 @@ function tick() {
   if (!jobs.size && timer) {
     clearInterval(timer);
     timer = undefined;
+  }
+}
+
+/** Preview generations: their activity entry and the placeholders still running. */
+const sampleRuns = new Map<
+  string,
+  { act: Promise<string | undefined>; left: Set<string>; all: string[] }
+>();
+
+function logSampleRun(created: Asset[], model: CatalogModel) {
+  const run = {
+    act: activityLog.begin({
+      kind: "generate",
+      source: "composer",
+      provider: model.provider,
+      model: model.model,
+      count: created.length,
+      project: state.project,
+    }),
+    left: new Set(created.map((a) => a.id)),
+    all: created.map((a) => a.id),
+  };
+  created.forEach((a) => sampleRuns.set(a.id, run));
+  void run.act.then((id) => {
+    if (!id) return;
+    created.forEach((a, i) => {
+      const n = { n: i + 1, total: created.length };
+      activityLog.step({ id, key: "submit", params: n, state: "done", jobId: a.id });
+      activityLog.step({ id, key: "running", state: "running", jobId: a.id });
+    });
+  });
+}
+
+function sampleDone(ids: Set<string>) {
+  for (const job of ids) {
+    const run = sampleRuns.get(job);
+    if (!run) continue;
+    sampleRuns.delete(job);
+    run.left.delete(job);
+    void run.act.then((id) => {
+      if (!id) return;
+      activityLog.step({ id, key: "saved", params: { n: 1 }, state: "done", jobId: job });
+      if (!run.left.size) activityLog.finish({ id, state: "done", outputs: run.all });
+    });
   }
 }
 
@@ -765,6 +825,9 @@ export function recreateParts(a: Asset): {
 
 export const actions = {
   setScenario(scenario: Scenario) {
+    const was = state.scenario === "live";
+    setActivityLive(scenario === "live");
+    if (was !== (scenario === "live")) set({ activities: [], activitySelected: null });
     if (scenario === "live") {
       set({ scenario, assets: [], selected: null, inspector: false, library: "idle" });
       jobs.clear();
@@ -783,6 +846,8 @@ export const actions = {
       hasProvider: true,
     });
     trackSampleJobs();
+    seedActivityMock(state.assets);
+    void loadRecentActivity();
   },
 
   /** Back to the provider's default model (Settings › Providers), else the first model. */
@@ -887,12 +952,15 @@ export const actions = {
 
   async importDropped(file: File, index: number) {
     if (state.scenario !== "live") return actions.importFile(file.name, index);
-    const id = await actions.importAsset(file);
+    const id = await actions.importAsset(file, "composer");
     if (id) actions.setSlot(index, id);
   },
 
-  /** Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). */
-  async importAsset(file: File): Promise<string | null> {
+  /**
+   * Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). Logged
+   * from here: `asset_import` is not one of the core's self-logging actions.
+   */
+  async importAsset(file: File, source: ActivitySource = "library"): Promise<string | null> {
     if (state.scenario !== "live") {
       const rnd = rng(Date.now());
       const a = localAsset(
@@ -912,7 +980,12 @@ export const actions = {
       return a.id;
     }
     try {
-      const item = await assetImport(file);
+      const item = await activityLog.run(
+        { kind: "import", source, title: file.name, project: state.project },
+        { key: "import", params: { n: 1 } },
+        () => assetImport(file),
+        (it) => [it.id],
+      );
       const a = toAsset(item, catalog(), state.project);
       set((s) => ({ assets: [...s.assets.filter((x) => x.id !== a.id), a] }));
       return a.id;
@@ -1142,6 +1215,7 @@ export const actions = {
       created.push({ ...a, status: "running", progress: 0 });
     }
     set((s) => ({ assets: [...s.assets, ...created] }));
+    logSampleRun(created, model);
     for (const a of created) track(a.id, (a.kind === "video" ? 9000 : 3500) + rnd() * 3000);
   },
 
@@ -1211,56 +1285,7 @@ export const actions = {
       toast({ tone: "warn", title: t("jobs.noRecreate") });
       return;
     }
-    const modality = a.kind === "video" ? "video" : "image";
-    const { model, exact } = findModel(catalog(), offersFor(catalog(), modality, a.task), a);
-    const { text, character, outfit, phrase } = recreateParts(a);
-    const base: ComposerState = {
-      ...state.composer,
-      modality,
-      task: a.task,
-      modelKey: model ? modelKey(model, a.task) : "",
-      prompt: prompt ?? text,
-      camera: a.presets.find((p) => categoryOf(p) === "camera"),
-      shot: a.presets.find((p) => categoryOf(p) === "shot"),
-      filter: a.presets.find((p) => categoryOf(p) === "filter"),
-      style: a.presets.find((p) => categoryOf(p) === "style"),
-      slots: [],
-      loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
-      count: 1,
-      character,
-      outfit,
-      phrase,
-    };
-    let c = model ? withOffer(base, model) : { ...base, offer: "" };
-    let seed: string | undefined;
-    if (model) {
-      const slots = slotsOf(model, a.task);
-      const used = new Set<number>();
-      for (const r of a.refs) {
-        const i = slots.findIndex(
-          (s, k) =>
-            !used.has(k) && (s.role === r.role || (s.role === "video" && r.field === s.field)),
-        );
-        if (i >= 0) {
-          used.add(i);
-          c.slots[i] = r.assetId;
-        }
-      }
-      const values = recreateValues(model, a.input, a.seed);
-      c = { ...c, values: { ...c.values, ...values } };
-      const seedField = model.controls.find((x) => x.kind === "seed")?.field;
-      seed = seedField && values[seedField] !== undefined ? String(values[seedField]) : undefined;
-    }
-    localStorage.setItem("ecru.composer.open", "1");
-    navigate("studio");
-    set({ composer: c, promptFocus: state.promptFocus + 1 });
-    toast({
-      tone: model ? "info" : "warn",
-      title: t(exact ? "jobs.recreated" : model ? "jobs.recreatedOther" : "jobs.recreatedNoModel"),
-      description: [exact ? a.modelName : model?.name, seed && t("jobs.seedFixed", { seed })]
-        .filter(Boolean)
-        .join(" · "),
-    });
+    recreateAsset(a, prompt);
   },
 
   openEditPrompt(id: string) {
@@ -1286,22 +1311,9 @@ export const actions = {
   retry(id: string) {
     const a = findAsset(id);
     if (!a || state.scenario !== "live") return;
-    jobRetry(a.jobId || id)
-      .then((job) => {
-        set((s) => ({
-          assets: [
-            ...s.assets.filter((x) => x.id !== id),
-            toAsset(
-              { id: job.id, asset: null, job, refs: [], createdAt: job.created_at * 1000 },
-              catalog(),
-              s.project,
-            ),
-          ].map((x) => (x.id === job.id ? { ...x, refs: a.refs } : x)),
-        }));
-      })
-      .catch((e: unknown) =>
-        toast({ tone: "err", title: t("jobs.retryFailed"), description: String(e) }),
-      );
+    retryJob(a.jobId || id, id).catch((e: unknown) =>
+      toast({ tone: "err", title: t("jobs.retryFailed"), description: String(e) }),
+    );
   },
 
   extractLastFrame(id: string) {
@@ -1723,16 +1735,199 @@ export const actions = {
     if (key === "hideExplicit" && state.scenario === "live") live.applyCatalog();
   },
 
-  /** Hides finished jobs from the jobs popover; ids of assets that are gone are dropped. */
-  dismissJobs(ids: string[]) {
-    const known = new Set(state.assets.map((a) => a.id));
-    const next = new Set([...state.jobsDismissed, ...ids].filter((id) => known.has(id)));
-    set({ jobsDismissed: next });
-    const value = JSON.stringify([...next]);
-    if (!inTauri) return localStorage.setItem(SETTING_JOBS_DISMISSED, value);
-    void settingSet(SETTING_JOBS_DISMISSED, value).catch((e: unknown) =>
-      toast({ tone: "err", title: t("providers.settingFailed"), description: String(e) }),
+  /** First page of the history for the current filter (merged into what is known). */
+  async loadActivity() {
+    const f = state.activityFilter;
+    set({ activityLoad: "loading" });
+    try {
+      const page = await activityApi().list(queryOf(f, ACTIVITY_PAGE));
+      set((s) => ({
+        activities: upsert(s.activities, page ?? []),
+        activityLoad: "ready",
+        activityMore: (page ?? []).length >= ACTIVITY_PAGE,
+      }));
+    } catch {
+      set({ activityLoad: "error" });
+    }
+  },
+
+  /** The next page: entries older than the oldest one shown for this filter. */
+  async loadMoreActivity() {
+    const f = state.activityFilter;
+    const shown = state.activities.filter((a) => matches(a, f));
+    const before = shown.at(-1)?.createdAt;
+    set({ activityLoad: "loading" });
+    try {
+      const page = (await activityApi().list(queryOf(f, ACTIVITY_PAGE, before))) ?? [];
+      set((s) => ({
+        activities: upsert(s.activities, page),
+        activityLoad: "ready",
+        activityMore: page.length >= ACTIVITY_PAGE,
+      }));
+    } catch {
+      set({ activityLoad: "error" });
+    }
+  },
+
+  setActivityFilter(patch: Partial<ActivityFilter>) {
+    set((s) => ({ activityFilter: { ...s.activityFilter, ...patch } }));
+    void actions.loadActivity();
+  },
+
+  /** The Activity page, at this entry when given. */
+  openActivity(id?: string) {
+    if (id) set({ activitySelected: id });
+    actions.markActivitySeen();
+    navigate("activity");
+  },
+
+  selectActivity(id: string | null) {
+    set({ activitySelected: id });
+  },
+
+  /** Popover or Activity page looked at: failures so far no longer light the error dot. */
+  markActivitySeen() {
+    const now = Date.now();
+    set({ activitySeenAt: now });
+    globalThis.localStorage?.setItem(SEEN_KEY, String(now));
+  },
+
+  /** Hidden from the popover; the history keeps them. */
+  async dismissActivity(ids: string[]) {
+    if (!ids.length) return;
+    set((s) => ({
+      activities: s.activities.map((a) => (ids.includes(a.id) ? { ...a, dismissed: true } : a)),
+    }));
+    await activityApi()
+      .dismiss(ids)
+      .catch((e: unknown) =>
+        toast({ tone: "err", title: t("activity.saveFailed"), description: String(e) }),
+      );
+  },
+
+  async deleteActivity(ids: string[]) {
+    try {
+      await activityApi().remove(ids);
+      set((s) => ({
+        activities: s.activities.filter((a) => !ids.includes(a.id)),
+        activitySelected:
+          s.activitySelected && ids.includes(s.activitySelected) ? null : s.activitySelected,
+      }));
+    } catch (e) {
+      toast({ tone: "err", title: t("activity.saveFailed"), description: String(e) });
+    }
+  },
+
+  /** Settings › Clear history: every finished entry goes; running ones stay. */
+  async clearActivity() {
+    try {
+      await activityApi().clear({ finishedOnly: true });
+      set((s) => ({ activities: s.activities.filter(isActive), activitySelected: null }));
+      toast({ tone: "ok", title: t("activity.cleared") });
+    } catch (e) {
+      toast({ tone: "err", title: t("activity.saveFailed"), description: String(e) });
+    }
+  },
+
+  /**
+   * Stops what the entry runs: its jobs, chain run or training. While it is still preparing in
+   * this window the flow stops before the next submit; an orphan without anything to stop is
+   * just marked cancelled.
+   */
+  async cancelActivity(id: string) {
+    const a = state.activities.find((x) => x.id === id);
+    if (!a || !isActive(a)) return;
+    cancelRequested.add(id);
+    try {
+      if (state.scenario !== "live") {
+        await activityApi().finish({ id, state: "cancelled" });
+        return;
+      }
+      if (a.kind === "training" && a.links?.trainingId) await trainingCancel(a.links.trainingId);
+      else if (a.links?.chainRunId) await chainCancel(a.links.chainRunId);
+      else if (a.jobIds.length)
+        // A job that just finished refuses the cancel; the others still stop.
+        await Promise.all(a.jobIds.map((j) => jobCancel(j).catch(() => null)));
+      else if (!flows.has(id)) await activityApi().finish({ id, state: "cancelled" });
+    } catch (e) {
+      toast({ tone: "err", title: t("jobs.cancelFailed"), description: String(e) });
+    }
+  },
+
+  /**
+   * Runs it again: the failed jobs through the router's retry, a chain run from its failed step,
+   * a generation that never reached a provider from its stored request.
+   */
+  async retryActivity(id: string) {
+    const a = state.activities.find((x) => x.id === id);
+    if (!a) return;
+    if (state.scenario !== "live") {
+      toast({ tone: "info", title: t("jobs.retry"), description: t("prototype.notWired") });
+      return;
+    }
+    try {
+      if (a.kind === "chain" && a.links?.chainRunId) {
+        await chainResume(a.links.chainRunId);
+        return;
+      }
+      if (a.jobIds.length) {
+        const failed = new Set(
+          a.steps.filter((s) => s.jobId && s.state === "failed").map((s) => s.jobId as string),
+        );
+        const again = failed.size ? [...failed] : a.jobIds;
+        await Promise.all(again.map((j) => retryJob(j)));
+        return;
+      }
+      const req = jobRequestOf((await activityApi().get(id)).request);
+      if (!req) throw new Error(t("activity.noRequest"));
+      await live.run(req, a.count, undefined, undefined, "retry");
+    } catch (e) {
+      toast({ tone: "err", title: t("jobs.retryFailed"), description: toolError(e) });
+    }
+  },
+
+  /** "Open in Composer": an output's settings, else the stored request (`recreate`). */
+  async activityToComposer(id: string) {
+    const a = state.activities.find((x) => x.id === id);
+    if (!a) return;
+    const out = a.outputs.map(findAsset).find((x) => x && isRecreatable(x));
+    if (out && isRecreatable(out)) return recreateAsset(out);
+    const req = jobRequestOf(
+      await activityApi()
+        .get(id)
+        .then(
+          (d) => d.request,
+          () => null,
+        ),
     );
+    if (!req) {
+      toast({ tone: "warn", title: t("jobs.noRecreate") });
+      return;
+    }
+    const as = toAsset(
+      {
+        id: a.id,
+        asset: null,
+        job: {
+          id: a.id,
+          provider: req.provider,
+          model: req.model,
+          input: req.input,
+          status: "waiting",
+          error: null,
+          progress: null,
+          cost: null,
+          cost_unit: null,
+          created_at: a.createdAt / 1000,
+        },
+        refs: req.threads ?? [],
+        loras: req.loras,
+        createdAt: a.createdAt,
+      },
+      catalog(),
+      state.project,
+    );
+    if (as.task !== "import" && as.task !== "extract") recreateAsset({ ...as, task: as.task });
   },
 
   /** `persist: false` while a slider is dragged; the commit saves. */
@@ -1753,6 +1948,60 @@ export const actions = {
   },
 };
 
+/** `recreate` for any asset-shaped record (an activity's request has no asset). */
+function recreateAsset(a: Asset & { task: Task }, prompt?: string) {
+  const modality = a.kind === "video" ? "video" : "image";
+  const { model, exact } = findModel(catalog(), offersFor(catalog(), modality, a.task), a);
+  const { text, character, outfit, phrase } = recreateParts(a);
+  const base: ComposerState = {
+    ...state.composer,
+    modality,
+    task: a.task,
+    modelKey: model ? modelKey(model, a.task) : "",
+    prompt: prompt ?? text,
+    camera: a.presets.find((p) => categoryOf(p) === "camera"),
+    shot: a.presets.find((p) => categoryOf(p) === "shot"),
+    filter: a.presets.find((p) => categoryOf(p) === "filter"),
+    style: a.presets.find((p) => categoryOf(p) === "style"),
+    slots: [],
+    loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
+    count: 1,
+    character,
+    outfit,
+    phrase,
+  };
+  let c = model ? withOffer(base, model) : { ...base, offer: "" };
+  let seed: string | undefined;
+  if (model) {
+    const slots = slotsOf(model, a.task);
+    const used = new Set<number>();
+    for (const r of a.refs) {
+      const i = slots.findIndex(
+        (s, k) =>
+          !used.has(k) && (s.role === r.role || (s.role === "video" && r.field === s.field)),
+      );
+      if (i >= 0) {
+        used.add(i);
+        c.slots[i] = r.assetId;
+      }
+    }
+    const values = recreateValues(model, a.input, a.seed);
+    c = { ...c, values: { ...c.values, ...values } };
+    const seedField = model.controls.find((x) => x.kind === "seed")?.field;
+    seed = seedField && values[seedField] !== undefined ? String(values[seedField]) : undefined;
+  }
+  localStorage.setItem("ecru.composer.open", "1");
+  navigate("studio");
+  set({ composer: c, promptFocus: state.promptFocus + 1 });
+  toast({
+    tone: model ? "info" : "warn",
+    title: t(exact ? "jobs.recreated" : model ? "jobs.recreatedOther" : "jobs.recreatedNoModel"),
+    description: [exact ? a.modelName : model?.name, seed && t("jobs.seedFixed", { seed })]
+      .filter(Boolean)
+      .join(" · "),
+  });
+}
+
 /** Router assets after a PATCH/review replace the cached copies' organisation fields. */
 function applyRouterAssets(list: RouterAsset[]) {
   const by = new Map(list.map((a) => [a.id, a]));
@@ -1771,6 +2020,98 @@ function applyRouterAssets(list: RouterAsset[]) {
     }),
   }));
 }
+
+/** Router retry of one job; its placeholder takes the place of `replace` (the failed asset). */
+async function retryJob(jobId: string, replace = jobId) {
+  const job = await jobRetry(jobId);
+  const refs = findAsset(replace)?.refs ?? [];
+  set((s) => ({
+    assets: [
+      ...s.assets.filter((x) => x.id !== replace),
+      {
+        ...toAsset(
+          { id: job.id, asset: null, job, refs: [], createdAt: job.created_at * 1000 },
+          catalog(),
+          s.project,
+        ),
+        refs,
+      },
+    ],
+  }));
+}
+
+/** A stored activity request that is a `JobRequest` (Composer, Tools, Character Studio). */
+function jobRequestOf(r: unknown): JobRequest | null {
+  if (!r || typeof r !== "object") return null;
+  const q = r as Partial<JobRequest>;
+  if (typeof q.provider !== "string" || typeof q.model !== "string") return null;
+  if (!q.input || typeof q.input !== "object") return null;
+  const { activityId: _drop, ...rest } = q as JobRequest;
+  void _drop;
+  return {
+    ...rest,
+    threads: rest.threads ?? [],
+    estimatedCostUsd: rest.estimatedCostUsd ?? null,
+    project: rest.project ?? null,
+  };
+}
+
+/**
+ * Auto-tag is a TS-only LLM call: its entry is begun and finished here. A cancel (the generation
+ * failed) closes it as cancelled; the run itself never settles then.
+ */
+function logAutoTag(
+  run: { done: Promise<string[]>; cancel: () => void },
+  project: string | null,
+): { done: Promise<string[]>; cancel: () => void } {
+  const act = activityLog.begin({ kind: "autoTag", source: "composer", project });
+  void act.then((id) => id && activityLog.step({ id, key: "autoTag", state: "running" }));
+  const close = (end: Omit<ActivityFinish, "id">, tags?: string[]) =>
+    void act.then((id) => {
+      if (!id) return;
+      if (tags) activityLog.step({ id, key: "autoTag", state: "done", detail: tags.join(", ") });
+      activityLog.finish({ id, ...end });
+    });
+  run.done.then(
+    (tags) => close({ state: "done" }, tags),
+    (e: unknown) => {
+      const msg = activityLog.message(e);
+      close({
+        state: "failed",
+        error: msg === "noProvider" ? t("autoTag.noProvider") : msg,
+        errorStep: "autoTag",
+      });
+    },
+  );
+  return {
+    done: run.done,
+    cancel: () => {
+      run.cancel();
+      close({ state: "cancelled" });
+    },
+  };
+}
+
+/** An `activity-event` (core) or a change of the preview's log. */
+function onActivity(a: Activity) {
+  set((s) => ({ activities: upsert(s.activities, [a]) }));
+}
+
+/** The newest entries of every project for the popover; the Activity page loads by filter. */
+async function loadRecentActivity() {
+  try {
+    const list = await activityApi().list({ limit: ACTIVITY_START, includeDismissed: true });
+    set((s) => ({ activities: upsert(s.activities, list ?? []), activityLoad: "ready" }));
+  } catch {
+    // Older core or router down: the popover fills from events.
+  }
+}
+
+/** Activities whose TS flow (preflight, submits) still runs in this window. */
+const flows = new Set<string>();
+/** Cancel asked while the flow was still preparing: it stops before the next submit. */
+const cancelRequested = new Set<string>();
+export class ActivityCancelled extends Error {}
 
 /** Core errors start with a source (`router:`, `ffmpeg:`); the UI shows the message. */
 export const toolError = (e: unknown) =>
@@ -1921,6 +2262,9 @@ export const live = {
     if (!started) {
       started = true;
       void onJobEvent(live.onJob);
+      void coreActivity.listen((a) => {
+        if (state.scenario === "live") onActivity(a);
+      });
       void onSpendChanged(() => void live.loadSpend());
       // Chain steps make assets without a job event (local upscale, edits): reload the library when
       // a run has new results, and report the end of hires runs started here.
@@ -1982,7 +2326,6 @@ export const live = {
       blurAll: blurAllOf(settings),
       background: backgroundOf(settings),
       project: settings["project.current"] || null,
-      jobsDismissed: readDismissed(settings[SETTING_JOBS_DISMISSED]),
     });
     void projectsList()
       .then((projects) => set({ projects: projects ?? [] }))
@@ -1995,6 +2338,7 @@ export const live = {
     void live.loadReferences();
     void live.loadLoras();
     void live.loadTrainings();
+    void loadRecentActivity();
     const old = expired(state.trash, Number(settings[SETTING_TRASH_DAYS] ?? 0), Date.now());
     if (old.length) void actions.purge(old);
   },
@@ -2301,10 +2645,13 @@ export const live = {
     // Auto-tag runs next to the job and never holds it up; its tags follow the results.
     const auto =
       autoTagOn() && c.prompt.trim()
-        ? autoTags(
-            c.prompt,
-            vocabularyOf(state.assets.flatMap((a) => a.tags)),
-            charTag ? [charTag] : [],
+        ? logAutoTag(
+            autoTags(
+              c.prompt,
+              vocabularyOf(state.assets.flatMap((a) => a.tags)),
+              charTag ? [charTag] : [],
+            ),
+            state.project,
           )
         : null;
     set({ submitting: true, preflight: { state: "checking", uploading } });
@@ -2340,6 +2687,10 @@ export const live = {
       }
     } catch (e) {
       auto?.cancel();
+      if (e instanceof ActivityCancelled) {
+        set({ preflight: { state: "idle" } });
+        return;
+      }
       const msg = String(e instanceof Error ? e.message : e);
       // An input the router no longer has (deleted for good, lost in a restore): empty its slot,
       // drop it from the characters, and say so instead of failing the same way on every run.
@@ -2378,34 +2729,80 @@ export const live = {
     }
   },
 
-  /** Preflight, then `count` jobs; adds running placeholders and returns the job ids. */
-  /** `tag`: added to the job's results (a character's name, F5). */
+  /**
+   * Preflight, then `count` jobs; adds running placeholders and returns the job ids. `tag`: added
+   * to the job's results (a character's name, F5). The activity is begun here, before the
+   * preflight, so the popover shows the entry at once; the core appends its steps and job ids and
+   * finishes it when the jobs end. Failures before any job exists are finished here.
+   */
   async run(
     req: JobRequest,
     count: number,
     onPreflight?: (p: PreflightState) => void,
     tag?: string,
+    source: ActivitySource = "composer",
   ): Promise<string[]> {
-    const pf = await jobPreflight(req);
-    if (!pf.ready) {
-      const message = pf.problems.join(" · ");
-      onPreflight?.({ state: "blocked", message });
-      throw new PreflightError(message);
-    }
-    onPreflight?.({ state: pf.skipped ? "skipped" : "ok", downscaled: pf.downscaled });
-    const ids: string[] = [];
-    for (let k = 0; k < count; k++) {
-      const job = await jobSubmit(req);
-      ids.push(job.id);
-      if (tag) jobTags.set(job.id, [tag]);
-      const placeholder = toAsset(
-        { id: job.id, asset: null, job, refs: req.threads, createdAt: job.created_at * 1000 },
-        catalog(),
-        state.project,
-      );
-      set((s) => ({
-        assets: s.assets.some((a) => a.id === job.id) ? s.assets : [...s.assets, placeholder],
+    const act =
+      req.activityId ??
+      (await activityLog.begin({
+        kind: "generate",
+        source,
+        provider: req.provider,
+        model: req.model,
+        count,
+        project: req.project,
+        request: req,
       }));
+    const r: JobRequest = act ? { ...req, activityId: act } : req;
+    const ids: string[] = [];
+    if (act) flows.add(act);
+    try {
+      const pf = await jobPreflight(r);
+      if (!pf.ready) {
+        const message = pf.problems.join(" · ");
+        onPreflight?.({ state: "blocked", message });
+        throw new PreflightError(message);
+      }
+      onPreflight?.({ state: pf.skipped ? "skipped" : "ok", downscaled: pf.downscaled });
+      for (let k = 0; k < count; k++) {
+        if (act && cancelRequested.has(act)) throw new ActivityCancelled();
+        const job = await jobSubmit(r);
+        ids.push(job.id);
+        if (tag) jobTags.set(job.id, [tag]);
+        const placeholder = toAsset(
+          { id: job.id, asset: null, job, refs: r.threads, createdAt: job.created_at * 1000 },
+          catalog(),
+          state.project,
+        );
+        set((s) => ({
+          assets: s.assets.some((a) => a.id === job.id) ? s.assets : [...s.assets, placeholder],
+        }));
+      }
+    } catch (e) {
+      if (act) {
+        const error = activityLog.message(e);
+        if (e instanceof ActivityCancelled) {
+          if (!ids.length) activityLog.finish({ id: act, state: "cancelled" });
+        } else if (!ids.length)
+          activityLog.finish({
+            id: act,
+            state: "failed",
+            error,
+            errorStep: String(e).includes("budget:")
+              ? "budget"
+              : e instanceof PreflightError
+                ? "preflight"
+                : "submit",
+          });
+        // Some jobs run: they finish the entry; the missing ones are on record.
+        else activityLog.step({ id: act, key: "submit", state: "failed", detail: error });
+      }
+      throw e;
+    } finally {
+      if (act) {
+        flows.delete(act);
+        cancelRequested.delete(act);
+      }
     }
     void live.loadBudgets();
     return ids;
@@ -2467,7 +2864,15 @@ export const live = {
   },
 };
 
+void activityMock.listen((a) => {
+  if (state.scenario !== "live") onActivity(a);
+});
+setActivityLive(initialScenario === "live");
 if (initialScenario === "live") void live.start();
+else {
+  seedActivityMock(initialAssets);
+  void loadRecentActivity();
+}
 
 /**
  * The provider's free quote for an input. Local references are first replaced by what the router's

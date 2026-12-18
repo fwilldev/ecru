@@ -11,11 +11,12 @@ export const TABS = [
   "models",
 ] as const;
 export type Tab = (typeof TABS)[number];
-export type Route = Tab | "settings" | "dev/components";
+export type Route = Tab | "settings" | "activity" | "dev/components";
 
 const ROUTES: readonly string[] = [
   ...TABS,
   "settings",
+  "activity",
   // The component overview only exists in dev builds.
   ...(import.meta.env.DEV ? ["dev/components"] : []),
 ];

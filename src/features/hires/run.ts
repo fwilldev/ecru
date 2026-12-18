@@ -1,6 +1,8 @@
 /** Starting hires runs: prompt (with an automatic description for foreign pictures), steps, chain. */
 import type { CatalogModel } from "../../catalog/types";
-import { chainStart, type ChainRun } from "../../core";
+import { chainStart, type ActivitySource, type ChainRun } from "../../core";
+import { activityLog } from "../../data/activity-log";
+import i18n from "../../i18n";
 import type { Asset } from "../../data/assets";
 import { choiceFor, runAi } from "../../prompt-ai/state";
 import {
@@ -50,18 +52,46 @@ export function stepError(msg: string): string {
   return text.length > 300 ? `${text.slice(0, 297)}…` : text;
 }
 
+/**
+ * Begins the run's activity here: a picture without a prompt is described first (a Prompt AI call
+ * before any core action), so the entry shows from the click on. The core appends the chain's steps
+ * and finishes it; failures before the chain starts are finished here.
+ */
 export async function startHires(
   src: HiresSource,
   s: HiresSettings,
   catalog: CatalogModel[],
   project: string | null,
+  source: ActivitySource = "tools",
 ): Promise<ChainRun> {
+  const act = await activityLog.begin({ kind: "chain", source, title: "Hires", project });
   const r = resolved(s, catalog, src);
-  const plan = hiresSteps(src, r, catalog, isGenerator(r.refiner) ? "" : await promptFor(src, s));
-  if ("error" in plan) throw new Error(plan.error);
-  const run = await chainStart({ name: "Hires", steps: plan.steps }, project);
-  hiresRuns.add(run.id);
-  return run;
+  const describe = !isGenerator(r.refiner) && !s.prompt.trim() && !src.prompt.trim();
+  let at = describe ? "toolRun" : "chainStep";
+  try {
+    if (act && describe)
+      activityLog.step({
+        id: act,
+        key: "toolRun",
+        params: { tool: i18n.t("promptAi.task.describe") },
+        state: "running",
+      });
+    const plan = hiresSteps(src, r, catalog, isGenerator(r.refiner) ? "" : await promptFor(src, s));
+    if ("error" in plan) throw new Error(plan.error);
+    at = "chainStep";
+    const run = await chainStart({ name: "Hires", steps: plan.steps }, project, act);
+    hiresRuns.add(run.id);
+    return run;
+  } catch (e) {
+    if (act)
+      activityLog.finish({
+        id: act,
+        state: "failed",
+        error: activityLog.message(e),
+        errorStep: at,
+      });
+    throw e;
+  }
 }
 
 /** Composer follow-up: each finished image of the generation gets its hires run. */
@@ -76,7 +106,7 @@ export function followUp(
     void r
       .then((made) => {
         const a = made.find((x) => x.kind === "image");
-        return a ? startHires(sourceOf(a), s, catalog(), project) : undefined;
+        return a ? startHires(sourceOf(a), s, catalog(), project, "composer") : undefined;
       })
       .catch(onError);
 }

@@ -7,6 +7,7 @@ import {
   Component,
   Database,
   FileArchive,
+  History,
   ImagePlus,
   Images,
   Keyboard,
@@ -289,6 +290,9 @@ export function CommandPalette({ open, onOpenChange }: Props) {
               go(tab),
               `nav.${tab}`,
             ),
+          )}
+          {item("nav-activity", <History />, t("palette.goTo", { page: t("activity.title") }), () =>
+            actions.openActivity(),
           )}
           {item(
             "nav-settings",

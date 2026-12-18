@@ -1,0 +1,419 @@
+/* Activity: topbar popover rows and the Activity page (list + detail). */
+
+.act-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.act-ok {
+  color: var(--ok);
+}
+.act-spin {
+  flex: none;
+  animation: ecru-spin calc(var(--dur-loop) * 2) linear infinite;
+}
+.act-spin.is-slow {
+  border-color: var(--warn);
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-spin {
+    animation: none;
+  }
+}
+
+.act-bar {
+  display: block;
+  height: 2px;
+  margin: 3px 0 1px;
+  background: var(--fg-a08);
+  overflow: hidden;
+}
+.act-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.act-chip {
+  flex: none;
+  max-width: 120px;
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--line-strong);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.act-title > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Topbar button and popover */
+.tb-jobs {
+  position: relative;
+}
+.act-dot {
+  position: absolute;
+  top: -1px;
+  right: -5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--err);
+}
+.act-row {
+  align-items: start;
+}
+.act-row > :first-child {
+  margin-top: 3px;
+}
+.act-open {
+  display: grid;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.act-open:hover .t-strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.act-meta {
+  font-size: var(--text-micro);
+}
+.act-pop-foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-1);
+  border-top: 1px solid var(--line);
+}
+
+/* Page */
+.act-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+}
+.act-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.act-filters {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.act-filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.act-list {
+  flex: 1;
+  min-height: 0;
+}
+.act-note {
+  padding: var(--sp-4);
+}
+.act-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.act-day-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--bg-0-a97);
+  border-bottom: 1px solid var(--line);
+}
+.act-item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.act-item > :first-child {
+  margin-top: 3px;
+}
+.act-item:hover {
+  background: var(--fg-a04);
+}
+.act-item.is-active {
+  background: var(--fg-a08);
+  box-shadow: inset 2px 0 0 var(--fg);
+}
+.act-item-text {
+  display: grid;
+  min-width: 0;
+}
+.act-item-text > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act-item-aux {
+  display: grid;
+  justify-items: end;
+}
+.act-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+
+.act-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.act-detail {
+  flex: 1;
+  min-height: 0;
+}
+.act-detail-body {
+  display: grid;
+  gap: var(--sp-4);
+  max-width: 880px;
+  padding: var(--sp-6);
+}
+.act-detail-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+}
+.act-detail-head > .act-icon {
+  width: 18px;
+  height: 18px;
+}
+.act-detail-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.act-back {
+  display: none;
+}
+.act-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+}
+.act-meta-grid > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.act-meta-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.act-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.act-error {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--err-a40);
+  background: var(--err-a12);
+}
+.act-error .t-label {
+  color: var(--err);
+}
+.act-error pre,
+.act-json pre {
+  margin: 0;
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.act-error pre {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.act-steps {
+  display: grid;
+  gap: var(--sp-3);
+}
+.act-step-group-head {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.act-step-group ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+  margin-left: 6px;
+}
+.act-step {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  margin-left: -7px;
+}
+.act-step > :first-child {
+  margin-top: 3px;
+  background: var(--bg-0);
+}
+.act-step.is-failed {
+  background: var(--err-a12);
+  box-shadow: inset 2px 0 0 var(--err);
+}
+.act-step[data-state="skipped"] .act-step-text > span:first-child {
+  color: var(--fg-3);
+}
+.act-step-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.act-step-detail {
+  overflow-wrap: anywhere;
+}
+.act-step-time {
+  display: grid;
+  justify-items: end;
+}
+
+.act-request {
+  display: grid;
+  gap: var(--sp-3);
+}
+.act-request .t-label {
+  margin-bottom: var(--sp-1);
+}
+.act-prompt {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.act-params {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+}
+.act-params > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.act-params dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act-loras {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+.act-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.act-thumb {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.act-thumb button {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  overflow: hidden;
+  cursor: pointer;
+}
+.act-thumb button:disabled {
+  cursor: default;
+}
+.act-thumb button:not(:disabled):hover {
+  border-color: var(--line-strong);
+}
+.act-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.act-json {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+}
+.act-json-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.act-json pre {
+  max-height: 420px;
+  overflow: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  background: var(--bg-1);
+  white-space: pre;
+}
+
+/* Narrow window: one side at a time, the detail with a back button. */
+@media (max-width: 900px) {
+  .act-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .act-side {
+    border-right: 0;
+  }
+  .act-page[data-detail] .act-side,
+  .act-page:not([data-detail]) .act-main {
+    display: none;
+  }
+  .act-back {
+    display: inline-flex;
+  }
+  .act-detail-body {
+    padding: var(--sp-4);
+  }
+}

@@ -22,7 +22,8 @@ import { spendSummary, type SpendPart, type SpendTotal } from "../data/spend";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
 import { openHelp } from "./overlays";
-import { JobsMenu, ProjectMenu } from "./projects";
+import { ProjectMenu } from "./projects";
+import { ActivityMenu } from "../features/activity/ActivityMenu";
 import { TABS, navigate, type Route, type Tab } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
 import { MonolithMark } from "./mark";
@@ -291,7 +292,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
 
       <UpdateNotice />
 
-      <JobsMenu />
+      <ActivityMenu />
 
       <SpendMenu />
 

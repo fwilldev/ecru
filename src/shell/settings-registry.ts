@@ -156,6 +156,16 @@ export const SETTINGS: SettingEntry[] = [
     keywords: ["backup", "restore", "undo import", "database"],
   },
   {
+    id: "data.activity",
+    label: "activity.settings.retention",
+    keywords: ["activity", "history", "log", "jobs", "queue", "retention", "keep", "errors"],
+  },
+  {
+    id: "data.activityClear",
+    label: "activity.settings.clear",
+    keywords: ["activity", "history", "log", "clear", "delete", "jobs"],
+  },
+  {
     id: "about.ffmpeg",
     label: "settings.ffmpeg",
     keywords: ["ffmpeg", "ffprobe", "video", "media", "preview"],

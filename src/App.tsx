@@ -28,6 +28,7 @@ import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
 import { TemplatesPage } from "./features/templates/TemplatesPage";
 import { ModelDetailsHost, ModelsPage } from "./features/models/ModelsPage";
+import { ActivityPage } from "./features/activity/ActivityPage";
 import { loadFavorites, loadModelNotes } from "./data/favorites";
 
 // Dev-only route; the import is dropped from production bundles.
@@ -45,6 +46,7 @@ const PAGES: Record<Route, ComponentType> = {
   loras: LorasPage,
   models: ModelsPage,
   settings: SettingsPage,
+  activity: ActivityPage,
   "dev/components": DevComponents,
 };
 

@@ -332,6 +332,8 @@ export interface JobRequest {
   threads: Thread[];
   /** LoRAs referenced as `{{lora:<id>}}` in `input`, with their strength. */
   loras?: JobLora[];
+  /** Activity the core appends its steps (preflight, LoRA upload, submit, watcher) and job ids to. */
+  activityId?: string;
 }
 
 export type JobPhase = "waiting" | "running" | "done" | "failed" | "cancelled";
@@ -405,6 +407,141 @@ export const libraryPage = (
     limit,
     refresh,
   });
+/* Activity log (src-tauri, docs/activity.md): every user action with its steps, persistent. */
+export type ActivityKind =
+  | "generate"
+  | "chain"
+  | "upscale"
+  | "mediaTool"
+  | "training"
+  | "import"
+  | "export"
+  | "dataset"
+  | "autoTag"
+  | "chat"
+  | "edit"
+  | "other";
+export type ActivitySource =
+  | "composer"
+  | "chat"
+  | "mcp"
+  | "chain"
+  | "tools"
+  | "library"
+  | "loras"
+  | "editor"
+  | "retry"
+  | "system";
+export type ActivityState = "preparing" | "queued" | "running" | "done" | "failed" | "cancelled";
+export type StepState = "running" | "done" | "failed" | "skipped";
+
+export interface ActivityStep {
+  /** Suffix of `activity.step.<key>`; unknown keys show `detail ?? key`. */
+  key: string;
+  params?: Record<string, string | number>;
+  state: StepState;
+  /** Unix milliseconds. */
+  startedAt: number;
+  endedAt?: number | null;
+  /** 0…1 when known. */
+  fraction?: number | null;
+  /** Free text from a provider or tool, never translated. */
+  detail?: string | null;
+  /** Set on per-job steps of multi-job activities. */
+  jobId?: string | null;
+}
+
+export interface Activity {
+  id: string;
+  kind: ActivityKind;
+  source: ActivitySource;
+  title?: string | null;
+  state: ActivityState;
+  project?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  /** Jobs requested (Composer count), 1 for actions without jobs. */
+  count: number;
+  jobIds: string[];
+  /** Asset ids produced. */
+  outputs: string[];
+  costUsd?: number | null;
+  costEstimated: boolean;
+  /** Full message (redacted); multi-job: a summary like "1 of 3 failed: <msg>". */
+  error?: string | null;
+  errorStep?: string | null;
+  links?: { trainingId?: string; chainRunId?: string; loraId?: string } | null;
+  /** Hidden from the topbar popover; stays in the history. */
+  dismissed: boolean;
+  createdAt: number;
+  updatedAt: number;
+  finishedAt?: number | null;
+  steps: ActivityStep[];
+}
+
+export interface ActivityDetail extends Activity {
+  /** The JobRequest or tool params as sent, secrets redacted. */
+  request?: unknown;
+  /** Router debug trace (request/response per step). */
+  trace?: unknown[] | null;
+}
+
+export interface ActivityQuery {
+  limit?: number;
+  /** Only entries created before this (ms), for "Load more". */
+  before?: number;
+  state?: ActivityState[];
+  kind?: ActivityKind[];
+  project?: string;
+  search?: string;
+  includeDismissed?: boolean;
+}
+
+export interface ActivityBegin {
+  kind: ActivityKind;
+  source: ActivitySource;
+  title?: string | null;
+  project?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  count?: number;
+  request?: unknown;
+}
+
+export interface ActivityStepReq {
+  id: string;
+  key: string;
+  params?: Record<string, string | number>;
+  state: StepState;
+  fraction?: number | null;
+  detail?: string | null;
+  jobId?: string | null;
+}
+
+export interface ActivityFinish {
+  id: string;
+  state: "done" | "failed" | "cancelled";
+  error?: string | null;
+  errorStep?: string | null;
+  outputs?: string[];
+}
+
+export const activityList = (query: ActivityQuery) =>
+  invoke<Activity[]>("activity_list", { query });
+export const activityGet = (id: string) => invoke<ActivityDetail>("activity_get", { id });
+export const activityBegin = (req: ActivityBegin) => invoke<string>("activity_begin", { req });
+export const activityStep = (req: ActivityStepReq) => invoke<null>("activity_step", { req });
+export const activityFinish = (req: ActivityFinish) => invoke<null>("activity_finish", { req });
+export const activityDismiss = (ids: string[]) => invoke<null>("activity_dismiss", { ids });
+export const activityDelete = (ids: string[]) => invoke<null>("activity_delete", { ids });
+export const activityClear = (req: { finishedOnly: boolean }) =>
+  invoke<null>("activity_clear", { req });
+/** Full `Activity` (no request/trace) on every change, at most 4 per second and id. */
+export const onActivityEvent = (cb: (a: Activity) => void): Promise<UnlistenFn> =>
+  listen<Activity>("activity-event", (e) => cb(e.payload));
+/** app.db: days finished activities are kept; "0" keeps them forever. */
+export const SETTING_ACTIVITY_RETENTION = "activity.retentionDays";
+
 export const jobPreflight = (req: JobRequest) => invoke<Preflight>("job_preflight", { req });
 export const jobSubmit = (req: JobRequest) => invoke<RouterJob>("job_submit", { req });
 export const jobCancel = (id: string) => invoke<RouterJob>("job_cancel", { id });
@@ -537,10 +674,12 @@ export const chainSave = (chain: { id?: string; name: string; steps: ChainStep[]
   invoke<string>("chain_save", { chain });
 export const chainDelete = (id: string) => invoke<null>("chain_delete", { id });
 export const chainRuns = () => invoke<ChainRun[]>("chain_runs");
+/** `activityId`: an activity begun in the UI (hires with a description) that the run appends to. */
 export const chainStart = (
   chain: { id?: string; name: string; steps: ChainStep[] },
   project: string | null,
-) => invoke<ChainRun>("chain_start", { chain, project });
+  activityId?: string,
+) => invoke<ChainRun>("chain_start", { chain, project, activityId });
 export const chainCancel = (id: string) => invoke<null>("chain_cancel", { id });
 export const chainResume = (id: string) => invoke<ChainRun>("chain_resume", { id });
 export const chainRunDelete = (id: string) => invoke<null>("chain_run_delete", { id });
