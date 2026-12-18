@@ -131,6 +131,8 @@ export interface Generation {
   variants: PixelRef[];
   chosen: number;
   jobIds: string[];
+  /** The area the model repainted (coverage at region size), for regenerating. */
+  mask?: PixelRef;
 }
 
 export interface GenerativeLayer extends LayerBase {
@@ -286,6 +288,7 @@ function parseLayer(v: unknown, W: number, H: number, depth: number): Layer | nu
           jobIds: Array.isArray(g.jobIds)
             ? g.jobIds.filter((j): j is string => typeof j === "string")
             : [],
+          ...(parsePixelRef(g.mask) ? { mask: parsePixelRef(g.mask) as PixelRef } : {}),
         },
       };
     }
@@ -664,7 +667,7 @@ export function pixelRefs(doc: EditorDocument): PixelRef[] {
   const refs: PixelRef[] = [];
   walk(doc.layers, (l) => {
     if (l.kind === "raster" || l.kind === "generative") refs.push(l.pixels);
-    if (l.kind === "generative") refs.push(...l.gen.variants);
+    if (l.kind === "generative") refs.push(...l.gen.variants, ...(l.gen.mask ? [l.gen.mask] : []));
     if (l.kind === "adjustment" && l.adjust.type === "lut" && l.adjust.ref) refs.push(l.adjust.ref);
     if (l.mask) refs.push(l.mask.ref);
   });

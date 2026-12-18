@@ -8,9 +8,11 @@ import type {
   CatalogModel,
   ContentLevel,
   Control,
+  ExpandSpec,
   ImageRole,
   InputSpec,
   LoraSupport,
+  MaskSpec,
   MediaSlot,
   MediaSlots,
   Modality,
@@ -39,7 +41,8 @@ export interface JsonSchema {
   "x-pricing"?: { variantFields?: string[]; floor?: boolean; references?: ReferencePrice };
   /** Ecru extension: wrapping and roles of a media field (see `MediaSlot`); on the prompt, an `item`
    * with `{{text}}`. `field` sends it to another input field; items sharing one array are joined. */
-  "x-ecru"?: Pick<MediaSlot, "item" | "roleValues" | "roles"> & { field?: string };
+  "x-ecru"?: Pick<MediaSlot, "item" | "roleValues" | "roles"> &
+    Pick<MaskSpec, "polarity" | "format"> & { field?: string; expand?: ExpandSpec };
   [k: string]: unknown;
 }
 
@@ -96,6 +99,7 @@ export interface Override {
   lora?: Partial<LoraSupport> | null;
   hide?: string[];
   reference_price?: ReferencePrice;
+  expand?: ExpandSpec;
   /** `schema_mode: replace` replaces the entry's schema (the core does it for YAML catalogs). */
   schema?: JsonSchema;
   schema_mode?: "fill" | "replace";
@@ -123,6 +127,33 @@ const TASKS: Record<string, Task> = {
   "remove-background": "bg_remove",
   "image-matting": "bg_remove",
   hires: "hires",
+  inpaint: "edit",
+  inpainting: "edit",
+  "object-removal": "erase",
+  "image-eraser": "erase",
+  outpainting: "outpaint",
+  "image-expand": "outpaint",
+  segmentation: "segment",
+  "image-segmentation": "segment",
+  relighting: "relight",
+  "replace-background": "bg_replace",
+  "background-replacement": "bg_replace",
+  "face-restoration": "face_restore",
+  "face-restore": "face_restore",
+  "frame-interpolation": "interpolate",
+  "layer-decomposition": "layer_decompose",
+  layerize: "layer_decompose",
+  erase: "erase",
+  outpaint: "outpaint",
+  segment: "segment",
+  relight: "relight",
+  bg_replace: "bg_replace",
+  face_restore: "face_restore",
+  interpolate: "interpolate",
+  layer_decompose: "layer_decompose",
+  v_erase: "v_erase",
+  v_segment: "v_segment",
+  v_bg_remove: "v_bg_remove",
 };
 for (const t of Object.values(TASKS)) TASKS[t] = t;
 
@@ -391,6 +422,7 @@ export function applyOverrides(model: CatalogModel, overrides: Override[]): Cata
     if (o.family) m.family = o.family;
     if (o.tasks) m.tasks = tasksOf(o.tasks);
     if (o.content) m.content = o.content;
+    if (o.expand) m.expand = o.expand;
     if (o.lora === null) delete m.lora;
     else if (o.lora) m.lora = { ...m.lora, ...o.lora } as LoraSupport;
     if (o.reference_price && m.pricing)
@@ -464,7 +496,15 @@ export function toCatalogModel(
       continue;
     }
     if (kind === "mask") {
-      media.mask ??= required.includes(name) ? { field: name, required: true } : { field: name };
+      if (!media.mask) {
+        const x = p["x-ecru"] ?? {};
+        media.mask = {
+          field: name,
+          ...(required.includes(name) ? { required: true } : {}),
+          ...(x.polarity ? { polarity: x.polarity } : {}),
+          ...(x.format ? { format: x.format } : {}),
+        };
+      }
       continue;
     }
     if (kind) {
@@ -518,6 +558,7 @@ export function toCatalogModel(
     ...(entry.description ? { description: entry.description } : {}),
     ...(required.length ? { required } : {}),
     ...(Object.keys(conditions).length ? { conditions } : {}),
+    ...(schema["x-ecru"]?.expand ? { expand: schema["x-ecru"].expand } : {}),
   };
   if (entry.workflow) {
     model.workflow = entry.workflow;

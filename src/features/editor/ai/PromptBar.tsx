@@ -1,0 +1,494 @@
+/**
+ * The editor's AI surface: a prompt bar that floats under the selection (docked to the bottom without
+ * one), the variants strip of a generative layer, and the generative layer's Properties section.
+ * Every paid step shows its price and runs only on an explicit Run click.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { Check, ChevronDown, Eye, RefreshCw, Sparkles, Trash2, X, Plus } from "lucide-react";
+import {
+  Button,
+  Checkbox,
+  IconButton,
+  Input,
+  ModelSelect,
+  Section,
+  Select,
+  Textarea,
+  cx,
+} from "../../../components";
+import type { TKey } from "../../../i18n";
+import { formatUsd } from "../../../catalog/price";
+import type { CatalogModel } from "../../../catalog/types";
+import { catalogOf, getState, useStudio } from "../../../data/store";
+import { offerKey } from "../../../data/catalog";
+import { modelChoices } from "../../composer/options";
+import { openOnboarding } from "../../onboarding/state";
+import { AssetPicker, fullOf } from "../../references/common";
+import { findLayer, removeLayers, updateLayer, type GenerativeLayer, type PixelRef } from "../document";
+import { isEmpty, selBounds } from "../selection/selection";
+import { useEd } from "../store";
+import { docToCss } from "../tools/view";
+import type { Ctx } from "../actions";
+import { blobGet } from "../storage";
+import {
+  ACTIONS,
+  ACTION_DEFS,
+  modelsFor,
+  unavailable,
+  type ActionId,
+  type Sides,
+} from "./actions";
+import { snapSize, sidesForAspect } from "./region";
+import { chooseVariant, estimate } from "./run";
+import { EDITOR_SAMPLES } from "./samples";
+import { setAi, startRun, useAi } from "./state";
+
+const EXPAND_PRESETS = ["grow", "16:9", "4:5", "1:1", "9:16"] as const;
+type ExpandPreset = (typeof EXPAND_PRESETS)[number];
+
+/** Pixels per side for an Expand preset on a `w`×`h` canvas. */
+export function expandSides(p: ExpandPreset, w: number, h: number): Sides {
+  if (p === "grow") {
+    const x = Math.round(w * 0.125);
+    const y = Math.round(h * 0.125);
+    return { left: x, right: x, top: y, bottom: y };
+  }
+  const [a, b] = p.split(":").map(Number);
+  return sidesForAspect(w, h, (a ?? 1) / (b ?? 1));
+}
+
+/** Catalog for the editor: the live one, or the samples plus the editor's own in the preview. */
+export function useEditorCatalog(): CatalogModel[] {
+  const live = useStudio((s) => s.scenario === "live");
+  const cat = useStudio((s) => catalogOf(s));
+  return useMemo(() => (live ? cat : [...cat, ...EDITOR_SAMPLES]), [live, cat]);
+}
+
+/** The task a model runs an action as (for the picker's grouping). */
+const taskFor = (a: ActionId) => (m: CatalogModel) =>
+  ACTION_DEFS[a].tasks.find((t) => m.tasks.includes(t)) ?? m.tasks[0];
+
+export function PromptBar({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const sel = useEd(store, (s) => s.sel);
+  const view = useEd(store, (s) => s.view);
+  const doc = useEd(store, (s) => s.doc);
+  const ai = useAi();
+  const catalog = useEditorCatalog();
+  const hasSel = !!sel && !isEmpty(sel);
+  const [open, setOpen] = useState(true);
+  const [picked, setAction] = useState<ActionId | null>(null);
+  // Without a pick: Fill on a selection, an edit of the whole image without one.
+  const action: ActionId =
+    picked && !(ACTION_DEFS[picked].selection === "need" && !hasSel)
+      ? picked
+      : hasSel
+        ? "fill"
+        : "instruct";
+  const [prompt, setPrompt] = useState("");
+  const [offers, setOffers] = useState<Partial<Record<ActionId, string>>>({});
+  const [count, setCount] = useState(1);
+  const [strength, setStrength] = useState(30);
+  const [preset, setPreset] = useState<ExpandPreset>("grow");
+  const [fillHole, setFillHole] = useState(false);
+  const [refs, setRefs] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
+  const def = ACTION_DEFS[action];
+
+
+  const models = modelsFor(action, catalog);
+  const model = models.find((m) => offerKey(m) === offers[action]) ?? models[0];
+  const blocked = unavailable(action, catalog, hasSel);
+  const sides = action === "expand" ? expandSides(preset, doc.width, doc.height) : undefined;
+  const bounds = hasSel && sel ? selBounds(sel) : null;
+  const size = snapSize(bounds?.w ?? doc.width, bounds?.h ?? doc.height);
+  const spec = model && {
+    action,
+    model,
+    prompt: def.prompt === "none" ? "" : prompt,
+    name: t(`editorAi.actions.${action}`),
+    count: def.result === "layer" ? count : 1,
+    references: refs,
+    strength: strength / 100,
+    sides,
+    fillHole,
+  };
+  const price = spec ? estimate(spec, size) : null;
+  const local = def.result === "local";
+  const slots = (model?.media.images ?? []).reduce((n, s) => n + s.max, 0);
+  const needsPrompt = def.prompt === "required" && !prompt.trim();
+  const running = ai.phase !== null;
+
+  const run = async () => {
+    if (local) {
+      await startRun(c, { action, model: models[0] as CatalogModel, prompt: "", count: 1, references: [], strength: 0 });
+      const remover = modelsFor("remove", catalog)[0];
+      if (fillHole && remover && c.store.s.sel)
+        await startRun(c, { action: "remove", model: remover, prompt: "", count: 1, references: [], strength: 0 });
+      return;
+    }
+    if (spec) await startRun(c, spec);
+  };
+
+  // Floats under the selection while it is on screen; docks to the bottom otherwise.
+  const stage = document.querySelector(".edp-stage")?.getBoundingClientRect();
+  let place: { left: number; top: number } | null = null;
+  if (bounds && stage) {
+    const box = { w: stage.width, h: stage.height };
+    const [x0] = docToCss(view, { w: doc.width, h: doc.height }, box, bounds.x, bounds.y);
+    const [x1, y1] = docToCss(
+      view,
+      { w: doc.width, h: doc.height },
+      box,
+      bounds.x + bounds.w,
+      bounds.y + bounds.h,
+    );
+    const top = y1 + 12;
+    if (top < box.h - 150 && top > 0)
+      place = { left: Math.min(Math.max(8, (x0 + x1) / 2 - 300), Math.max(8, box.w - 608)), top };
+  }
+
+  if (!open)
+    return (
+      <div className="edp-ai is-docked is-closed">
+        <Button size="sm" variant="ghost" icon={<Sparkles />} onClick={() => setOpen(true)}>
+          {t("editorAi.open")}
+        </Button>
+      </div>
+    );
+
+  return (
+    <div
+      className={cx("edp-ai", !place && "is-docked")}
+      style={place ? { left: place.left, top: place.top } : undefined}
+      role="group"
+      aria-label={t("editorAi.title")}
+    >
+      <div className="edp-ai-row">
+        <Sparkles className="edp-ai-icon" aria-hidden />
+        <div className="edp-ai-action">
+          <Select
+            compact
+            aria-label={t("editorAi.action")}
+            value={action}
+            onValueChange={(v) => setAction(v as ActionId)}
+            options={ACTIONS.map((a) => ({
+              value: a,
+              label: t(`editorAi.actions.${a}`),
+              disabled: unavailable(a, catalog, hasSel)?.reason === "selection",
+            }))}
+          />
+        </div>
+        {def.prompt !== "none" && (
+          <Input
+            className="edp-ai-prompt"
+            aria-label={t("editorAi.prompt")}
+            placeholder={t(`editorAi.placeholder.${action}` as TKey)}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+          />
+        )}
+        {def.prompt === "none" && (
+          <span className="t-meta fg-2 edp-ai-hint">{t(`editorAi.hint.${action}` as TKey)}</span>
+        )}
+        <IconButton
+          label={t("editorAi.close")}
+          icon={<ChevronDown />}
+          onClick={() => setOpen(false)}
+        />
+      </div>
+      {blocked?.reason === "noModel" ? (
+        <div className="edp-ai-row edp-ai-blocked">
+          <span className="t-meta fg-2">
+            {t("editorAi.noModel", {
+              tasks: blocked.tasks.map((k) => t(`tasks.${k}` as TKey)).join(", "),
+            })}
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => openOnboarding("providers")}>
+            {t("onboarding.setUpProvider")}
+          </Button>
+        </div>
+      ) : blocked?.reason === "selection" ? (
+        <div className="edp-ai-row edp-ai-blocked">
+          <span className="t-meta fg-2">{t("editorAi.needSelection")}</span>
+        </div>
+      ) : (
+        <div className="edp-ai-row">
+          {!local && model && (
+            <div className="edp-ai-model">
+              <ModelSelect
+                aria-label={t("editorAi.model")}
+                models={modelChoices(models, t, taskFor(action))}
+                value={offerKey(model)}
+                onValueChange={(v) => setOffers((o) => ({ ...o, [action]: v }))}
+              />
+            </div>
+          )}
+          {action === "expand" && (
+            <Select
+              compact
+              aria-label={t("editorAi.expandTo")}
+              value={preset}
+              onValueChange={(v) => setPreset(v as ExpandPreset)}
+              options={EXPAND_PRESETS.map((p) => ({
+                value: p,
+                label: p === "grow" ? t("editorAi.expandGrow") : p,
+              }))}
+            />
+          )}
+          {action === "detail" && (
+            <Select
+              compact
+              aria-label={t("editorAi.strength")}
+              value={String(strength)}
+              onValueChange={(v) => setStrength(Number(v))}
+              options={[15, 30, 45].map((n) => ({
+                value: String(n),
+                label: t("editorAi.strengthValue", { n }),
+              }))}
+            />
+          )}
+          {action === "extract" && (
+            <Checkbox
+              label={t("editorAi.fillHole")}
+              checked={fillHole}
+              disabled={!modelsFor("remove", catalog).length}
+              onCheckedChange={setFillHole}
+            />
+          )}
+          {def.result === "layer" && (
+            <Select
+              compact
+              aria-label={t("editorAi.variants")}
+              value={String(count)}
+              onValueChange={(v) => setCount(Number(v))}
+              options={[1, 2, 3, 4].map((n) => ({
+                value: String(n),
+                label: t("editorAi.variantCount", { count: n }),
+              }))}
+            />
+          )}
+          {slots > 1 && (
+            <Button size="sm" variant="ghost" icon={<Plus />} onClick={() => setPicking(true)}>
+              {refs.length
+                ? t("editorAi.referencesN", { count: refs.length })
+                : t("editorAi.references")}
+            </Button>
+          )}
+          {refs.length > 0 && (
+            <IconButton
+              label={t("editorAi.clearReferences")}
+              icon={<X />}
+              onClick={() => setRefs([])}
+            />
+          )}
+          <span className="ed-grow" />
+          <span className="t-mono fg-2 edp-ai-price">
+            {local
+              ? fillHole
+                ? t("editorAi.priceUnknown")
+                : t("editorAi.free")
+              : running
+                ? t(`editorAi.phase.${ai.phase}` as TKey)
+                : price !== null
+                  ? t("editorAi.price", { usd: formatUsd(price) })
+                  : t("editorAi.priceUnknown")}
+          </span>
+          <Button
+            size="sm"
+            variant="primary"
+            loading={running}
+            disabled={running || needsPrompt || (!local && !model)}
+            onClick={() => void run()}
+          >
+            {t("editorAi.run")}
+          </Button>
+        </div>
+      )}
+      <AssetPicker
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={(ids) => {
+          setPicking(false);
+          setRefs((r) => [...r, ...ids].slice(0, Math.max(0, slots - 1)));
+        }}
+      />
+    </div>
+  );
+}
+
+/** A data URL for a variant (the CSP has no `blob:`). */
+async function variantUrl(docId: string, ref: PixelRef): Promise<string> {
+  if ("asset" in ref) return fullOf(ref.asset) ?? `media://asset/${ref.asset}`;
+  const b = await blobGet(docId, ref.file);
+  return await new Promise<string>((ok) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.readAsDataURL(b);
+  });
+}
+
+function Thumb({ docId, refv, blur }: { docId: string; refv: PixelRef; blur: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void variantUrl(docId, refv).then((u) => !gone && setUrl(u));
+    return () => {
+      gone = true;
+    };
+  }, [docId, refv]);
+  return url ? <img src={url} alt="" className={cx(blur && "is-blurred")} /> : <span />;
+}
+
+export function VariantsStrip({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const ai = useAi();
+  const doc = useEd(c.store, (s) => s.doc);
+  const blurAll = useStudio((s) => s.blurAll);
+  const revealed = useStudio((s) => s.revealed);
+  const l = ai.strip ? findLayer(doc.layers, ai.strip) : null;
+  if (!l || l.kind !== "generative") return null;
+  const gen = l.gen;
+  const hide = (v: boolean) =>
+    c.store.set({ doc: updateLayer(c.store.s.doc, l.id, (x) => ({ ...x, visible: !v })) });
+  return (
+    <div className="edp-variants" role="group" aria-label={t("editorAi.variantsTitle")}>
+      <span className="t-meta fg-2">
+        {t("editorAi.variantOf", { n: gen.chosen + 1, count: gen.variants.length })}
+      </span>
+      <div className="edp-variants-list">
+        {gen.variants.map((v, i) => (
+          <button
+            key={i}
+            type="button"
+            className={cx("edp-variant", i === gen.chosen && "is-active")}
+            aria-label={t("editorAi.variantN", { n: i + 1 })}
+            aria-pressed={i === gen.chosen}
+            onClick={() => void chooseVariant(c, l.id, i)}
+          >
+            <Thumb
+              docId={c.store.s.docId}
+              refv={v}
+              blur={blurAll && "asset" in v && !revealed.has(v.asset)}
+            />
+          </button>
+        ))}
+      </div>
+      <IconButton
+        label={t("editorAi.compare")}
+        icon={<Eye />}
+        onPointerDown={() => hide(true)}
+        onPointerUp={() => hide(false)}
+        onPointerLeave={() => hide(false)}
+      />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={<RefreshCw />}
+        disabled={ai.phase !== null}
+        loading={ai.phase !== null}
+        onClick={() => void regenerate(c, l, gen.prompt)}
+      >
+        {t("editorAi.regenerateFor", { price: regenPrice(l, gen.prompt, t) })}
+      </Button>
+      <IconButton
+        label={t("editorAi.discard")}
+        icon={<Trash2 />}
+        onClick={() => {
+          c.store.commit(removeLayers(c.store.s.doc, [l.id]), "discard");
+          setAi({ strip: null });
+        }}
+      />
+      <Button size="sm" variant="primary" icon={<Check />} onClick={() => setAi({ strip: null })}>
+        {t("editorAi.accept")}
+      </Button>
+    </div>
+  );
+}
+
+function modelOf(l: GenerativeLayer): CatalogModel | undefined {
+  const cat = catalogOf(getState());
+  const all = getState().scenario === "live" ? cat : [...cat, ...EDITOR_SAMPLES];
+  return all.find((m) => m.provider === l.gen.provider && m.model === l.gen.model);
+}
+
+function regenSpec(l: GenerativeLayer, prompt: string) {
+  const model = modelOf(l);
+  if (!model) return null;
+  const p = l.gen.params;
+  const refs = Array.isArray(p.references) ? p.references : [];
+  return {
+    action: (ACTIONS as readonly string[]).includes(l.gen.action)
+      ? (l.gen.action as ActionId)
+      : ("fill" as const),
+    model,
+    prompt,
+    count: 1,
+    references: refs.filter((x): x is string => typeof x === "string"),
+    strength: typeof p.strength === "number" ? p.strength : 0.3,
+    layerId: l.id,
+  };
+}
+
+/** Price of one more variant, for the label next to Regenerate. */
+function regenPrice(l: GenerativeLayer, prompt: string, t: TFunction) {
+  const spec = regenSpec(l, prompt);
+  const usd = spec ? estimate(spec, snapSize(l.gen.region.w, l.gen.region.h)) : null;
+  return usd !== null ? t("editorAi.price", { usd: formatUsd(usd) }) : t("editorAi.priceUnknown");
+}
+
+async function regenerate(c: Ctx, l: GenerativeLayer, prompt: string) {
+  const spec = regenSpec(l, prompt);
+  if (spec) await startRun(c, spec);
+}
+
+/** Properties of a generative layer: what made it, the prompt to change, Regenerate. */
+export function GenerativeSection({ c, layer }: { c: Ctx; layer: GenerativeLayer }) {
+  const { t } = useTranslation();
+  const ai = useAi();
+  const [prompt, setPrompt] = useState(layer.gen.prompt);
+  const model = modelOf(layer);
+  const action = (ACTIONS as readonly string[]).includes(layer.gen.action)
+    ? (layer.gen.action as ActionId)
+    : null;
+  return (
+    <Section label={t("editorAi.generative")}>
+      <p className="t-meta fg-2">
+        {t("editorAi.madeWith", {
+          action: action ? t(`editorAi.actions.${action}`) : layer.gen.action,
+          model: model?.name ?? layer.gen.model,
+        })}
+      </p>
+      {action && ACTION_DEFS[action].prompt !== "none" && (
+        <Textarea
+          aria-label={t("editorAi.prompt")}
+          value={prompt}
+          rows={3}
+          onChange={(e) => setPrompt(e.target.value)}
+        />
+      )}
+      {!model && <p className="t-meta fg-3">{t("editorAi.modelGone")}</p>}
+      <p className="t-mono fg-2">{regenPrice(layer, prompt, t)}</p>
+      <div className="ed-actions">
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<RefreshCw />}
+          disabled={!model || ai.phase !== null}
+          loading={ai.phase !== null}
+          onClick={() => void regenerate(c, layer, prompt)}
+        >
+          {t("editorAi.regenerate")}
+        </Button>
+        {layer.gen.variants.length > 1 && (
+          <Button size="sm" variant="ghost" onClick={() => setAi({ strip: layer.id })}>
+            {t("editorAi.variantsN", { count: layer.gen.variants.length })}
+          </Button>
+        )}
+      </div>
+    </Section>
+  );
+}

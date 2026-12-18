@@ -40,6 +40,7 @@ import * as act from "../actions";
 import { useFonts } from "../fonts";
 import type { ShapeOp, TextOp } from "../localEdit";
 import { BLACK, WHITE } from "../colors";
+import { GenerativeSection } from "../ai/PromptBar";
 
 /** Label + slider; double-click resets. `live` changes fold into one undo step until release. */
 export function SliderRow({
@@ -103,6 +104,7 @@ export function PropertiesPanel({ c }: { c: Ctx }) {
 
   return (
     <div className="edp-props">
+      {l.kind === "generative" && <GenerativeSection key={l.id} c={c} layer={l} />}
       {l.kind === "adjustment" && <AdjustmentEditor c={c} layer={l} />}
       {l.kind === "text" && <TextEditor layer={l} set={set} seal={seal} />}
       {l.kind === "shape" && <ShapeEditor layer={l} set={set} seal={seal} />}

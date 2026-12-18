@@ -7,6 +7,8 @@ const hex = (r: number, g: number, b: number) =>
 
 export const BLACK = hex(0, 0, 0);
 export const WHITE = hex(255, 255, 255);
+/** Neutral fill under transparent areas sent to a model. */
+export const GREY = hex(128, 128, 128);
 /** Overlay strokes and handles: the cream and navy of the app's palette. */
 export const CREAM = "rgb(252 241 208)";
 export const NAVY = "rgb(1 7 54)";

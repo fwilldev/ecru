@@ -48,7 +48,19 @@
           "extend",
           "lipsync",
           "upscale",
-          "bg_remove"
+          "bg_remove",
+          "hires",
+          "erase",
+          "outpaint",
+          "segment",
+          "relight",
+          "bg_replace",
+          "face_restore",
+          "interpolate",
+          "layer_decompose",
+          "v_erase",
+          "v_segment",
+          "v_bg_remove"
         ]
       }
     },
@@ -95,8 +107,24 @@
           "type": "array"
         },
         "mask": {
+          "description": "How the endpoint takes the editor's mask (`MaskSpec`): `polarity` names which value marks the area to change, `format` the carrier (grey image, alpha of a mask image, alpha of the input image).",
           "type": "object",
-          "required": ["field"]
+          "required": ["field"],
+          "additionalProperties": false,
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "polarity": {
+              "enum": ["white_edits", "black_edits"]
+            },
+            "format": {
+              "enum": ["bw", "alpha", "alpha_in_image"]
+            }
+          }
         }
       }
     },
@@ -211,6 +239,68 @@
     "quantity_field": {
       "type": "string",
       "description": "Input field the per-unit price is multiplied by; fills a missing one."
+    },
+    "expand": {
+      "description": "How an `outpaint` endpoint takes the new canvas (`ExpandSpec`): field names per shape.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "left", "right", "top", "bottom"],
+          "properties": {
+            "shape": {
+              "enum": ["pixels_per_side", "ratio_per_side"]
+            },
+            "left": {
+              "type": "string"
+            },
+            "right": {
+              "type": "string"
+            },
+            "top": {
+              "type": "string"
+            },
+            "bottom": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "size", "position"],
+          "properties": {
+            "shape": {
+              "const": "canvas_and_position"
+            },
+            "size": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "field"],
+          "properties": {
+            "shape": {
+              "enum": ["aspect_ratio", "target_size"]
+            },
+            "field": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

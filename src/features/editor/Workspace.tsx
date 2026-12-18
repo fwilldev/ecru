@@ -65,6 +65,8 @@ import { Toolbar, ToolOptions, TOOLS, toolShortcut } from "./panels/Tools";
 import { LayersPanel } from "./panels/Layers";
 import { PropertiesPanel } from "./panels/Properties";
 import { HistoryPanel } from "./panels/History";
+import { PromptBar, VariantsStrip } from "./ai/PromptBar";
+import { setAi } from "./ai/state";
 import type { Ctx } from "./actions";
 import * as act from "./actions";
 import { loadSource } from "./renderer";
@@ -216,6 +218,7 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
     return () => {
       gone = true;
       window.clearTimeout(timer);
+      setAi({ strip: null, phase: null });
       setEdStore(null);
       comp?.dispose();
     };
@@ -720,6 +723,8 @@ function Ready({
           }}
         >
           <Stage c={c} space={space} />
+          {!mask && <VariantsStrip c={c} />}
+          {!mask && <PromptBar c={c} />}
           {split !== null && !compare && <SplitHandle c={c} split={split} />}
           {(compare || split !== null) && (
             <span className="ed-badge t-label">{t("editor.before")}</span>
