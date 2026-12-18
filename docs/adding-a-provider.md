@@ -554,6 +554,54 @@ Declare only fields the provider really fills (OpenRouter video `progress`, Nano
 
 The Tools page lists every catalog task that is not a generation (`t2i`, `i2i`, `edit`, `t2v`, `i2v`, `r2v`, `v2v`, `extend`): today `upscale`, `bg_remove` (background removal) and `lipsync`. A package adds a tool by giving a model such a task, either in its catalog (`tasks: [background-removal]`; synonyms map in `TASKS` in `src/catalog/schema.ts`) or with an override (`tasks: [bg_remove]`). The tool's form comes from the model's media slots (images, videos, audio), controls and Advanced fields, with the same quote, preflight and budget checks as the Composer, so a new tool needs no UI code. A brand-new task name needs one entry in `Task` (`src/catalog/types.ts`), `TASKS` and a label in `src/i18n/en.json` (`tasks.<name>`).
 
+## Editor capabilities (masks, expand, segmentation)
+
+The image editor's AI actions (`docs/editor-pro/README.md`, "AI actions") pick models by task. Labels
+that map onto them: `inpainting` / `inpaint` → `edit` (with a mask field), `object-removal` /
+`image-eraser` → `erase`, `outpainting` / `image-expand` → `outpaint`, `image-segmentation` →
+`segment`, `relighting` → `relight`, `replace-background` → `bg_replace`, `face-restoration` →
+`face_restore`, `layer-decomposition` / `layerize` → `layer_decompose` (the task names themselves
+work too). Any `edit` model also stands in for Fill, Remove, Expand, Replace background and Relight:
+without a mask field it gets the crop and Ecru keeps the unselected pixels itself.
+
+A field named `*mask*` is the mask slot. Say how the endpoint reads it with `x-ecru` on that property
+(defaults: white = change, a grey image):
+
+```yaml
+mask_url:
+  type: string
+  format: uri
+  x-ecru: { polarity: black_edits, format: bw } # black marks the area (Ideogram)
+```
+
+`format: alpha` is a mask whose transparent pixels mark the area (OpenAI), `alpha_in_image` puts the
+area into the input image's alpha and sends no mask field. An outpaint endpoint names how it takes the
+new canvas on the schema root:
+
+```yaml
+schema:
+  type: object
+  x-ecru:
+    expand:
+      {
+        shape: pixels_per_side,
+        left: expand_left,
+        right: expand_right,
+        top: expand_top,
+        bottom: expand_bottom,
+      }
+    # or { shape: canvas_and_position, size: canvas_size, position: original_image_location }
+    # or { shape: aspect_ratio, field: aspect_ratio, options: ["1:1", "16:9"] }
+    # or { shape: ratio_per_side, left: …, right: …, top: …, bottom: … } (multiples of the side)
+    # or { shape: target_size, field: resolution, options: ["2048x1152"] }
+```
+
+Overrides take the same as `media.mask` (`{ field, polarity, format }`, a dotted `field` such as
+`mask.image_url` nests it) and `expand`. A segmentation endpoint (`segment`) must return the mask as
+its image output (switch an overlay off with a `const`, e.g. WaveSpeed SAM 3's `apply_mask: false`);
+masks in another output field are not read by the router. `erase`, `outpaint` and `segment` need the
+editor and are not offered on the Tools page.
+
 ## Inline reference limits (`references`, optional)
 
 Providers that take reference images only inline (the router's `[upload] type = "data_uri"`, or no `[upload]`) and document a size limit declare it:

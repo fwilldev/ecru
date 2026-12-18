@@ -136,6 +136,24 @@ losslessly, `editor::to_webp`). The asset's setting `editor.recipe.<id>` holds
 `{"v":2,"kind":"document","doc":"<id>"}`, and the document row records the saved asset. Saving never
 changes the source.
 
+## AI actions
+
+The prompt bar floats under the selection and docks to the bottom of the stage without one (hide it
+with its arrow, reopen with **AI**). Pick an action, type the prompt, choose the model (one row per
+model, providers as radio rows), the number of variants and press **Run**: the price is shown before
+the click, and the run goes through the normal job path (preflight, budget, activity entry, spend).
+Actions that no configured provider can do say which task they need and offer **Set up a provider**;
+actions that need a selection are disabled without one.
+
+A result becomes a **generative layer** above everything, transparent outside the blend mask. The
+variants strip shows every variant (click to switch, hold the eye to compare, **Regenerate** for one
+more, the bin to discard, **Accept** to close it). The layer's Properties show the action and model,
+the prompt to change and **Regenerate** with its price. Select by text turns the segmentation into a
+selection (with the current replace / add / subtract / intersect mode), Remove background adds a
+copy with a mask, Split into layers adds one layer per result, Extract to layer copies the selected
+pixels locally and can fill the hole with Remove. Details and the pipeline:
+[editor-pro/README.md](editor-pro/README.md#ai-actions-p2).
+
 ## Tests
 
 - Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,

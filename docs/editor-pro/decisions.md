@@ -198,3 +198,38 @@ build), libx264, libx265, libsvtav1, libvpx, VideoToolbox, AudioToolbox; 488 fil
 8. **WebP** is saved lossless: WebKit cannot encode WebP, the `image` crate has no lossy encoder.
 9. The editor's dev hook `window.ecruEditor` (dev builds only) opens the mask mode, reads the state
    and runs the GPU blend check for the smoke test.
+
+## D6 AI actions: one pipeline, edit models stand in, results as generative layers (P2)
+
+1. **Region and masks** (`ai/region.ts`): the selection's bounds grow by half their longer side
+   (CropAndStitch's context idea, reimplemented), widened to 512 px where the canvas allows; the crop
+   is sent at a size snapped to multiples of 16 with sides 512…2048 and at most 2.1 MP (no catalog
+   entry states its own size rule yet; a per-model rule is left for later). The model gets the
+   selection grown by 2 % of the region (≥ 4 px); the result is composited through the selection
+   grown by half that and feathered by the other half. A soft falloff mask is computed for templates
+   with differential diffusion but not sent yet.
+2. **Edit models stand in** for Fill, Remove, Expand, Replace background and Relight when no model
+   with the action's own task is configured. Models with a mask field get the mask; models without
+   get the crop only (Remove and Expand with an automatic instruction) and Ecru keeps everything
+   outside the blend mask. No "marked copy" (a drawn outline on the image) is sent.
+3. **Inputs are library assets.** The crop and the mask are imported through `asset_import` (activity
+   source `editor`) so the router's per-provider upload resolves them like Composer references. They
+   stay in the library (left for later: hide or clean up editor inputs).
+4. **Generative layer** = the blended result as the layer's pixels (`{file}` once autosaved) plus
+   `gen`: action, prompt, provider, model, region, `mask` (the repainted area at region size, file
+   `<layer>-gmask`), every variant (`{asset}` = the raw job result; `{file}` in the preview), the
+   chosen index and the job ids. Switching a variant re-blends the raw result (one undo step with
+   pixel patches). Regenerate renders the layers below from the document. The seed is not stored
+   (providers randomise when none is sent).
+5. **Expand** grows the canvas first (its own undo step, `cropDocument` with negative offsets) and
+   repaints the new border plus a 2 % overlap. Outpaint endpoints get the old image and the `expand`
+   fields; edit models get the grown canvas with the new area filled grey and the border as the mask.
+   Ratio-only endpoints (`aspect_ratio`, `target_size`) cannot grow every side alike, so "+25 %" is
+   hidden for them. An endpoint's own aspect-ratio field is dropped when expand fields decide.
+6. **Select by text** reads the endpoint's image output as a b/w mask. fal's SAM 3 returns `masks[]`,
+   which the pinned router's fal result does not read (`/images`, `/image`, `/video`, `/audio`): not
+   wired. WaveSpeed SAM 3 with `apply_mask: false` returns the mask as its output: wired.
+7. **Price** before Run is the catalog estimate (with placeholder asset ids); the provider's free quote
+   is not called because it would need the uploads first.
+8. **Browser preview and sample scenarios** run `ai/mock.ts` (synthetic results, no uploads, no jobs)
+   with `ai/samples.ts` models; the live scenario never does.

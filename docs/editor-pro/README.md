@@ -46,7 +46,7 @@ the state of each phase in [PROGRESS.md](PROGRESS.md), phase reports in
 | `alpha_in_image` | `black_edits`           | the input image with the area made transparent | BFL alternative                  |
 
 `decodeMask` reads a provider's mask (e.g. a segmentation result) back into coverage. Examples are
-from the research notes and are verified per endpoint when P2 wires it.
+from the research notes; the wired endpoints are listed in the P2 report.
 
 ## Catalog capabilities
 
@@ -55,6 +55,46 @@ from the research notes and are verified per endpoint when P2 wires it.
 `v_bg_remove`. Inpaint stays `edit` + `media.mask`; prompt video edits stay `v2v`.
 `media.mask_video` describes a mask video, `expand` (`ExpandSpec`) how an outpaint endpoint takes the
 new canvas: pixels per side, canvas size + position, aspect ratio, ratio per side, or target size.
+
+Packages declare them in the schema (`x-ecru: { polarity, format }` on the mask property,
+`x-ecru: { expand }` on the schema root) or in an override (`media.mask`, `expand`); task labels such
+as `inpainting`, `object-removal`, `outpainting`, `image-segmentation`, `relighting`,
+`replace-background`, `face-restoration` and `layer-decomposition` map onto the tasks
+(`docs/adding-a-provider.md`, "Editor capabilities"). `erase`, `outpaint` and `segment` need the
+editor and stay off the Tools page.
+
+## AI actions (P2)
+
+`src/features/editor/ai/`: `actions.ts` (which models run an action, why one is unavailable, the job
+input), `region.ts` (region, size snapping, the three masks, blending), `run.ts` (the runner),
+`mask.ts` (adapters), `PromptBar.tsx` (prompt bar, variants strip, generative layer panel),
+`state.ts` (phase and strip), `mock.ts` + `samples.ts` (browser preview only).
+
+| Action              | Catalog task (own models) | Edit models stand in | Result                              |
+| ------------------- | ------------------------- | -------------------- | ----------------------------------- |
+| Fill                | `edit` with a mask        | yes                  | generative layer                    |
+| Remove              | `erase`                   | yes (auto prompt)    | generative layer                    |
+| Expand              | `outpaint` (`expand`)     | yes (mask on border) | canvas grows, generative layer      |
+| Replace background  | `bg_replace`              | yes (inverted mask)  | generative layer                    |
+| Remove background   | `bg_remove`               | no                   | copy with a mask from the cut-out   |
+| Relight             | `relight`                 | yes                  | generative layer                    |
+| Improve detail      | refiners (`refinerOf`)    | no                   | generative layer, strength 15–45 %  |
+| Restore face        | `face_restore`            | no                   | generative layer                    |
+| Upscale             | `upscale`                 | no                   | generative layer at the higher res. |
+| Edit by instruction | `edit`                    | –                    | generative layer (whole canvas)     |
+| Select by text      | `segment`                 | no                   | selection (replace/add/…)           |
+| Extract to layer    | local, free               | –                    | raster layer (+ optional Remove)    |
+| Split into layers   | `layer_decompose`         | no                   | one raster layer per result         |
+
+Pipeline per run: selection bounds grown by half their longer side (at least 512 px where the canvas
+allows) → crop size snapped to 16 px multiples, 512…2048 px sides, ≤ 2.1 MP → composite rendered,
+cropped and resized → the grown mask (2 % of the region, ≥ 4 px) encoded for the endpoint's
+`MaskSpec`, or kept by Ecru when the model has no mask field → crop and mask imported as library
+assets and sent through `live.run` (preflight, budget, activity log with source `editor`, spend) →
+results resized back and composited through the blend mask (half the growth, feathered by the other
+half) → a generative layer at the region whose `gen` keeps action, prompt, model, region, the mask
+file, every variant and the job ids. Regenerate re-renders the layers below from the document, never
+from the flattened file.
 
 ## State per phase
 
@@ -65,6 +105,9 @@ new canvas: pixels per side, canvas size + position, aspect ratio, ratio per sid
   `actions.ts`, `Stage.tsx`, `Workspace.tsx`, `panels/`, `Editor.tsx` (entry points). Rust:
   `editor.rs` (document and file commands, WebP), `db.rs` (`editor_documents`).
 
+- **P2 (done, chat and new ComfyUI templates left for later):** AI actions on the image, see above
+  and `docs/phase-reports/editor-pro-p2.md`.
+
 ## Tools for re-measuring
 
 - `docs/editor-pro/spikes/ort-bench/`: standalone Cargo project (not part of the app) timing SAM 2.1
@@ -74,3 +117,6 @@ new canvas: pixels per side, canvas size + position, aspect ratio, ratio per sid
   modes through the real compositor vs the TypeScript reference. Start `pnpm exec vite --port 5651`,
   then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`. The P0
   compositor spike page was removed in P1 (its numbers stay in decisions D2).
+- `scripts/smoke-editor-p2.mjs`: every AI action against the browser preview's stand-in results
+  (`pnpm exec vite --port 5652`, then `node scripts/smoke-editor-p2.mjs http://localhost:5652
+docs/report-editor-pro/p2`).

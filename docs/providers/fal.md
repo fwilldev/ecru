@@ -29,6 +29,8 @@ The router (v0.1.0) ships a **built-in fal spec** (`providers/fal.toml` in the r
 
 `catalog.yaml` is **static**: fal's model list has no input schemas and its pricing API needs a key. Eight endpoints: the five LoRA image endpoints above, Wan 2.2 A14B T2V LoRA, and FLUX.1 [dev]/[schnell] without LoRAs. Schemas are the OpenAPI inputs with `$ref`/`anyOf` flattened and `sync_mode` dropped (`src/catalog/packages.test.ts` checks every field against the OpenAPI). Prices are tiers per `image_size` (megapixels of the preset × the per-MP price), marked as lower bounds (`floor`) because `num_images`, custom sizes and large LoRAs cost more. Content: `filtered` (fal's safety checker, `enable_safety_checker` in every image schema).
 
+**Editor endpoints (Editor Pro P2, 2026-12-18):** FLUX.1 Fill [pro] and Qwen Image Edit Inpaint (`edit` + mask), FLUX.1 Erase [pro], Object Removal and Bria Eraser (`erase`), Bria Expand (`canvas_and_position`) and FLUX.2 [pro] Outpaint (`pixels_per_side`), BiRefNet v2 (`bg_remove`), IC-Light v2 (`relight`, its conditioning mask hidden), Bria Replace Background (`bg_replace`, reference image hidden), CodeFormer (`face_restore`) and Qwen-Image-Layered (`layer_decompose`). Same OpenAPI source (`fixtures/raw/openapi/`); prices from the model pages (Bria's page lists only group prices: $0.04 per image assumed). SAM 3 (`fal-ai/sam-3/image`, fixture kept) is not listed: its mask comes back in `masks`, which the pinned router's fal result does not read.
+
 ## Training (`training.yaml`)
 
 fal's trainers are managed: fal's base model, a price per step, no GPU choice (GPU choice exists only
