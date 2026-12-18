@@ -763,7 +763,18 @@
     "lipsync": "Lipsync",
     "upscale": "Upscale",
     "bg_remove": "Cutout",
-    "hires": "Hires"
+    "hires": "Hires",
+    "erase": "Erase",
+    "outpaint": "Expand",
+    "segment": "Segment",
+    "relight": "Relight",
+    "bg_replace": "New background",
+    "face_restore": "Face restore",
+    "interpolate": "Interpolate",
+    "layer_decompose": "Split into layers",
+    "v_erase": "Video erase",
+    "v_segment": "Video segment",
+    "v_bg_remove": "Video cutout"
   },
   "price": {
     "image": "{{price}}/img",

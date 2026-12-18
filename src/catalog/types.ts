@@ -13,7 +13,26 @@ export type Task =
   | "upscale"
   | "bg_remove"
   /** Upscale plus a low-denoise refine pass (ComfyUI hires templates); see `src/features/hires`. */
-  | "hires";
+  | "hires"
+  // Editor Pro capabilities (docs/editor-pro/README.md). Inpaint stays `edit` + `media.mask`; prompt
+  // edits of a video stay `v2v`.
+  /** Remove the masked area without a prompt. */
+  | "erase"
+  /** Grow the canvas and fill the new area; `expand` names how the endpoint takes the new size. */
+  | "outpaint"
+  /** Promptable segmentation (text, points, boxes) returning masks. */
+  | "segment"
+  | "relight"
+  | "bg_replace"
+  | "face_restore"
+  /** Frame interpolation (higher frame rate). */
+  | "interpolate"
+  /** Split an image into layers. */
+  | "layer_decompose"
+  /** Video erase with a mask video (`media.mask_video`). */
+  | "v_erase"
+  | "v_segment"
+  | "v_bg_remove";
 
 export type Modality = "image" | "video" | "audio";
 
@@ -41,9 +60,38 @@ export interface MediaSlots {
   images?: MediaSlot[];
   videos?: MediaSlot[];
   audio?: MediaSlot[];
-  /** A black/white mask (white = repaint) painted in the Composer over the image. */
-  mask?: { field: string; required?: boolean };
+  /** The mask painted in the Composer or selected in the editor over the image. */
+  mask?: MaskSpec;
+  /** A mask video for video erase / inpaint, rendered by the core from per-frame masks. */
+  mask_video?: MaskSpec;
 }
+
+/**
+ * How an endpoint takes its mask. `polarity` names which carrier value marks the area to change:
+ * `white_edits` = high values (255) edit, `black_edits` = low values (0) edit. The carrier is the
+ * grey value for `bw`, the alpha of a separate mask image for `alpha`, and the alpha of the input
+ * image itself for `alpha_in_image` (no separate field is sent then). Missing = `white_edits`, `bw`.
+ * Adapters: `src/features/editor/ai/mask.ts`.
+ */
+export interface MaskSpec {
+  field: string;
+  required?: boolean;
+  polarity?: "white_edits" | "black_edits";
+  format?: "bw" | "alpha" | "alpha_in_image";
+}
+
+/** The five ways outpaint endpoints take the new canvas (research file, section "Outpaint"). */
+export type ExpandSpec =
+  /** Pixels added per side, e.g. fal flux-2-pro/outpaint `expand_left`…`expand_bottom`. */
+  | { shape: "pixels_per_side"; left: string; right: string; top: string; bottom: string }
+  /** New canvas size plus where the original sits, e.g. Bria expand `canvas_size` + `original_image_location`. */
+  | { shape: "canvas_and_position"; size: string; position: string }
+  /** Target aspect ratio only, e.g. DeepInfra Bria/expand, Luma reframe. */
+  | { shape: "aspect_ratio"; field: string; options?: string[] }
+  /** Multiples of the original size per side, e.g. Kling outpainting. */
+  | { shape: "ratio_per_side"; left: string; right: string; top: string; bottom: string }
+  /** Target resolution, e.g. Ideogram reframe. */
+  | { shape: "target_size"; field: string; options?: string[] };
 
 /** Common controls mapped onto the model's own field names. */
 export type Control =
@@ -146,6 +194,8 @@ export interface CatalogModel {
   required?: string[];
   /** Conditional schema keywords (`if`/`then`/`else`/`allOf`/`oneOf`/`anyOf`), passed through unchanged. */
   conditions?: Record<string, unknown>;
+  /** How an `outpaint` endpoint takes the new canvas. */
+  expand?: ExpandSpec;
   /** ComfyUI template: the job input is this graph with the Composer's values (`renderWorkflow`). */
   workflow?: Workflow;
 }
