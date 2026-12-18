@@ -248,5 +248,315 @@
       "prompt",
       "image"
     ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "bria/fibo-edit/genfill",
+    "name": "Bria FIBO Edit GenFill",
+    "family": "bria-fibo",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_image",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image",
+      "mask_image",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "bria/eraser",
+    "name": "Bria Eraser",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_image",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image",
+      "mask_image"
+    ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "wavespeed-ai/image-eraser",
+    "name": "Image Eraser",
+    "family": "image-eraser",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "The format of the output image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask_image"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.025
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image"
+    ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "bria/expand",
+    "name": "Bria Expand",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "preserve_alpha": {
+        "type": "boolean",
+        "description": "Preserve existing transparency in the input image.",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image",
+      "aspect_ratio"
+    ],
+    "expand": {
+      "field": "aspect_ratio",
+      "options": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9"
+      ],
+      "shape": "aspect_ratio"
+    }
+  },
+  {
+    "provider": "wavespeed",
+    "model": "wavespeed-ai/sam3-image",
+    "name": "SAM 3",
+    "family": "sam3",
+    "modality": "image",
+    "tasks": [
+      "segment"
+    ],
+    "controls": [],
+    "extra": {
+      "box_prompts": {
+        "type": "json",
+        "description": "Bounding boxes defining rectangular regions for segmentation."
+      },
+      "point_prompts": {
+        "type": "json",
+        "description": "Point coordinates marking locations for segmentation (foreground or background)."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "apply_mask": false,
+      "output_format": "png"
+    },
+    "required": [
+      "image"
+    ]
   }
 ]

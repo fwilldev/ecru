@@ -196,6 +196,255 @@
       "tasks": [
         "image-to-video"
       ]
+    },
+    {
+      "family": "bria-fibo",
+      "id": "bria/fibo-edit/genfill",
+      "modality": "image",
+      "name": "Bria FIBO Edit GenFill",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "The source image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_image": {
+            "description": "Mask image that marks the region to fill.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Describe what should be generated inside the masked area.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "mask_image",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "bria",
+      "id": "bria/eraser",
+      "modality": "image",
+      "name": "Bria Eraser",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "The URL of the image to erase.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_image": {
+            "description": "The URL of the mask image to generate an image from.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "mask_image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "object-removal"
+      ]
+    },
+    {
+      "family": "image-eraser",
+      "id": "wavespeed-ai/image-eraser",
+      "modality": "image",
+      "name": "Image Eraser",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "The image to generate an image from.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask_image": {
+            "description": "The mask image to indicate the area to be erased (white = erase, black = keep).",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the output image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The text prompt for specifying the objects or areas to be removed from the image.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "object-removal"
+      ]
+    },
+    {
+      "family": "bria",
+      "id": "bria/expand",
+      "modality": "image",
+      "name": "Bria Expand",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "Target aspect ratio for the expanded image.",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "The URL of the image to expand.",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "Optional English description of content to avoid.",
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "default": true,
+            "description": "Preserve existing transparency in the input image.",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Optional English prompt for the expanded area. Leave empty for automatic guidance.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Optional random seed for reproducible generation.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "aspect_ratio"
+        ],
+        "type": "object",
+        "x-ecru": {
+          "expand": {
+            "field": "aspect_ratio",
+            "options": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9"
+            ],
+            "shape": "aspect_ratio"
+          }
+        }
+      },
+      "tasks": [
+        "outpainting"
+      ]
+    },
+    {
+      "family": "sam3",
+      "id": "wavespeed-ai/sam3-image",
+      "modality": "image",
+      "name": "SAM 3",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "apply_mask": {
+            "const": false,
+            "description": "Whether to overlay the segmentation mask on the original image",
+            "type": "boolean"
+          },
+          "box_prompts": {
+            "description": "Bounding boxes defining rectangular regions for segmentation.",
+            "type": "array"
+          },
+          "image": {
+            "description": "URL of the image to segment and analyze",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "const": "png",
+            "description": "Output image format for the segmented result",
+            "type": "string"
+          },
+          "point_prompts": {
+            "description": "Point coordinates marking locations for segmentation (foreground or background).",
+            "type": "array"
+          },
+          "prompt": {
+            "description": "Text description to guide which objects or regions to segment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-segmentation"
+      ]
     }
   ],
   "lora": null,

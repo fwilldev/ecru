@@ -122,3 +122,148 @@ models:
           description: The container of the output video (mov is for post-production; some players cannot play it).
           default: mp4
           enum: [mp4, mov]
+  # Editor Pro P2 (2026-12-18): inpaint, erase, expand and segmentation for the image editor.
+  - id: bria/fibo-edit/genfill
+    name: Bria FIBO Edit GenFill
+    family: bria-fibo
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - unit: per_image
+        price: 0.04
+    schema:
+      type: object
+      required: [image, mask_image, prompt]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: The source image to edit.
+        mask_image:
+          type: string
+          format: uri
+          description: Mask image that marks the region to fill.
+        prompt:
+          type: string
+          description: Describe what should be generated inside the masked area.
+  - id: bria/eraser
+    name: Bria Eraser
+    family: bria
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - unit: per_image
+        price: 0.04
+    schema:
+      type: object
+      required: [image, mask_image]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: The URL of the image to erase.
+        mask_image:
+          type: string
+          format: uri
+          description: The URL of the mask image to generate an image from.
+  - id: wavespeed-ai/image-eraser
+    name: Image Eraser
+    family: image-eraser
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - unit: per_image
+        price: 0.025
+    schema:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: The image to generate an image from.
+        mask_image:
+          type: string
+          format: uri
+          description: The mask image to indicate the area to be erased (white = erase, black = keep).
+        prompt:
+          type: string
+          description: The text prompt for specifying the objects or areas to be removed from the image.
+        output_format:
+          type: string
+          description: The format of the output image.
+          default: jpeg
+          enum: [jpeg, png, webp]
+  - id: bria/expand
+    name: Bria Expand
+    family: bria
+    modality: image
+    tasks: [outpainting]
+    pricing:
+      - unit: per_image
+        price: 0.04
+    schema:
+      type: object
+      required: [image, aspect_ratio]
+      x-ecru:
+        expand:
+          shape: aspect_ratio
+          field: aspect_ratio
+          options: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: The URL of the image to expand.
+        aspect_ratio:
+          type: string
+          description: Target aspect ratio for the expanded image.
+          default: "1:1"
+          enum: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]
+        prompt:
+          type: string
+          description: Optional English prompt for the expanded area. Leave empty for automatic guidance.
+        negative_prompt:
+          type: string
+          description: Optional English description of content to avoid.
+        preserve_alpha:
+          type: boolean
+          description: Preserve existing transparency in the input image.
+          default: true
+        seed:
+          type: integer
+          description: Optional random seed for reproducible generation.
+  - id: wavespeed-ai/sam3-image
+    name: SAM 3
+    family: sam3
+    modality: image
+    tasks: [image-segmentation]
+    pricing:
+      - unit: per_image
+        price: 0.005
+    schema:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          format: uri
+          description: URL of the image to segment and analyze
+        prompt:
+          type: string
+          description: Text description to guide which objects or regions to segment
+        point_prompts:
+          type: array
+          description: Point coordinates marking locations for segmentation (foreground or background).
+        box_prompts:
+          type: array
+          description: Bounding boxes defining rectangular regions for segmentation.
+        # Ecru reads the mask itself: no overlay on the image.
+        apply_mask:
+          type: boolean
+          const: false
+          description: Whether to overlay the segmentation mask on the original image
+        output_format:
+          type: string
+          const: png
+          description: Output image format for the segmented result

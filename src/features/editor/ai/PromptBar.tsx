@@ -102,7 +102,10 @@ export function PromptBar({ c }: { c: Ctx }) {
   const models = modelsFor(action, catalog);
   const model = models.find((m) => offerKey(m) === offers[action]) ?? models[0];
   const blocked = unavailable(action, catalog, hasSel);
-  const sides = action === "expand" ? expandSides(preset, doc.width, doc.height) : undefined;
+  // Ratio-only endpoints cannot grow every side alike.
+  const ratioOnly = model?.expand?.shape === "aspect_ratio" || model?.expand?.shape === "target_size";
+  const shape: ExpandPreset = ratioOnly && preset === "grow" ? "1:1" : preset;
+  const sides = action === "expand" ? expandSides(shape, doc.width, doc.height) : undefined;
   const bounds = hasSel && sel ? selBounds(sel) : null;
   const size = snapSize(bounds?.w ?? doc.width, bounds?.h ?? doc.height);
   const spec = model && {
@@ -231,9 +234,9 @@ export function PromptBar({ c }: { c: Ctx }) {
             <Select
               compact
               aria-label={t("editorAi.expandTo")}
-              value={preset}
+              value={shape}
               onValueChange={(v) => setPreset(v as ExpandPreset)}
-              options={EXPAND_PRESETS.map((p) => ({
+              options={EXPAND_PRESETS.filter((p) => !ratioOnly || p !== "grow").map((p) => ({
                 value: p,
                 label: p === "grow" ? t("editorAi.expandGrow") : p,
               }))}

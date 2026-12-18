@@ -651,7 +651,7 @@ describe("affiliate-priority packages built from public docs (untested with a re
 
   it("WaveSpeed: every model and field appears in its public model doc", () => {
     const entries = entriesOf("wavespeed");
-    expect(entries.length).toBe(3);
+    expect(entries.length).toBe(8);
     for (const e of entries) {
       const doc = Object.values(docs).find((d) => d.startsWith(`# ${e.id}\n`));
       expect(doc, e.id).toBeDefined();
