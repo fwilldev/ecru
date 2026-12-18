@@ -14,6 +14,7 @@ import {
   polygonSel,
   rectSel,
   selBounds,
+  selOutline,
   shrinkSel,
   smoothSel,
   wandSel,
@@ -114,5 +115,26 @@ describe("morphology", () => {
     expect(e[2 * 10 + 2]).toBe(1);
     expect(e[5 * 10 + 5]).toBe(0);
     expect(e[0]).toBe(0);
+  });
+
+  it("outlines a selection as merged runs along pixel borders", () => {
+    const s = rectSel(10, 10, { x: 2, y: 3, w: 6, h: 4 });
+    const runs = Array.from(selOutline(s), Number);
+    const segs: number[][] = [];
+    for (let i = 0; i < runs.length; i += 4) segs.push(runs.slice(i, i + 4));
+    expect(segs).toHaveLength(4);
+    expect(segs).toContainEqual([2, 3, 8, 3]);
+    expect(segs).toContainEqual([2, 7, 8, 7]);
+    expect(segs).toContainEqual([2, 3, 2, 7]);
+    expect(segs).toContainEqual([8, 3, 8, 7]);
+    expect(selOutline(s)).toBe(selOutline(s));
+    expect(selOutline(emptySel(4, 4))).toHaveLength(0);
+  });
+
+  it("caches scans per selection object", () => {
+    const s = rectSel(10, 10, { x: 1, y: 1, w: 2, h: 2 });
+    expect(selBounds(s)).toBe(selBounds(s));
+    expect(isEmpty(s)).toBe(false);
+    expect(isEmpty(emptySel(3, 3))).toBe(true);
   });
 });

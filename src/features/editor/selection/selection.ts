@@ -20,9 +20,26 @@ export const allSel = (w: number, h: number): Sel => ({
   data: new Uint8Array(w * h).fill(255),
 });
 
+/**
+ * Per-selection results of full scans. A selection is replaced, never changed in place, once it is
+ * in the store, so its object identity is the cache key: render paths (prompt bar, overlay) ask for
+ * these on every frame, and a scan of a photo-sized selection costs tens of milliseconds.
+ */
+const emptyCache = new WeakMap<Sel, boolean>();
+const boundsCache = new WeakMap<Sel, { x: number; y: number; w: number; h: number } | null>();
+const outlineCache = new WeakMap<Sel, Float32Array>();
+
 export function isEmpty(s: Sel): boolean {
-  for (let i = 0; i < s.data.length; i++) if (s.data[i]) return false;
-  return true;
+  const hit = emptyCache.get(s);
+  if (hit !== undefined) return hit;
+  let empty = true;
+  for (let i = 0; i < s.data.length; i++)
+    if (s.data[i]) {
+      empty = false;
+      break;
+    }
+  emptyCache.set(s, empty);
+  return empty;
 }
 
 export function combine(cur: Sel | null, shape: Sel, mode: SelectMode): Sel {
@@ -51,6 +68,14 @@ export function invertSel(s: Sel): Sel {
 
 /** Bounding box of the non-zero pixels; null when empty. */
 export function selBounds(s: Sel): { x: number; y: number; w: number; h: number } | null {
+  const hit = boundsCache.get(s);
+  if (hit !== undefined) return hit;
+  const b = scanBounds(s);
+  boundsCache.set(s, b);
+  return b;
+}
+
+function scanBounds(s: Sel): { x: number; y: number; w: number; h: number } | null {
   let x0 = s.w;
   let y0 = s.h;
   let x1 = -1;
@@ -363,6 +388,56 @@ export function fromChannel(
  * 1 where the 50 % threshold changes between a pixel and its right or lower neighbour.
  */
 export function edgeMap(
+  s: Sel,
+  vw: number,
+  vh: number,
+  map: (x: number, y: number) => [number, number],
+): Uint8Array {
+  return edgeMapAt(s, vw, vh, map);
+}
+
+/**
+ * The selection's outline in document pixels as line segments `[x0, y0, x1, y1, …]` along pixel
+ * borders where coverage crosses 128, with neighbouring unit edges merged into runs. Computed once per
+ * selection; the stage draws it as one path under the view transform, so pan and zoom cost nothing.
+ */
+export function selOutline(s: Sel): Float32Array {
+  const hit = outlineCache.get(s);
+  if (hit) return hit;
+  const { w, h, data } = s;
+  const inside = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < w && y < h && (data[y * w + x] ?? 0) >= 128;
+  const out: number[] = [];
+  // Horizontal borders: between row y - 1 and row y, for y = 0…h.
+  for (let y = 0; y <= h; y++) {
+    let start = -1;
+    for (let x = 0; x <= w; x++) {
+      const edge = x < w && inside(x, y - 1) !== inside(x, y);
+      if (edge && start < 0) start = x;
+      else if (!edge && start >= 0) {
+        out.push(start, y, x, y);
+        start = -1;
+      }
+    }
+  }
+  // Vertical borders: between column x - 1 and column x, for x = 0…w.
+  for (let x = 0; x <= w; x++) {
+    let start = -1;
+    for (let y = 0; y <= h; y++) {
+      const edge = y < h && inside(x - 1, y) !== inside(x, y);
+      if (edge && start < 0) start = y;
+      else if (!edge && start >= 0) {
+        out.push(x, start, x, y);
+        start = -1;
+      }
+    }
+  }
+  const f = Float32Array.from(out);
+  outlineCache.set(s, f);
+  return f;
+}
+
+function edgeMapAt(
   s: Sel,
   vw: number,
   vh: number,

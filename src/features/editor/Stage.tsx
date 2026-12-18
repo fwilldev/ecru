@@ -29,7 +29,7 @@ import { corners, rotateBy, scaleFromCorner, snapBox, bounds } from "./composito
 import { contentSize, findLayer, updateLayer, walk, type Layer } from "./document";
 import {
   combine,
-  edgeMap,
+  selOutline,
   ellipseSel,
   polygonSel,
   rectSel,
@@ -109,10 +109,9 @@ export function Stage({
   const [poly, setPoly] = useState<Pt[]>([]);
   const [guides, setGuides] = useState<{ axis: "x" | "y"; at: number }[]>([]);
   const drag = useRef<Drag | null>(null);
-  const [dragTick, setDragTick] = useState(0);
   const frame = useRef(0);
   const phase = useRef(0);
-  const ants = useRef<{ sel: Sel | null; key: string; edges: Int32Array; w: number } | null>(null);
+  const ants = useRef<{ sel: Sel; path: Path2D } | null>(null);
 
   const doc = useEd(store, (s) => s.doc);
   const view = useEd(store, (s) => s.view);
@@ -173,17 +172,30 @@ export function Stage({
       cancelAnimationFrame(frame.current);
     };
   }, [store]);
-  useEffect(() => drawRef.current(), [box, cursor, poly, guides, dragTick]);
+  useEffect(() => drawRef.current(), [box]);
+  // Cursor, polygon points, snap guides and drag previews (marquee, lasso, guide, gradient) live only
+  // in the 2D overlay: redraw that alone, once per frame, never the layer composite under it.
+  const overlayFrame = useRef(0);
+  const drawOverlayRef = useRef(drawOverlay);
+  drawOverlayRef.current = drawOverlay;
+  const overlaySoon = () => {
+    cancelAnimationFrame(overlayFrame.current);
+    overlayFrame.current = requestAnimationFrame(() => drawOverlayRef.current());
+  };
+  useEffect(() => {
+    overlaySoon();
+    return () => cancelAnimationFrame(overlayFrame.current);
+  }, [cursor, poly, guides]);
 
   // Marching ants.
   useEffect(() => {
     if (!sel || selShow !== "ants") return;
     const id = window.setInterval(() => {
       phase.current = (phase.current + 1) % 8;
-      drawOverlay();
+      drawOverlayRef.current();
     }, 160);
     return () => window.clearInterval(id);
-  });
+  }, [sel, selShow]);
 
   function beforeDoc(s: EdState) {
     const bg = s.opened.layers.find((l) => l.id === "background") ?? s.opened.layers[0];
@@ -214,7 +226,7 @@ export function Stage({
       g.imageSmoothingEnabled = s.view.zoom < 1;
       g.drawImage(tint, x0, y0, Dd.w * s.view.zoom, Dd.h * s.view.zoom);
       g.restore();
-    } else if (s.sel) drawAnts(g, s.sel, (x, y) => cssToDoc(s.view, Dd, box, x, y));
+    } else if (s.sel) drawAnts(g, s.sel);
 
     if (s.tool === "object") drawObject(g, toCss);
     drawGridAndGuides(g, s, box, toCss);
@@ -439,35 +451,37 @@ export function Stage({
     return cv;
   }
 
-  function drawAnts(
-    g: CanvasRenderingContext2D,
-    s: Sel,
-    toDoc: (x: number, y: number) => [number, number],
-  ) {
+  /**
+   * Marching ants: the selection outline (document pixels, built once per selection) as one path
+   * drawn under the view transform, a white line with a dashed black line on top. Pan, zoom and the
+   * animation only re-stroke the cached path; nothing is scanned per frame.
+   */
+  function drawAnts(g: CanvasRenderingContext2D, s: Sel) {
+    if (ants.current?.sel !== s) {
+      const seg = selOutline(s);
+      const path = new Path2D();
+      for (let i = 0; i + 3 < seg.length; i += 4) {
+        path.moveTo(seg[i] as number, seg[i + 1] as number);
+        path.lineTo(seg[i + 2] as number, seg[i + 3] as number);
+      }
+      ants.current = { sel: s, path };
+    }
     const v = store.s.view;
-    const key = `${v.zoom}|${v.panX}|${v.panY}|${box.w}|${box.h}`;
-    if (ants.current?.sel !== s || ants.current.key !== key) {
-      const e = edgeMap(s, box.w, box.h, toDoc);
-      const idx: number[] = [];
-      for (let i = 0; i < e.length; i++) if (e[i]) idx.push(i);
-      ants.current = { sel: s, key, edges: Int32Array.from(idx), w: box.w };
-    }
-    const { edges, w } = ants.current;
-    const img = g.createImageData(box.w, box.h);
-    for (const i of edges) {
-      const x = i % w;
-      const y = (i - x) / w;
-      const on = (x + y + phase.current) % 8 < 4;
-      const v8 = on ? 255 : 0;
-      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v8;
-      img.data[i * 4 + 3] = 255;
-    }
-    // putImageData ignores the transform: draw through a scratch canvas at CSS size.
-    const scratch = document.createElement("canvas");
-    scratch.width = box.w;
-    scratch.height = box.h;
-    ctx2d(scratch).putImageData(img, 0, 0);
-    g.drawImage(scratch, 0, 0, box.w, box.h);
+    const Dd = { w: store.s.doc.width, h: store.s.doc.height };
+    const [ox, oy] = docToCss(v, Dd, box, 0, 0);
+    const z = v.zoom;
+    g.save();
+    g.translate(ox, oy);
+    g.scale(z, z);
+    g.lineWidth = 1 / z;
+    g.strokeStyle = "#fff";
+    g.setLineDash([]);
+    g.stroke(ants.current.path);
+    g.strokeStyle = "#000";
+    g.setLineDash([4 / z, 4 / z]);
+    g.lineDashOffset = -phase.current / z;
+    g.stroke(ants.current.path);
+    g.restore();
   }
 
   function layerCorners(l: Layer): Pt[] {
@@ -929,7 +943,7 @@ export function Stage({
         return;
       case "guide":
         d.at = d.axis === "x" ? p[0] : p[1];
-        setDragTick((x) => x + 1);
+        overlaySoon();
         return;
       case "rotate": {
         const next = rotateBy(d.start.transform, d.from, p, e.shiftKey);
@@ -957,15 +971,15 @@ export function Stage({
       }
       case "rect":
         d.to = p;
-        setDragTick((x) => x + 1);
+        overlaySoon();
         return;
       case "lasso":
         d.pts.push(p);
-        setDragTick((x) => x + 1);
+        overlaySoon();
         return;
       case "gradient":
         d.to = e.shiftKey ? snap45(d.from, p) : p;
-        setDragTick((x) => x + 1);
+        overlaySoon();
         return;
     }
   }
