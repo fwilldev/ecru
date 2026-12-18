@@ -1,6 +1,4 @@
-// Editor Pro P4 smoke (WebKit, browser preview): the Editor page, blank canvas, retouch brushes,
-// spot removal, liquify, distort / perspective, layer effects, rulers / guides / grid, align,
-// presets, export (incl. a PSD round trip), batch, and the minimum window, with screenshots.
+// Editor Pro P4 smoke (WebKit, browser preview): Editor page and P4 tools, with screenshots.
 // Usage: `pnpm exec vite --port 5653`, then
 // `node scripts/smoke-editor-p4.mjs http://localhost:5653 docs/report-editor-pro/p4`.
 /* global document, window */
