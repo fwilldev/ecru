@@ -568,11 +568,11 @@ export function seedActivityMock(assets: Asset[], now = Date.now()) {
   });
 
   // Older generations, enough to page through ("Load more").
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 240; i++) {
     t = now - 5 * DAY - i * 7 * HOUR;
     const failed = i % 9 === 4;
     base({
-      id: `act_sample_old${String(i).padStart(2, "0")}`,
+      id: `act_sample_old${String(i).padStart(3, "0")}`,
       state: failed ? "failed" : "done",
       dismissed: true,
       provider: i % 3 ? "fal" : "spicyapi",

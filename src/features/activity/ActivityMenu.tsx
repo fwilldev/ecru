@@ -107,7 +107,10 @@ function Row({ a, now, onOpen }: { a: Activity; now: number; onOpen: () => void 
           <span className="t-meta t-strong">{titleOf(a, name)}</span>
           <ProjectChip a={a} />
         </div>
-        <div className={cx("t-mono", a.state === "failed" ? "fg-err" : "fg-3")} title={line}>
+        <div
+          className={cx("t-mono", a.state === "failed" ? "fg-err" : a.error ? "act-warn" : "fg-3")}
+          title={line}
+        >
           {line}
         </div>
         {running && <Fraction value={step?.fraction} />}

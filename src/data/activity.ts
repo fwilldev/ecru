@@ -176,9 +176,11 @@ export function currentStep(a: Pick<Activity, "steps">): ActivityStep | undefine
 
 /** The one line under the title: the current step (and its free text), or the error. */
 export function statusLine(a: Activity): string {
-  if (a.state === "failed" && a.error) return a.error.split("\n")[0] ?? a.error;
+  // Failed, or done with some jobs failed ("1 of 3 failed: …").
+  if ((a.state === "failed" || a.state === "done") && a.error)
+    return a.error.split("\n")[0] ?? a.error;
   const s = currentStep(a);
-  if (!s) return translated(`activity.state.${a.state}`);
+  if (!s || a.state === "cancelled") return translated(`activity.state.${a.state}`);
   const label = stepLabel(s);
   return s.detail && KNOWN.has(s.key) && s.state !== "failed" ? `${label} · ${s.detail}` : label;
 }

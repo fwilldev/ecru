@@ -118,3 +118,91 @@ capped at 64 KB.
   updating it); everything else (and every chain or tool entry, which nothing drives any more) ends as
   failed with the step `interrupted`.
 - The log is device state: `.ecru` data exports leave `activities` and `activity_steps` out.
+
+## UI
+
+Every user action shows up at once as an activity entry with its steps, so there is feedback before a
+provider job exists (budget, preflight, LoRA upload, reference prep, submit) and for local work
+(upscale, media tools, imports, chains, training). The contract with the core (types, commands,
+`activity-event`, step keys) is fixed in the Core section; the UI side lives here:
+
+| Part                              | Where                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| Bindings (`activity_*`, event)    | `src/core.ts` (`JobRequest.activityId`, `chainStart(…, activityId)`)     |
+| List helpers, labels, diagnostics | `src/data/activity.ts`                                                   |
+| Core vs. browser preview          | `src/data/activity-log.ts` (`activityApi`, never-throwing `activityLog`) |
+| Preview mock + sample history     | `src/data/activity-mock.ts`                                              |
+| Store slice and actions           | `src/data/store.ts` (`activities`, `activityFilter`, `loadActivity`, …)  |
+| Topbar popover                    | `src/features/activity/ActivityMenu.tsx`                                 |
+| Activity page (`#/activity`)      | `src/features/activity/ActivityPage.tsx`                                 |
+| Settings › Data                   | `src/features/activity/ActivitySettings.tsx`                             |
+
+**Store.** One list, newest first, merged from `activity_list` pages and `activity-event`s (`upsert`:
+a copy older than the one held is ignored, so a late page never overwrites an event). At start the
+newest 200 entries of all projects load for the popover; the Activity page loads 50 per page for its
+filter and "Load more" asks for entries `before` the oldest shown one. Filters are applied on both
+sides (`queryOf` for the core, `matches` for entries that arrive by event). The old asset-derived job
+list and its `jobs.dismissed` setting are gone; running placeholders in the timeline and library stay.
+
+**Who logs what.** A TS flow that calls one core action passes nothing; the core logs it (chat plan
+runs, media tools, local upscale, ZIP export, job retry, training, data export/import). A flow that
+combines several calls, or is pure TS, begins and finishes the entry itself:
+
+- `live.run` (Composer Generate, provider tools, Character Studio, motion): `activity_begin` before the
+  preflight, `activityId` in the request to preflight and every submit. Failures before any job exists
+  finish it as failed at `budget`, `preflight` or `submit`; a submit failing after some jobs went out
+  is added as a failed `submit` step and the running jobs finish the entry. Cancel while preparing stops
+  the flow before the next submit.
+- Hires (`startHires`): begun before the optional Describe call, `activityId` passed to `chain_start`;
+  failures before the chain starts finish it here.
+- Auto-tag (LLM in TS), `importAsset` (`asset_import` is not one of the core's self-logging actions),
+  `importFiles` (several imports as one entry): begun and finished here.
+
+**Popover.** Overview only: preparing/queued/running first, then failed, then the last five done or
+cancelled; dismissed entries never. Rows show state icon, model or title, the translated current step
+with its fraction bar, elapsed time and cost, the project when it is not the open one; Cancel, Retry,
+Dismiss. A row opens the entry on the Activity page, the footer opens the history. The button shows
+the number of active entries and a red dot for failures newer than the last look (popover or page,
+`localStorage` `ecru.activity.seenAt`); it appears with the first entry.
+
+**Activity page.** Not a tab: reached from the popover, the command palette ("Go to Activity") and
+Settings › Data. Left: search, state/kind/provider/project filters, list grouped by day. Right: header
+with times, duration and real or estimated cost; Copy diagnostics, Retry, Open in Composer
+(`recreate` from an output, else from the stored request), Cancel, Dismiss, Delete; the full error with
+the failing step named and highlighted; the step timeline (per job for multi-job runs); request summary
+(prompt, values, reference thumbnails, LoRAs); outputs (click opens them in the Studio); links to the
+LoRA page and chain runs; collapsed "Technical details" with the request and the trace as JSON. Below
+1100 px width list and detail stack with a back button.
+
+**Step labels.** `activity.step.<key>` with the step's params; a missing param falls back to
+`activity.stepBare.<key>`; an unknown key shows `detail ?? key` (forward compatible).
+
+**Secrets.** The core redacts requests and traces; the UI redacts again (`redact`: values of fields
+named like key, token, secret, password, authorization, cookie) before showing or copying them.
+
+**Settings.** Settings › Data › Activity history: retention 7/30/90/365 days or Forever
+(`activity.retentionDays`, default 30, `0` = forever) and Clear history (finished entries only, with a
+confirmation).
+
+### Checks
+
+`pnpm test` covers upsert, filters, paging query, popover order, unseen failures, step labels and
+fallbacks, step grouping, durations, the diagnostics text (incl. redaction), the popover component and
+the Composer flow against a fake `invoke` (begin before preflight, failed at preflight/submit).
+
+`scripts/smoke-activity.mjs` runs against the browser preview (sample data, no core, nothing paid):
+
+```sh
+pnpm exec vite --port 5643
+node scripts/smoke-activity.mjs http://localhost:5643 docs/report-activity
+```
+
+Screenshots in `docs/report-activity/`:
+
+- `1-popover.png`, `2-popover-after-generate.png`: overview, and a new entry right after Generate
+- `3-page-preflight-failure.png`: a run that failed in the preflight, failing step highlighted
+- `4-page-multi-job.png`: three jobs, one failed, grouped per job
+- `5-page-training.png`: running training with its pod phase and the LoRA link
+- `6-technical-details.png`: long provider error, request and trace JSON
+- `7-narrow-detail.png`: narrow window, detail with back button
+- `8-settings.png`: Settings › Data › Activity history

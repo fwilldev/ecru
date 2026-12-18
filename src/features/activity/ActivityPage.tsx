@@ -66,8 +66,6 @@ const SEARCH_MS = 250;
 const TONE: Partial<Record<Activity["state"], Tone>> = {
   done: "ok",
   failed: "err",
-  queued: "warn",
-  preparing: "warn",
   running: "info",
 };
 
@@ -314,7 +312,7 @@ function ActivityList({
                           <span
                             className={cx(
                               "t-mono t-meta",
-                              a.state === "failed" ? "fg-err" : "fg-3",
+                              a.state === "failed" ? "fg-err" : a.error ? "act-warn" : "fg-3",
                             )}
                           >
                             {statusLine(a)}
