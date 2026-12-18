@@ -10,6 +10,7 @@ shows this file under Settings › About › Third-party notices.
 - Real-ESRGAN ncnn-vulkan, © Xintao Wang, MIT licence; model realesrgan-x4plus, BSD-3-Clause.
 - Windows only: `vcomp140.dll`, Microsoft Visual C++ redistributable (OpenMP runtime).
 - Fonts under the SIL Open Font License 1.1 (texts in `public/licenses/`).
+- ag-psd 34.2.6, © Agamnentzar, MIT licence, with its dependencies pako (© Andrey Tupitsin, Vitaly Puzrin; MIT and Zlib licences) and base64-js (© Jameson Little, MIT licence). Reads and writes PSD files in the image editor.
 
 ## Editor models (downloaded on first use, not bundled)
 

@@ -107,9 +107,7 @@ export class RetouchStroke {
     const work = this.work as ImageData;
     const img: Img = { data: work.data, w: work.width, h: work.height };
     const rad = this.radius * (this.opts.pressure ? Math.max(0.05, pressure) : 1);
-    const next: Pt = this.pos
-      ? smooth(this.pos, p, (this.opts.smoothing / 100) * rad * 1.5)
-      : p;
+    const next: Pt = this.pos ? smooth(this.pos, p, (this.opts.smoothing / 100) * rad * 1.5) : p;
     this.pos = next;
     const opts = {
       mode: this.tool as DabMode,
@@ -192,7 +190,11 @@ export class RetouchStroke {
       const k = this.opts.opacity / 100;
       const cover = new Uint8ClampedArray(r.w * r.h).map((_, i) => (cov[i * 4 + 3] ?? 0) * k);
       const out = heal(src, before.data, cover, r.w, r.h, Math.max(4, this.radius));
-      ctx2d(this.target).putImageData(new ImageData(new Uint8ClampedArray(out), r.w, r.h), r.x, r.y);
+      ctx2d(this.target).putImageData(
+        new ImageData(new Uint8ClampedArray(out), r.w, r.h),
+        r.x,
+        r.y,
+      );
     }
     const after = ctx2d(this.target).getImageData(r.x, r.y, r.w, r.h);
     this.base.width = 0;

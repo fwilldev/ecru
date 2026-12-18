@@ -119,6 +119,28 @@ section, `SelectDialogs.tsx`, `ObjectOptions.tsx`) and `tools/objectSelect.ts`.
 | Refine edge (smooth, feather, shift, decontaminate) | Select › Refine edge…              | – (pure TypeScript)          |
 | Model manager                                       | Settings › Local › Editor models   | all of the above             |
 
+## Classic tools, second round (P4)
+
+Decisions D8. Everything runs in the WebView and the compositor; no new model, no new provider.
+
+| Feature                                    | Where                               | Code                                                        |
+| ------------------------------------------ | ----------------------------------- | ----------------------------------------------------------- |
+| Editor page (main navigation)              | tab Editor, ⌘9                      | `home/EditorHome.tsx`, `Editor.tsx` (`openDraft`, …)        |
+| Blank canvas, documents without a source   | Editor page                         | `Workspace.tsx › blankDocument`, `editor.rs › check`        |
+| Clone stamp, healing brush                 | tools S, J                          | `tools/retouchStroke.ts`, `tools/retouch.ts › heal`         |
+| Spot removal (local Remove)                | tool slot with clone / heal         | `tools/retouchTools.ts › spotRemove`                        |
+| Dodge, burn, sponge, blur, sharpen, smudge | tools ⇧O, ⇧R                        | `tools/retouch.ts › applyDab`                               |
+| Layer effects                              | Properties › Effects                | `panels/Effects.tsx`, `compositor.ts › effects`, `EFFECT`   |
+| Distort, perspective                       | move tool options                   | `compositor/perspective.ts`, `CONTENT` shader               |
+| Liquify                                    | tool ⌘⇧X                            | `tools/liquify.ts`, `pixels.ts` (fields), `CONTENT`         |
+| Rulers, guides, grid, snapping             | View menu                           | `tools/guides.ts`, `tools/layout.ts`                        |
+| Align, distribute                          | move tool options                   | `tools/layout.ts`, `actions.ts › alignPicked`               |
+| Linked masks                               | Properties › Mask                   | `Stage.tsx` (move), `actions.ts › shiftLayer`               |
+| PSD import / export                        | Editor page, Export                 | `psd.ts` (ag-psd)                                           |
+| Export dialog                              | Image › Export…                     | `panels/ExportDialog.tsx`, `editor.rs › editor_export_file` |
+| Batch adjustments                          | Image › Batch apply adjustments…    | `panels/BatchDialog.tsx`                                    |
+| User presets (adjustments, AI actions)     | Properties › My presets, prompt bar | `userPresets.ts`, `panels/Presets.tsx`                      |
+
 ## State per phase
 
 - **P1 (done):** the layer editor itself, see [docs/editor.md](../editor.md) (document format,
@@ -134,11 +156,16 @@ section, `SelectDialogs.tsx`, `ObjectOptions.tsx`) and `tools/objectSelect.ts`.
 - **P3 (done):** local smart selection and erase, see "Local models (P3)" and
   `docs/phase-reports/editor-pro-p3.md`.
 
+- **P4 (done):** classic tools, second round, see above and `docs/phase-reports/editor-pro-p4.md`.
+  Document format v2.
+
 ## Tools for re-measuring
 
 - `docs/editor-pro/spikes/ort-bench/`: standalone Cargo project (not part of the app) timing SAM 2.1
   tiny and MI-GAN through `ort`, CPU vs CoreML. Models are not in the repo; the paths in `main.rs`
   point at a scratch directory.
+- `scripts/smoke-editor-p4.mjs`: the Editor page and the P4 tools (incl. a PSD export → import
+  round trip through the dev hook `ecruEditor.psd()`), screenshots in `docs/report-editor-pro/p4/`.
 - `scripts/smoke-editor-p1.mjs`: the editor's main flows in Playwright WebKit, including all 16 blend
   modes through the real compositor vs the TypeScript reference. Start `pnpm exec vite --port 5651`,
   then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`. The P0

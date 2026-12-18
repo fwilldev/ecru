@@ -12,14 +12,7 @@ import {
 import { corners } from "./compositor/transform";
 import { dab, isIdentity, newField, sample } from "./tools/liquify";
 import { applyDab, dabWeight, heal, lowPass, rangeWeight, tonePixel } from "./tools/retouch";
-import {
-  alignBoxes,
-  distributeBoxes,
-  gridTargets,
-  guideTargets,
-  snapPoint,
-  unionBox,
-} from "./tools/layout";
+import { alignBoxes, distributeBoxes, gridTargets, guideTargets, unionBox } from "./tools/layout";
 import { snapBox } from "./compositor/transform";
 import {
   cropDocument,
@@ -201,7 +194,9 @@ describe("layout", () => {
       [-50, 0],
       [-200, 0],
     ]);
-    expect(alignBoxes([boxes[0]!], "hcenter", { x: 0, y: 0, w: 100, h: 100 })).toEqual([[45, 0]]);
+    expect(
+      alignBoxes([boxes[0] as (typeof boxes)[number]], "hcenter", { x: 0, y: 0, w: 100, h: 100 }),
+    ).toEqual([[45, 0]]);
     expect(alignBoxes(boxes, "bottom", unionBox(boxes))[0]).toEqual([0, 60]);
   });
 
@@ -226,7 +221,6 @@ describe("layout", () => {
     // The centre (102) is nearer the guide than the left edge (97).
     expect(r.dx).toBe(-2);
     expect(r.dy).toBe(1);
-    expect(snapPoint([98, 63], targets, 4)).toEqual([100, 64]);
   });
 });
 
@@ -265,7 +259,7 @@ describe("document v2", () => {
 
   it("round-trips effects, quads, liquify, guides and links; drops junk", () => {
     const d = parseDocument(JSON.stringify(base())) as EditorDocument;
-    const l = d.layers[0]!;
+    const l = d.layers[0] as EditorDocument["layers"][number];
     expect(d.v).toBe(2);
     expect(l.effects?.[0]?.distance).toBe(20);
     expect(l.liquify).toEqual({ file: "a.liq", w: 50, h: 50 });

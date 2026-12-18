@@ -8,12 +8,27 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Loader2, Plus, X } from "lucide-react";
-import { Button, Checkbox, Dialog, IconButton, Segmented, markFinished, toast } from "../../../components";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  IconButton,
+  Segmented,
+  markFinished,
+  toast,
+} from "../../../components";
 import { actions, findAsset, getState } from "../../../data/store";
 import { toAsset } from "../../../data/live";
 import { AssetPicker, fullOf, thumbOf } from "../../references/common";
 import { Compositor } from "../compositor/compositor";
-import { cloneLayer, newDocument, newId, serializeDocument, type AdjustmentLayer, type EditorDocument } from "../document";
+import {
+  cloneLayer,
+  newDocument,
+  newId,
+  serializeDocument,
+  type AdjustmentLayer,
+  type EditorDocument,
+} from "../document";
 import { Pixels } from "../pixels";
 import { loadSource } from "../renderer";
 import { saveEdit } from "../save";
@@ -140,20 +155,26 @@ export function BatchDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClo
               key={l.id}
               label={l.name || t(`editorPro.adjustment.${l.adjust.type}`)}
               checked={!off.includes(l.id)}
-              onCheckedChange={(v) => setOff((o) => (v ? o.filter((x) => x !== l.id) : [...o, l.id]))}
+              onCheckedChange={(v) =>
+                setOff((o) => (v ? o.filter((x) => x !== l.id) : [...o, l.id]))
+              }
             />
           ))
         ) : (
           <p className="t-meta fg-3">{t("editorBatch.noLayers")}</p>
         )}
-        {adjust.some((l) => l.mask) && <p className="t-meta fg-3">{t("editorBatch.masksDropped")}</p>}
+        {adjust.some((l) => l.mask) && (
+          <p className="t-meta fg-3">{t("editorBatch.masksDropped")}</p>
+        )}
         <span className="t-label">{t("editorBatch.images")}</span>
         <div className="edp-batch-list">
           {ids.map((id) => (
             <div key={id} className="edp-batch-item">
               {thumbOf(id) ? <img src={thumbOf(id)} alt="" /> : <span />}
               <span className="t-meta">{findAsset(id)?.modelName ?? id}</span>
-              {states[id] === "running" && <Loader2 className="spin" aria-label={t("editorBatch.running")} />}
+              {states[id] === "running" && (
+                <Loader2 className="spin" aria-label={t("editorBatch.running")} />
+              )}
               {states[id] === "done" && <Check aria-label={t("editorBatch.done")} />}
               {states[id] === "failed" && <X aria-label={t("editorBatch.failed")} />}
               {!states[id] && (
@@ -168,7 +189,13 @@ export function BatchDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClo
           ))}
         </div>
         <div className="edp-row">
-          <Button size="sm" variant="ghost" icon={<Plus />} disabled={running} onClick={() => setPicking(true)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Plus />}
+            disabled={running}
+            onClick={() => setPicking(true)}
+          >
             {t("editorBatch.add")}
           </Button>
           <Segmented

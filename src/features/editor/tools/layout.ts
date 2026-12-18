@@ -59,7 +59,9 @@ export function unionBox(boxes: Box[]): Box {
 /** Guides as snap targets for `snapBox` (zero-width boxes on their line). */
 export const guideTargets = (guides: Guide[] | undefined): Box[] =>
   (guides ?? []).map((g) =>
-    g.axis === "x" ? { x: g.at, y: Number.NaN, w: 0, h: 0 } : { x: Number.NaN, y: g.at, w: 0, h: 0 },
+    g.axis === "x"
+      ? { x: g.at, y: Number.NaN, w: 0, h: 0 }
+      : { x: Number.NaN, y: g.at, w: 0, h: 0 },
   );
 
 /** Grid lines near `box` (within one cell) as snap targets. */
@@ -75,28 +77,4 @@ export function gridTargets(box: Box, size: number): Box[] {
     for (const g of [Math.floor(y / size) * size, Math.ceil(y / size) * size])
       out.push({ x: Number.NaN, y: g, w: 0, h: 0 });
   return out;
-}
-
-/** Snaps one point to guides and grid (crop and marquee corners). */
-export function snapPoint(
-  p: [number, number],
-  targets: Box[],
-  threshold: number,
-): [number, number] {
-  const best = (v: number, axis: "x" | "y") => {
-    let out = v;
-    let dist = threshold;
-    for (const t of targets) {
-      const lines = axis === "x" ? [t.x, t.x + t.w / 2, t.x + t.w] : [t.y, t.y + t.h / 2, t.y + t.h];
-      for (const l of lines) {
-        const d = Math.abs(l - v);
-        if (Number.isFinite(l) && d <= dist) {
-          dist = d;
-          out = l;
-        }
-      }
-    }
-    return out;
-  };
-  return [best(p[0], "x"), best(p[1], "y")];
 }

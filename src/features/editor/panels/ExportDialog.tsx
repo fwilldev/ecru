@@ -131,9 +131,13 @@ export function ExportDialog({
       const { blob, lost } = await exportBlob(c, o);
       if (where === "library") await toLibrary(blob, o.format === "webp");
       else {
-        const path = await invoke<string>("editor_export_file", new Uint8Array(await blob.arrayBuffer()), {
-          headers: { "x-ext": o.format, "x-name": encodeURIComponent(name) },
-        });
+        const path = await invoke<string>(
+          "editor_export_file",
+          new Uint8Array(await blob.arrayBuffer()),
+          {
+            headers: { "x-ext": o.format, "x-name": encodeURIComponent(name) },
+          },
+        );
         toast({ tone: "ok", title: t("editorExport.saved"), description: path });
       }
       if (lost.size)
@@ -160,7 +164,12 @@ export function ExportDialog({
           <Button variant="ghost" disabled={busy || psd} onClick={() => void run("library")}>
             {t("editorExport.toLibrary")}
           </Button>
-          <Button variant="primary" loading={busy} disabled={busy} onClick={() => void run("downloads")}>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void run("downloads")}
+          >
             {t("editorExport.toDownloads")}
           </Button>
         </>
@@ -186,7 +195,11 @@ export function ExportDialog({
               onValueChange={(v) => set({ scope: v as ExportScope })}
               options={[
                 { value: "image", label: t("editorExport.scopes.image") },
-                { value: "selection", label: t("editorExport.scopes.selection"), disabled: !hasSel },
+                {
+                  value: "selection",
+                  label: t("editorExport.scopes.selection"),
+                  disabled: !hasSel,
+                },
                 {
                   value: "layer",
                   label: t("editorExport.scopes.layer"),

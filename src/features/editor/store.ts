@@ -222,8 +222,7 @@ export function initialState(
 }
 
 const entryBytes = (e: Entry) =>
-  (e.sel?.data.length ?? 0) +
-  (e.patches ?? []).reduce((n, p) => n + patchBytes(p), 0);
+  (e.sel?.data.length ?? 0) + (e.patches ?? []).reduce((n, p) => n + patchBytes(p), 0);
 
 /** Drops the oldest steps beyond the budget (the current one always stays). */
 export function trimHistory(history: Entry[], index: number, budget = HISTORY_BYTES) {

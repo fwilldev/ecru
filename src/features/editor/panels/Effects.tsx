@@ -69,7 +69,10 @@ export function EffectsEditor({
               <MenuItem
                 key={type}
                 onSelect={() =>
-                  set((x) => ({ ...x, effects: [...(x.effects ?? []), defaultEffect(type)] }), "effect")
+                  set(
+                    (x) => ({ ...x, effects: [...(x.effects ?? []), defaultEffect(type)] }),
+                    "effect",
+                  )
                 }
               >
                 {t(`editorFx.type.${type}`)}

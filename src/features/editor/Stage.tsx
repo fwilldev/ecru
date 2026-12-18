@@ -319,7 +319,10 @@ export function Stage({
     g.setLineDash([]);
     if ((s.tool === "clone" || s.tool === "heal") && s.clone.src) {
       const off = s.clone.offset;
-      const at: Pt = d?.kind === "retouch" && cursor && off ? [cursor[0] + off[0], cursor[1] + off[1]] : s.clone.src;
+      const at: Pt =
+        d?.kind === "retouch" && cursor && off
+          ? [cursor[0] + off[0], cursor[1] + off[1]]
+          : s.clone.src;
       const [sx, sy] = toCss(...at);
       g.strokeStyle = CREAM;
       g.beginPath();
@@ -341,8 +344,7 @@ export function Stage({
       g.arc(cx, cy, Math.max(1, size / 2 - 1), 0, Math.PI * 2);
       g.stroke();
     }
-    if (s.rulers)
-      drawRulers(g, s, box, toCss, (x, y) => cssToDoc(s.view, Dd, box, x, y), cursor);
+    if (s.rulers) drawRulers(g, s, box, toCss, (x, y) => cssToDoc(s.view, Dd, box, x, y), cursor);
   }
 
   const hoverCache = useRef<{ plane: obj.ObjState["hover"]; c: HTMLCanvasElement } | null>(null);
@@ -577,7 +579,9 @@ export function Stage({
           );
           if (k >= 0) {
             drag.current =
-              s.transformMode === "scale" ? { kind: "scale", k, start: l } : { kind: "quad", k, start: l };
+              s.transformMode === "scale"
+                ? { kind: "scale", k, start: l }
+                : { kind: "quad", k, start: l };
             return;
           }
         }

@@ -438,14 +438,16 @@ export class Compositor {
       const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
       return [1, 2, 3].map((i) => parseInt(m?.[i] ?? "0", 16) / 255) as [number, number, number];
     };
-    const tint = (e: Effect, type: number, off: [number, number], a = 0) => () => {
-      gl.uniform1i(p.u("uType"), type);
-      gl.uniform3f(p.u("uColor"), ...rgb(e.color));
-      gl.uniform1f(p.u("uOpacity"), e.opacity);
-      gl.uniform1f(p.u("uSpread"), e.spread / 100);
-      gl.uniform2f(p.u("uOff"), off[0], off[1]);
-      gl.uniform1f(p.u("uA"), a);
-    };
+    const tint =
+      (e: Effect, type: number, off: [number, number], a = 0) =>
+      () => {
+        gl.uniform1i(p.u("uType"), type);
+        gl.uniform3f(p.u("uColor"), ...rgb(e.color));
+        gl.uniform1f(p.u("uOpacity"), e.opacity);
+        gl.uniform1f(p.u("uSpread"), e.spread / 100);
+        gl.uniform2f(p.u("uOff"), off[0], off[1]);
+        gl.uniform1f(p.u("uA"), a);
+      };
     let under: Buf | null = null;
     for (const type of ["drop_shadow", "outer_glow", "stroke"] as const)
       for (const e of on.filter((x) => x.type === type)) {
@@ -455,7 +457,10 @@ export class Compositor {
           const r = (e.angle * Math.PI) / 180;
           const d = type === "drop_shadow" ? e.distance * view.scale : 0;
           const flat = pass(src, tint(e, 0, [-Math.cos(r) * d, Math.sin(r) * d]));
-          piece = e.size * view.scale >= 0.3 ? this.gauss(flat, (e.size / 2) * view.scale, doc, view) : flat;
+          piece =
+            e.size * view.scale >= 0.3
+              ? this.gauss(flat, (e.size / 2) * view.scale, doc, view)
+              : flat;
           if (piece !== flat) this.release(flat);
         }
         if (under) {

@@ -100,12 +100,7 @@ export function convex(q: Pt[]): boolean {
  * `perspective` also moves the neighbour on the dominant axis the opposite way (Photoshop).
  * Returns null when the result is not a valid (convex) quad.
  */
-export function dragQuad(
-  q: Pt[],
-  k: number,
-  p: Pt,
-  mode: "distort" | "perspective",
-): Pt[] | null {
+export function dragQuad(q: Pt[], k: number, p: Pt, mode: "distort" | "perspective"): Pt[] | null {
   const next = q.map((c) => [...c] as Pt);
   const cur = next[k] as Pt;
   if (mode === "distort") next[k] = p;

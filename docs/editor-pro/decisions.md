@@ -290,3 +290,72 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
 9. **macOS minimum 13.4** (`bundle.macOS.minimumSystemVersion`, `MACOSX_DEPLOYMENT_TARGET` in
    `src-tauri/.cargo/config.toml`) and `libclang_rt.osx.a` linked by `build.rs`, as D1 planned; ort
    needs Rust 1.92, so `rust-version` moved from 1.89 to 1.92.
+
+## D8 Classic tools, second round (P4)
+
+1. **Document format v2.** Optional fields only, so v1 documents open unchanged (`parseDocument`
+   accepts both and writes v2): `layer.effects[]` (drop shadow, outer glow, stroke, colour overlay),
+   `transform.quad` (distort / perspective: where the content corners land, content pixels, before
+   the affine placement), `layer.liquify` (`{file, w, h}`: a displacement field stored as a raw
+   `Float32Array` file of the document), `mask.linked` (default true, also for older masks) and
+   `doc.guides[]`. Older app versions drop the new keys when they open a v2 document.
+2. **Effects are compositor passes** on the layer's content buffer (after its filters): shadow and
+   glow tint the alpha (offset by angle and distance for the shadow), blur it with the existing
+   separable Gaussian (sigma = size / 2) and sit under the content; the outside stroke dilates the
+   alpha with a ring sampler (16 rings × up to 24 directions, `EFFECT` shader) and sits under the
+   content; colour overlay mixes the content's colour. Layer opacity, mask, blend mode and clipping
+   apply to the result. Export tiles overlap by `effectReach` (distance + 2 × size). Clipped layers
+   above a layer with effects clip to the alpha including its effects (Photoshop clips to the
+   pixels only); left as is.
+3. **Perspective is projective sampling, not resampling**: the content shader takes a projective
+   `uInv` (content uv ← canvas) = (affine × square→quad homography)⁻¹ (Heckbert's square-to-quad).
+   Distort moves one corner; perspective also moves the neighbour on the dominant axis the opposite
+   way; non-convex quads are refused. Painting and the CPU-side maps stay affine, so painting tools
+   refuse warped layers (rasterize first); masks are canvas space and unaffected.
+4. **Liquify is a displacement field in the compositor** (`uDisp`, RG16F, linear): content point q
+   shows the unwarped content at q + d(q). Brushes edit the field by backward advection (d'(q) =
+   (q' − q) + d(q') with bilinear d), so strokes compose without tearing; reconstruct scales d
+   towards 0. Field resolution = half the content size, at most 1024 per side. History stores the
+   whole field before and after a stroke (`FieldPatch`).
+5. **Clone stamp and healing are our own**: clone = the normal brush engine draws a coverage stroke;
+   the layer's own pre-stroke pixels shifted by the source offset show through it (Photoshop's
+   "current layer", aligned by default, Alt-click sets the source). Healing = clone + **frequency
+   separation** on release: result = source − lowpass(source) + lowpass(destination), lowpass = three
+   box blurs (≈ Gaussian, radius = brush / 3), mixed in by the coverage. No Poisson solve: it is
+   O(n), runs in the WebView, and gives the same colour and light transfer for brush-sized patches;
+   a real Poisson / PatchMatch healing is left for later.
+6. **Dodge, burn, sponge, blur, sharpen, smudge** work dab by dab on a CPU copy of the layer
+   (`retouch.ts › applyDab`), weighted by a smooth brush falloff and the selection. Dodge / burn by
+   tonal range (shadows, midtones, highlights; per-dab exposure 9 % of the strength so one stroke at
+   50 % moves about a third), sponge by saturation, blur / sharpen against the 3 × 3 mean, smudge
+   with a finger buffer carried along the stroke.
+7. **Spot removal uses P3's local Remove** (default local erase model, MI-GAN): the brushed spot is
+   a temporary selection, the action runs through the normal pipeline and lands as a generative
+   layer "Spot removal" (non-destructive, Regenerate free). Without a local model the tool offers
+   the download.
+8. **Rulers, grid, snapping are view state; guides are document state.** Snapping (move tool) to
+   canvas, layers, guides and the grid can be switched off. Guides come from dragging out of a ruler
+   and leave by dragging back into it or off the canvas.
+9. **PSD through ag-psd (MIT)**, in the WebView. Export: each pixel-bearing layer rendered alone by
+   the compositor (so filters, perspective and liquify are baked in), cropped to its alpha; groups,
+   masks (inverted ones baked), blend modes, clipping, opacity, visibility, the four effects, and
+   invert / posterize / threshold / levels / curves adjustment layers map. Other adjustment layers
+   are left out and named. Import: the same set back; text layers, smart objects and unknown
+   adjustment layers come in as their pixels or are dropped, with a notice. A PSD has no source
+   asset: it opens as a draft without one (saving then has no `edit` thread).
+10. **Documents without a source** (blank canvas, PSD): `Session.sourceId` is empty, the core's
+    `asset_edit_save` accepts an empty source and adds no `edit` thread. Drafts keep a 320 px JPEG
+    thumbnail (`thumb.jpg`) for the Editor page.
+11. **Export** renders through the same compositor (whole image, selection bounds or active layer;
+    5 to 200 %, at most 8192 px; transparency on or off; JPEG quality). Destinations: a new library
+    image (the normal save path, document kept) or the Downloads folder (`editor_export_file`, no
+    dialog, no new capability). PSD only to Downloads.
+12. **Batch** applies the document's top-level adjustment layers (LUT files copied) to other images:
+    one document per image, rendered by its own compositor, saved like a normal editor result. Masks
+    of adjustment layers are dropped (they belong to the source canvas).
+13. **User presets** live in one app.db setting (`editor.presets`; localStorage in the preview):
+    adjustment presets per adjustment type (no LUTs, they need a file) and AI presets (action,
+    prompt, variant count, strength, and the model only as a preference applied when available).
+14. **The Editor page** is a top-level tab (`#/editor`, ⌘9): continue / duplicate / delete stored
+    documents, open an image (library, this computer, drop, paste), open a PSD, new blank canvas.
+    The editor workspace stays an overlay, so closing it returns to the page (or the asset) below.

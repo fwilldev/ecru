@@ -8,7 +8,13 @@
  * adjustment layers, smart objects and vector masks (their rendered pixels are used where the file
  * has them). `lost` lists what was dropped so the UI can say so.
  */
-import { readPsd, writePsd, type BlendMode as PsdBlend, type Layer as PsdLayer, type Psd } from "ag-psd";
+import {
+  readPsd,
+  writePsd,
+  type BlendMode as PsdBlend,
+  type Layer as PsdLayer,
+  type Psd,
+} from "ag-psd";
 import type { BlendMode } from "./compositor/blend";
 import type { Adjustment, CurvePoint } from "./adjustments";
 import { IDENTITY_CURVE, defaultAdjustment } from "./adjustments";
@@ -62,7 +68,11 @@ const canvasOf = (w: number, h: number) => {
 
 const rgbOf = (hex: string) => {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
-  return { r: parseInt(m?.[1] ?? "0", 16), g: parseInt(m?.[2] ?? "0", 16), b: parseInt(m?.[3] ?? "0", 16) };
+  return {
+    r: parseInt(m?.[1] ?? "0", 16),
+    g: parseInt(m?.[2] ?? "0", 16),
+    b: parseInt(m?.[3] ?? "0", 16),
+  };
 };
 const hexOf = (c: unknown) => {
   const o = (c ?? {}) as Record<string, number>;
@@ -220,7 +230,10 @@ function effectsOut(list: Effect[] | undefined, lost: Set<Lost>): PsdLayer["effe
 function effectsIn(fx: PsdLayer["effects"]): Effect[] | undefined {
   if (!fx || fx.disabled) return undefined;
   const out: Effect[] = [];
-  const base = (type: Effect["type"], e: { enabled?: boolean; color?: unknown; opacity?: number }) => ({
+  const base = (
+    type: Effect["type"],
+    e: { enabled?: boolean; color?: unknown; opacity?: number },
+  ) => ({
     ...defaultEffect(type),
     enabled: e.enabled !== false,
     color: hexOf(e.color) ?? defaultEffect(type).color,
@@ -233,7 +246,8 @@ function effectsIn(fx: PsdLayer["effects"]): Effect[] | undefined {
       distance: unit(e.distance, 10),
       size: unit(e.size, 10),
     });
-  if (fx.outerGlow) out.push({ ...base("outer_glow", fx.outerGlow), size: unit(fx.outerGlow.size, 10) });
+  if (fx.outerGlow)
+    out.push({ ...base("outer_glow", fx.outerGlow), size: unit(fx.outerGlow.size, 10) });
   for (const e of fx.stroke ?? []) out.push({ ...base("stroke", e), size: unit(e.size, 3) });
   for (const e of fx.solidFill ?? []) out.push(base("color_overlay", e));
   return out.length ? out : undefined;
@@ -371,7 +385,12 @@ export function importPsd(buffer: ArrayBuffer): PsdImport {
     if (!blend && p.blendMode && p.blendMode !== "pass through") lost.add("blend");
     let l: Layer | null = null;
     if (p.children) {
-      l = groupLayer(p.name ?? "", p.children.map(one).filter((x): x is Layer => !!x), W, H);
+      l = groupLayer(
+        p.name ?? "",
+        p.children.map(one).filter((x): x is Layer => !!x),
+        W,
+        H,
+      );
       if (p.opened === false) l.collapsed = true;
     } else if (p.adjustment) {
       const a = adjustmentIn(p.adjustment);
@@ -392,7 +411,14 @@ export function importPsd(buffer: ArrayBuffer): PsdImport {
         y: (p.top ?? 0) + h / 2,
       });
     } else return null;
-    l = { ...l, id, visible: !p.hidden, opacity: p.opacity ?? 1, blend: blend ?? "normal", clip: !!p.clipping };
+    l = {
+      ...l,
+      id,
+      visible: !p.hidden,
+      opacity: p.opacity ?? 1,
+      blend: blend ?? "normal",
+      clip: !!p.clipping,
+    };
     const mask = maskIn(id, p.mask);
     if (mask) l.mask = mask;
     const effects = effectsIn(p.effects);

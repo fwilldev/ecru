@@ -8,11 +8,19 @@ Feature overview and later phases (AI actions, local models, video): `docs/edito
 
 ## Opening
 
-- Inspector › **Edit image**, the asset menu, or **E** with an image selected (`asset.adjust`).
+- The **Editor** tab in the main navigation (⌘9, `#/editor`, `home/EditorHome.tsx`): **Continue
+  editing** lists drafts and saved documents (thumbnail, name, date; Open, Duplicate, Delete), **Open
+  image** takes one from the library or this computer (also drop or paste a file on the page; files
+  are imported into the library first), **Open a PSD** imports a Photoshop file as layers, and **New
+  blank canvas** has size presets or a custom size and a transparent, white or coloured background.
+  Closing the workspace returns to the page it was opened from.
+- Inspector › **Open in Editor**, the asset menu, or **E** with an image selected (`asset.adjust`).
   Images only; running or failed jobs do not show the action.
-- **Drafts.** Every change is autosaved (1.2 s after the last edit) as a draft in app.db. Opening an
-  image that has a draft continues it; the Inspector then also shows **Continue editing**, and
-  **Edit image** starts fresh. Close asks whether to keep or discard the draft.
+- **Drafts.** Every change is autosaved (1.2 s after the last edit) as a draft in app.db, with a small
+  thumbnail (`thumb.jpg`) for the Editor page. Opening an image that has a draft continues it; the
+  Inspector then also shows **Continue editing**, and **Open in Editor** starts fresh. Close asks
+  whether to keep or discard the draft. A blank canvas or an imported PSD has no source asset; its
+  saved results have no `edit` thread.
 - **Reopening a result.** An image the editor saved reopens its document (as a new draft copy, so the
   saved result never changes). An image saved by the classic Adjust (recipe v1) opens as its source
   plus a Basic adjustment layer; a chat design (`local_edit`) opens as its layers. Both keep their own
@@ -23,7 +31,7 @@ Feature overview and later phases (AI actions, local models, video): `docs/edito
 
 ## Workspace
 
-Header (Image and Select menus, undo/redo, zoom, before/after, save), the tool options bar, the tool
+Header (Image, View and Select menus, undo/redo, zoom, before/after, save), the tool options bar, the tool
 column on the left, the stage, and on the right the Layers panel, the Properties of the active layer
 and the History. The panel column can be hidden; at 960 × 600 everything still fits.
 
@@ -36,14 +44,20 @@ and the History. The panel column can be hidden; at 960 × 600 everything still 
   gradient, T text, U shape, H hand, Z zoom, ⌥[ / ⌥] brush size, X swap, D default colours, ⌘A / ⌘D /
   ⌘⇧I select all / deselect / invert, ⌘⇧N new layer, ⌘J duplicate, ⌘E merge down, ⌘G / ⌘⇧G group /
   ungroup, Delete (clears the selected pixels when there is a selection), ⌘S save, ⌘Z / ⌘⇧Z undo /
-  redo.
+  redo; S clone stamp, J healing brush, ⇧O dodge / burn / sponge, ⇧R blur / sharpen / smudge, ⌘⇧X
+  liquify, ⌘R rulers, ⌘' grid, ⌘; guides, ⌘⌥; snapping, ⌘⌥⇧W export.
+- **View menu:** rulers, guides, grid (8 to 256 px), snapping on or off, clear guides. Drag out of a
+  ruler to add a guide; drag a guide (move tool) to move it, back into the ruler or off the canvas
+  to remove it. Guides are saved with the document; rulers, grid and snapping are view settings.
 
 ## Document
 
-`document.ts` defines `EditorDocument` v1: canvas size, seed, source asset and `layers` bottom to top.
-Every layer has `id`, `name`, `visible`, `locked`, `opacity`, `blend` (16 modes, `compositor/blend.ts`),
-`transform` (centre, scale, rotation, flips), optional `mask`, `clip` (to the layer below) and
-`filters`. Kinds:
+`document.ts` defines `EditorDocument` v2 (v1 documents open unchanged): canvas size, seed, source
+asset (none for a blank canvas or PSD), optional `guides` and `layers` bottom to top. Every layer has
+`id`, `name`, `visible`, `locked`, `opacity`, `blend` (16 modes, `compositor/blend.ts`), `transform`
+(centre, scale, rotation, flips, optional `quad` for distort / perspective), optional `mask` (with
+`linked`), `clip` (to the layer below), `filters`, optional `effects` and optional `liquify` (a
+displacement field file). Kinds:
 
 | Kind         | Data                                                                                |
 | ------------ | ----------------------------------------------------------------------------------- |
@@ -109,9 +123,25 @@ Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 | Text, shape                                                           | add text and shape layers (local-edit drawing); edit them in Properties                                                                                             |
 | Rectangle, ellipse, lasso, polygon lasso, selection brush, magic wand | Shift adds, Alt subtracts, Shift+Alt intersects; the options bar sets the default mode                                                                              |
 | Object select (⇧W)                                                    | local SAM 2.1: click adds, Alt-click removes, drag a box; the hover shows what a click would pick; Enter or Esc finishes; see "Local models"                        |
+| Clone stamp, healing brush (S, J)                                     | Alt-click sets the source; Aligned keeps the offset across strokes; healing blends the patch into its surroundings when you let go                                  |
+| Spot removal                                                          | paint over a spot; it is removed on this computer (the local Remove model) as a "Spot removal" layer                                                                |
+| Dodge, burn, sponge (⇧O)                                              | exposure and tonal range (shadows, midtones, highlights); sponge saturates or desaturates                                                                           |
+| Blur, sharpen, smudge (⇧R)                                            | strength per dab; smudge drags colour along the stroke                                                                                                              |
+| Liquify (⌘⇧X)                                                         | push, bloat, pucker, reconstruct on pixel, text and shape layers; non-destructive (a displacement field), Remove liquify in the options bar                         |
+| Move: distort, perspective                                            | the options bar switches the corner handles from Scale to Distort or Perspective; Remove distortion resets; align and distribute buttons for the picked layers      |
 
-Painting tools work on pixel layers and masks only; other layers say "rasterize first". Every tool
+Tools that share a toolbar slot (clone / heal / spot, dodge / burn / sponge, blur / sharpen / smudge)
+switch in the options bar; the slot shows the one used last. Painting tools work on pixel layers and
+masks only; other layers say "rasterize first", and so do distorted or liquified layers. Every tool
 respects the selection.
+
+**Layer effects** (Properties › Effects): drop shadow (angle, distance, size, spread), outer glow,
+stroke (outside) and colour overlay, each with colour and opacity, switchable and editable at any
+time. **Masks** move with their layer unless Properties › Mask › Moves with layer is off.
+
+**Presets:** adjustment layers have **My presets** (save the current settings, apply with a click);
+the prompt bar's bookmark menu saves and applies AI presets (action, prompt, variants, strength; the
+model only as a preference).
 
 ## Selection
 
@@ -136,6 +166,18 @@ arrow next to it saves as PNG, JPEG or WebP (WebKit cannot encode WebP: the core
 losslessly, `editor::to_webp`). The asset's setting `editor.recipe.<id>` holds
 `{"v":2,"kind":"document","doc":"<id>"}`, and the document row records the saved asset. Saving never
 changes the source.
+
+**Export…** (Image menu, the save arrow, ⌘⌥⇧W): PNG, JPEG (quality), WebP or PSD; the whole image,
+the selection's bounds or the active layer; 5 to 200 %; transparency on or off. **Save to library**
+makes a new image like Save (the document is kept); **Save to Downloads** writes the file into the
+Downloads folder. PSD keeps layers, groups, masks, blend modes, clipping, opacity, the four effects
+and the adjustment layers invert, posterize, threshold, levels and curves; text and shapes become
+pixels, distortion, liquify and filters are applied to the pixels, and other adjustment layers are
+left out (the export says what it dropped).
+
+**Batch apply adjustments…** (Image menu): the document's top-level adjustment layers (LUTs too) on
+other images; each result is a new image that reopens as layers. Masks of the adjustment layers are
+not carried over.
 
 ## AI actions
 
@@ -179,9 +221,10 @@ them.
 ## Tests
 
 - Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,
-  `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`, `ai/ai.test.ts`, `local/local.test.ts`;
+  `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`, `ai/ai.test.ts`, `local/local.test.ts`,
+  `p4.test.ts` (perspective, liquify, retouch, layout, document v2, presets, export, batch);
   Rust `editor::tests`, `db::tests`, `local_models::tests`, `local_ai::tests` (the real models run
   with `--include-ignored`, see the feature README).
-- Browser: `scripts/smoke-editor-p1.mjs` (Playwright WebKit against `pnpm exec vite`), screenshots in
-  `docs/report-editor-pro/p1/`. It also checks all 16 blend modes through the real compositor
+- Browser: `scripts/smoke-editor-p1.mjs` … `smoke-editor-p4.mjs` (Playwright WebKit against
+  `pnpm exec vite`), screenshots in `docs/report-editor-pro/p1/` … `p4/`. It also checks all 16 blend modes through the real compositor
   against the TypeScript reference (`compositor/check.ts`, dev builds only).

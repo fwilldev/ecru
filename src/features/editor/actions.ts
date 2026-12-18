@@ -574,7 +574,10 @@ export function shiftLayer(l: Layer, dx: number, dy: number): Layer {
   const out: Layer = mask ? { ...l, mask } : l;
   if (out.kind === "group")
     return { ...out, children: out.children.map((ch) => shiftLayer(ch, dx, dy)) };
-  return { ...out, transform: { ...out.transform, x: out.transform.x + dx, y: out.transform.y + dy } };
+  return {
+    ...out,
+    transform: { ...out.transform, x: out.transform.x + dx, y: out.transform.y + dy },
+  };
 }
 
 function movable(c: Ctx) {
