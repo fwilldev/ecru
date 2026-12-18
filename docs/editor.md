@@ -218,6 +218,15 @@ them.
 - **Select › Refine edge…** smooths, feathers or moves the selection's edge and can put the result
   into a new layer with a mask, with the edge colours decontaminated.
 
+## Chat and MCP
+
+The chat edits images in the editor with an `editor` plan step: selections (box, subject,
+background, person part, depth; by text through a provider), AI actions, text, shapes, adjustment
+layers and layer changes. The result is a new image whose layers open in the Editor; a follow-up on
+that image changes its layers. Paid ops show model, provider and price on the plan card and run only
+after Run. `get_document` and `preview_document` let the chat read a document and try free ops; MCP
+clients get the same through `edit_document`.
+
 ## Tests
 
 - Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,

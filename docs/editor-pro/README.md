@@ -141,6 +141,25 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
 | Batch adjustments                          | Image › Batch apply adjustments…    | `panels/BatchDialog.tsx`                                    |
 | User presets (adjustments, AI actions)     | Properties › My presets, prompt bar | `userPresets.ts`, `panels/Presets.tsx`                      |
 
+## Chat, MCP and follow-ups (P7)
+
+- **Chat:** plan step `editor` (`source`, `ops`), validated in `src-tauri/src/editor_step.rs`, run in
+  the window by `src/features/editor/chat.ts` (`editorStep`, `editorQuote`, `editorGet`,
+  `editorPreview`; bridge ops `editor_step`, `editor_quote`, `editor_get`, `editor_preview` in
+  `src/features/mcp/bridge.ts`). Tools from the shared registry (`mcp_tools.rs`): `get_document`,
+  `preview_document` (chat + MCP), `edit_document` (MCP). Plan card body: `chat/EditorStep.tsx`.
+  The LLM's instructions: `chat_prompt.md` › "Editing in the editor" and `editor_step::OPS_DOC`.
+- **Editor inputs** (`EDITOR_INPUT_TAG` in `src/data/assets.ts`) are hidden from the library grid
+  and the Studio.
+- **Prompt bar:** `ai/LoraPick.tsx`, `ai/actions.ts › sizeRule`, `RunSpec.target` (layer scope),
+  `RunSpec.loras`, `run.ts › priceInput` (estimate and provider quote), `cancelLocalRun`.
+- **Object select** honours the wand's "All layers" switch (`actions.ts › sampleLayers`).
+- **Snapping** for crop, marquee and handles: `Stage.tsx › snapPoint`.
+- **Providers and ComfyUI:** Recraft, DeepInfra Bria, Runware, Kie, Segmind editor tools; seven
+  ComfyUI templates with core nodes (`docs/providers/comfyui-local.md`, "Editor templates").
+- Decisions D9. Smoke: `scripts/smoke-editor-p7.mjs` → `docs/report-editor-pro/p7/` (dev hooks
+  `ecruEditor.chat()`, `ecruEditor.hideSampleTask()`).
+
 ## State per phase
 
 - **P1 (done):** the layer editor itself, see [docs/editor.md](../editor.md) (document format,
@@ -150,7 +169,7 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
   `actions.ts`, `Stage.tsx`, `Workspace.tsx`, `panels/`, `Editor.tsx` (entry points). Rust:
   `editor.rs` (document and file commands, WebP), `db.rs` (`editor_documents`).
 
-- **P2 (done, chat and new ComfyUI templates left for later):** AI actions on the image, see above
+- **P2 (done; its chat steps and ComfyUI templates followed in P7):** AI actions on the image, see above
   and `docs/phase-reports/editor-pro-p2.md`.
 
 - **P3 (done):** local smart selection and erase, see "Local models (P3)" and
@@ -158,6 +177,9 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
 
 - **P4 (done):** classic tools, second round, see above and `docs/phase-reports/editor-pro-p4.md`.
   Document format v2.
+
+- **P7 (done):** chat and MCP drive the editor, remaining providers, ComfyUI templates, prompt-bar
+  options, see above and `docs/phase-reports/editor-pro-p7.md`. Document format still v2.
 
 ## Tools for re-measuring
 

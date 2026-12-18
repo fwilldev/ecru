@@ -359,3 +359,45 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
 14. **The Editor page** is a top-level tab (`#/editor`, ⌘9): continue / duplicate / delete stored
     documents, open an image (library, this computer, drop, paste), open a PSD, new blank canvas.
     The editor workspace stays an overlay, so closing it returns to the page (or the asset) below.
+
+## D9 Chat drives the editor, follow-up to the image phases (P7)
+
+1. **One editor step, run in the window.** The chat's plan step `editor` (and the MCP tool
+   `edit_document`) carries `source` + `ops` (`select`, `ai`, `text`, `shape`, `adjustment`,
+   `set_layer`, `remove_layer`, `move_layer`). The core validates them (`editor_step.rs`); the window
+   runs them headlessly with the workspace's own functions (`src/features/editor/chat.ts`: a
+   compositor on a detached canvas, `runAction`, the selection maths) over the bridge op
+   `editor_step`, then saves like the workspace: a new asset with an `edit` thread to the original
+   source and the document behind it (`editor_doc_saved`). Same mechanism as the design `local_edit`
+   steps, no second renderer.
+2. **Follow-ups continue the document.** An editor result as `source` reopens its stored document
+   (a copy, `sessionFor`), so a follow-up changes layers instead of stacking on the flat image. The
+   selection the last step ended with is kept in the window (one entry, same asset) so "select the
+   sky" and "fill it" can be two messages; it is not stored in app.db.
+3. **Price before Run.** At proposal time the core asks the window for `editor_quote` (model,
+   provider and catalog estimate per paid op, on the whole canvas as upper bound); the plan card
+   shows the models and the total; paid ops then run through the window's normal job path
+   (preflight, budget, activity log, ledger). Local ops are free and listed as free. Over MCP, paid
+   ops are confirmed in Ecru like `generate`.
+4. **Read tools:** `get_document` (layers, generated-layer settings, kept selection, per action the
+   usable models with id, free flag and estimate) and `preview_document` (free ops applied to a
+   throwaway copy; paid ops skipped and listed; small JPEG; counts against the chat's 3 previews).
+5. **Editor inputs are hidden**: crops and masks uploaded for AI runs carry the tag `editor-input`
+   (set right after the import); the library grid and the Studio leave them out unless the tag filter
+   asks for them; the lineage view ("lineage only") and the activity log still show them.
+6. **Prompt bar:** inpaint-only models (a required mask field) are not offered for actions without a
+   selection mask (Edit by instruction); per-model size rules come from the catalog entry (largest
+   resolution option, width / height limits, multiples of 8 for ComfyUI); Edit by instruction and
+   Upscale can take the active pixel layer alone (the result sits above it, the original is hidden);
+   LoRAs for models with LoRA support (the Composer's library and fit rules, `{{lora:id}}` refs); the
+   provider's free quote replaces the catalog estimate when it answers.
+7. **No CoreML / DirectML for BiRefNet lite.** Measured on this Mac (Apple M6, release, fp16 model,
+   1024 × 768): CPU EP load 1.13 s, first run 7.45 to 7.71 s, warm 6.97 to 7.50 s. CoreML MLProgram
+   fails to compile the model ("Conv: Required param 'pad' is missing", as MI-GAN in D1); CoreML
+   NeuralNetwork loads (1.24 s) and gives the same matte (mean abs diff 0.00) but is slower warm
+   (9.49 s): most of the graph falls back to the CPU. Not faster, so not kept (the brief's rule);
+   DirectML could not be measured (no Windows machine) and was not added. Instead the local run
+   shows elapsed seconds and can be cancelled (the window stops waiting and drops the result; the core
+   finishes the inference in the background).
+8. **Snapping** of crop edges, marquee corners and scale / distort handles uses the move tool's
+   targets (canvas, guides, grid, other layers' boxes) as points.
