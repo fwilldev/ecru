@@ -691,10 +691,16 @@ export const providersFolderOpen = () => invoke<string>("providers_folder_open")
 export const aboutOpen = (link: "repo" | "website") => invoke<null>("about_open", { link });
 export const trayLabels = (labels: TrayLabels) => invoke<null>("tray_labels", { labels });
 
-/** Sends a dropped or picked file's bytes; the core imports it into the router library. */
-export const assetImport = async (file: File) =>
+/**
+ * Sends a dropped or picked file's bytes; the core imports it into the router library. With
+ * `activityId` the core logs into that entry (and ends it) instead of starting its own.
+ */
+export const assetImport = async (file: File, activityId?: string) =>
   invoke<LibraryItem>("asset_import", new Uint8Array(await file.arrayBuffer()), {
-    headers: { "x-file-name": encodeURIComponent(file.name) },
+    headers: {
+      "x-file-name": encodeURIComponent(file.name),
+      ...(activityId ? { "x-activity-id": activityId } : {}),
+    },
   });
 
 /** `media://` on macOS/Linux, `http://media.localhost` on Windows (Tauri's custom scheme convention). */

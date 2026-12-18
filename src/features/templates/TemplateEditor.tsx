@@ -216,7 +216,7 @@ export function AssetField({
             e.target.value = "";
             if (!files.length) return;
             setBusy(true);
-            Promise.all(files.map(assetImport))
+            Promise.all(files.map((f) => assetImport(f)))
               .then((items) => add(items.map((i) => i.id)))
               .catch((err: unknown) =>
                 toast({

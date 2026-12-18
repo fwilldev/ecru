@@ -15,7 +15,6 @@ import {
 } from "../../components";
 import { RecreateActions } from "../prompt-ai/EditPrompt";
 import { assetImport, mediaUrl } from "../../core";
-import { activityLog } from "../../data/activity-log";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
@@ -54,43 +53,16 @@ export function Thumb({
   );
 }
 
-/** Imports dropped or picked image files into the library (one activity); returns the new asset ids. */
+/**
+ * Imports dropped or picked image files into the library; returns the new asset ids. Each file is
+ * one activity entry, logged by the core's `asset_import`.
+ */
 export async function importFiles(files: FileList | File[]): Promise<string[]> {
   const images = Array.from(files).filter((f) => f.type.startsWith("image/"));
-  if (!images.length) return [];
   const ids: string[] = [];
-  const act = await activityLog.begin({
-    kind: "import",
-    source: "library",
-    title: images.length === 1 ? images[0]?.name : null,
-    count: images.length,
-    project: getState().project,
-  });
-  try {
-    for (const [i, f] of images.entries()) {
-      if (act)
-        activityLog.step({
-          id: act,
-          key: "import",
-          params: { n: i + 1, total: images.length },
-          state: "running",
-          fraction: i / images.length,
-          detail: f.name,
-        });
-      const item = await assetImport(f);
-      if (item.asset) ids.push(item.asset.id);
-    }
-    if (act) activityLog.finish({ id: act, state: "done", outputs: ids });
-  } catch (e) {
-    if (act)
-      activityLog.finish({
-        id: act,
-        state: "failed",
-        error: activityLog.message(e),
-        errorStep: "import",
-        outputs: ids,
-      });
-    throw e;
+  for (const f of images) {
+    const item = await assetImport(f);
+    if (item.asset) ids.push(item.asset.id);
   }
   return ids;
 }

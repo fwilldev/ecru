@@ -20,19 +20,19 @@ rename) are not logged.
   job existed, who finishes the entry). Indexes on `created_at` and `state`.
 - `activity_steps`: the steps in order (`activity_id`, `seq`, `key`, `params` JSON, `state`,
   `started_at`, `ended_at`, `fraction`, `detail`, `job_id`); removed with their entry (`ON DELETE
-  CASCADE`).
+CASCADE`).
 
 ### Commands and event
 
-| Command | Does |
-| --- | --- |
-| `activity_list(query?)` | Newest first; `limit` (default 200), `before` (createdAt ms), `state[]`, `kind[]`, `project`, `search` (title, model, provider, project, error, kind), `includeDismissed`. |
-| `activity_get(id)` | `ActivityDetail`: `request` and `trace`, the trace live from `GET /v1/jobs/{id}?debug=true` of the first failed (else first) job while the router has it, else the stored snapshot. |
-| `activity_begin(req)` | `{ kind, source, title?, project?, provider?, model?, count?, request? }` → id `act_<uuid>`. An entry begun here is finished by its jobs (rules below) or by `activity_finish`. |
-| `activity_step(req)` | `{ id, key, params?, state, fraction?, detail?, jobId? }`. |
-| `activity_finish(req)` | `{ id, state: done/failed/cancelled, error?, errorStep?, outputs? }`; an entry ends once, later calls are ignored. |
-| `activity_dismiss(ids)` | Hides entries from the popover (kept in the history). |
-| `activity_delete(ids)`, `activity_clear({ finishedOnly })` | Remove entries (no event). |
+| Command                                                    | Does                                                                                                                                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity_list(query?)`                                    | Newest first; `limit` (default 200), `before` (createdAt ms), `state[]`, `kind[]`, `project`, `search` (title, model, provider, project, error, kind), `includeDismissed`.          |
+| `activity_get(id)`                                         | `ActivityDetail`: `request` and `trace`, the trace live from `GET /v1/jobs/{id}?debug=true` of the first failed (else first) job while the router has it, else the stored snapshot. |
+| `activity_begin(req)`                                      | `{ kind, source, title?, project?, provider?, model?, count?, request? }` → id `act_<uuid>`. An entry begun here is finished by its jobs (rules below) or by `activity_finish`.     |
+| `activity_step(req)`                                       | `{ id, key, params?, state, fraction?, detail?, jobId? }`.                                                                                                                          |
+| `activity_finish(req)`                                     | `{ id, state: done/failed/cancelled, error?, errorStep?, outputs? }`; an entry ends once, later calls are ignored.                                                                  |
+| `activity_dismiss(ids)`                                    | Hides entries from the popover (kept in the history).                                                                                                                               |
+| `activity_delete(ids)`, `activity_clear({ finishedOnly })` | Remove entries (no event).                                                                                                                                                          |
 
 `activity-event` carries the full `Activity` (no request/trace) on every change, at most 4 a second per
 entry (a delayed emit sends the latest state); the final state is always sent at once.
@@ -74,24 +74,24 @@ reported cost, 0 for failed/cancelled jobs), summed; `costEstimated` while any p
 
 ### Where each action is instrumented
 
-| Action | Where | Kind / source | Steps |
-| --- | --- | --- | --- |
-| Composer generate | UI begins, passes `activityId` to `job_preflight`/`job_submit` | generate / composer | as above |
-| MCP `generate` | `mcp_tools::send_jobs` | generate / mcp | as above (watcher in the app) |
-| Chat plan, one generate step | `mcp_tools::send_jobs` (client `Ecru chat`) | generate / chat | as above |
-| Chat plan, character / template / brand step | `chat::run_plan` | chat / chat | `toolRun` (param `tool`) |
-| Chat plan, local edit / SVG | `chat::run_plan` | edit / chat, chat / chat | `render`, `toolRun` |
-| Chains, templates, multi-step chat plans | `chains::spawn` (`chain_start`, `chain_resume`, `template_run`, chat) | chain / chain or chat | `chainStep` per step (params `n`, `total`, `name`), the steps of each child job; `links.chainRunId`; outputs and cost from the run |
-| Retry | `jobs::job_retry` | generate / retry | `budget`, `submit`, job steps |
-| Local upscale | `upscale_local::local_upscale` | upscale / library | `render` |
-| Media tool | `tools::media_tool` | mediaTool / tools | `toolRun` (param `tool`) |
-| LoRA training | `training::training_start` + every `training-event` (`training::ctx`) | training / loras | `preflight` (checks), `podPhase` (param `phase`, one row each), `upload` (fraction), `queued`, `trainStep` (params `step`, `total`, fraction, in place), `download`, `saved`; ends with the run; `links.trainingId`, `links.loraId` |
-| Data export / import | `data_transfer::data_export`, `data_import_apply` | export / library, import / library | `export` / `import` (param `n`, fraction, detail = part) |
-| Library ZIP export | `organize::assets_export_zip` | export / library | `export` (param `n`) |
-| Dataset export / ZIP import | `training::dataset_export`, `dataset_zip_import` | dataset / loras | `export` (param `n`), `import` |
-| Editor save | `editor::asset_edit_save` | edit / editor | `render` |
-| Video layers save | `video_layers::video_layers_save` | edit / editor | `render` |
-| File import | `library::asset_import` | import / library | `import` (param `n`) |
+| Action                                       | Where                                                                 | Kind / source                      | Steps                                                                                                                                                                                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Composer generate                            | UI begins, passes `activityId` to `job_preflight`/`job_submit`        | generate / composer                | as above                                                                                                                                                                                                                            |
+| MCP `generate`                               | `mcp_tools::send_jobs`                                                | generate / mcp                     | as above (watcher in the app)                                                                                                                                                                                                       |
+| Chat plan, one generate step                 | `mcp_tools::send_jobs` (client `Ecru chat`)                           | generate / chat                    | as above                                                                                                                                                                                                                            |
+| Chat plan, character / template / brand step | `chat::run_plan`                                                      | chat / chat                        | `toolRun` (param `tool`)                                                                                                                                                                                                            |
+| Chat plan, local edit / SVG                  | `chat::run_plan`                                                      | edit / chat, chat / chat           | `render`, `toolRun`                                                                                                                                                                                                                 |
+| Chains, templates, multi-step chat plans     | `chains::spawn` (`chain_start`, `chain_resume`, `template_run`, chat) | chain / chain or chat              | `chainStep` per step (params `n`, `total`, `name`), the steps of each child job; `links.chainRunId`; outputs and cost from the run                                                                                                  |
+| Retry                                        | `jobs::job_retry`                                                     | generate / retry                   | `budget`, `submit`, job steps                                                                                                                                                                                                       |
+| Local upscale                                | `upscale_local::local_upscale`                                        | upscale / library                  | `render`                                                                                                                                                                                                                            |
+| Media tool                                   | `tools::media_tool`                                                   | mediaTool / tools                  | `toolRun` (param `tool`)                                                                                                                                                                                                            |
+| LoRA training                                | `training::training_start` + every `training-event` (`training::ctx`) | training / loras                   | `preflight` (checks), `podPhase` (param `phase`, one row each), `upload` (fraction), `queued`, `trainStep` (params `step`, `total`, fraction, in place), `download`, `saved`; ends with the run; `links.trainingId`, `links.loraId` |
+| Data export / import                         | `data_transfer::data_export`, `data_import_apply`                     | export / library, import / library | `export` / `import` (param `n`, fraction, detail = part)                                                                                                                                                                            |
+| Library ZIP export                           | `organize::assets_export_zip`                                         | export / library                   | `export` (param `n`)                                                                                                                                                                                                                |
+| Dataset export / ZIP import                  | `training::dataset_export`, `dataset_zip_import`                      | dataset / loras                    | `export` (param `n`), `import`                                                                                                                                                                                                      |
+| Editor save                                  | `editor::asset_edit_save`                                             | edit / editor                      | `render`                                                                                                                                                                                                                            |
+| Video layers save                            | `video_layers::video_layers_save`                                     | edit / editor                      | `render`                                                                                                                                                                                                                            |
+| File import                                  | `library::asset_import`                                               | import / library                   | `import` (param `n`)                                                                                                                                                                                                                |
 
 Commands that do an action of their own begin and finish their entry and take an optional
 `activityId` (raw-body commands: header `x-activity-id`) to use the UI's entry instead; they then

@@ -957,8 +957,8 @@ export const actions = {
   },
 
   /**
-   * Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). Logged
-   * from here: `asset_import` is not one of the core's self-logging actions.
+   * Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). The entry
+   * begins here (so it carries the source) and is handed to `asset_import`, which logs into it.
    */
   async importAsset(file: File, source: ActivitySource = "library"): Promise<string | null> {
     if (state.scenario !== "live") {
@@ -980,12 +980,23 @@ export const actions = {
       return a.id;
     }
     try {
-      const item = await activityLog.run(
-        { kind: "import", source, title: file.name, project: state.project },
-        { key: "import", params: { n: 1 } },
-        () => assetImport(file),
-        (it) => [it.id],
-      );
+      const id = await activityLog.begin({
+        kind: "import",
+        source,
+        title: file.name,
+        project: state.project,
+      });
+      const item = await assetImport(file, id).catch((e: unknown) => {
+        // The core ends the entry itself; this covers a call that never reached it.
+        if (id)
+          activityLog.finish({
+            id,
+            state: "failed",
+            error: activityLog.message(e),
+            errorStep: "import",
+          });
+        throw e;
+      });
       const a = toAsset(item, catalog(), state.project);
       set((s) => ({ assets: [...s.assets.filter((x) => x.id !== a.id), a] }));
       return a.id;
@@ -2783,6 +2794,8 @@ export const live = {
         const error = activityLog.message(e);
         if (e instanceof ActivityCancelled) {
           if (!ids.length) activityLog.finish({ id: act, state: "cancelled" });
+          // The jobs already sent were cancelled; no more come (the core stops waiting for them).
+          else activityLog.step({ id: act, key: "submit", state: "failed", detail: "cancelled" });
         } else if (!ids.length)
           activityLog.finish({
             id: act,

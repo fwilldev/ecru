@@ -1633,7 +1633,33 @@ pub struct StepReq {
 
 #[tauri::command]
 pub fn activity_step(app: AppHandle, req: StepReq) {
-    step(&app.state::<Core>(), Some(&req.id), req.step);
+    let core = app.state::<Core>();
+    // The UI's submit loop stopped after some jobs (a later submit failed, or a cancel came while it
+    // was still submitting): no more jobs come, so the entry settles on the ones that exist.
+    if req.step.key == "submit" && req.step.state == StepState::Failed && req.step.job_id.is_none()
+    {
+        let s = req.step;
+        update(&core, Some(&req.id), |a, m| stop_submits(a, m, s, now_ms()));
+        return;
+    }
+    step(&core, Some(&req.id), req.step);
+}
+
+/// The UI's submit loop ended early: expect only the jobs that exist; a real failure (not a cancel)
+/// counts like one before a job existed, unless the core already recorded it.
+pub fn stop_submits(a: &mut Activity, m: &mut Meta, s: Step, now: i64) {
+    if a.state.terminal() {
+        return;
+    }
+    let detail = clean(s.detail.as_deref().unwrap_or_default());
+    a.count = a.job_ids.len() as u32;
+    if !m.failures.contains(&detail) {
+        apply_step(a, s, now);
+        if detail != "cancelled" && !m.owned {
+            m.failures.push(detail);
+        }
+    }
+    settle(a, m, now);
 }
 
 #[derive(Debug, Deserialize)]
@@ -1897,6 +1923,22 @@ mod tests {
         job_event(&mut a, &mut m, "j2", &cancel("j2"), 3);
         assert_eq!(a.state, State::Cancelled);
         assert_eq!(a.cost_usd, Some(0.0));
+
+        // The UI cancels while still submitting (1 of 3 sent): the sent job decides, no failure.
+        let (mut a, mut m) = (generate(3), Meta::default());
+        link(&mut a, &mut m, &job("j1", "running"), None, 1);
+        stop_submits(&mut a, &mut m, Step::new("submit").failed("cancelled"), 2);
+        assert_eq!(a.state, State::Running);
+        job_event(&mut a, &mut m, "j1", &cancel("j1"), 3);
+        assert_eq!(a.state, State::Cancelled);
+
+        // The UI reports a later submit failure: the entry settles on the existing job plus it.
+        let (mut a, mut m) = (generate(3), Meta::default());
+        link(&mut a, &mut m, &job("j1", "running"), None, 1);
+        stop_submits(&mut a, &mut m, Step::new("submit").failed("offline"), 2);
+        job_event(&mut a, &mut m, "j1", &out("j1", "a1"), 3);
+        assert_eq!(a.state, State::Done);
+        assert_eq!(a.error.as_deref(), Some("1 of 2 failed: offline"));
 
         // The second submit fails before its job exists: no third submit comes; the first job decides.
         let (mut a, mut m) = (generate(3), Meta::default());
