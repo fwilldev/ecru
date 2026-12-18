@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: the ImagePadForOutpaint template is the editor's Expand: pixels added per side go to
+# its left/top/right/bottom inputs (workflows/sdxl-outpaint.yaml). The template schema has no
+# outpaint task, so it is set here.
+match: sdxl-outpaint
+tasks: [outpaint]
+expand: { shape: pixels_per_side, left: left, right: right, top: top, bottom: bottom }

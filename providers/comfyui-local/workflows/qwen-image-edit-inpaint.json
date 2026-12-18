@@ -1,0 +1,147 @@
+{
+  "37": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_edit_2509_fp8_e4m3fn.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "38": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "39": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "66": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "shift": 3,
+      "model": ["37", 0]
+    }
+  },
+  "75": {
+    "class_type": "CFGNorm",
+    "inputs": {
+      "strength": 1,
+      "model": ["66", 0]
+    }
+  },
+  "90": {
+    "class_type": "DifferentialDiffusion",
+    "inputs": {
+      "strength": 1,
+      "model": ["75", 0]
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "11": {
+    "class_type": "LoadImageMask",
+    "inputs": {
+      "image": "mask.png",
+      "channel": "red"
+    }
+  },
+  "13": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 6,
+      "tapered_corners": true,
+      "mask": ["11", 0]
+    }
+  },
+  "14": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": ["13", 0]
+    }
+  },
+  "15": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 8,
+      "sigma": 4,
+      "image": ["14", 0]
+    }
+  },
+  "16": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": ["15", 0]
+    }
+  },
+  "88": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": ["10", 0],
+      "vae": ["39", 0]
+    }
+  },
+  "89": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "samples": ["88", 0],
+      "mask": ["16", 0]
+    }
+  },
+  "76": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "prompt": "",
+      "clip": ["38", 0],
+      "vae": ["39", 0],
+      "image1": ["10", 0]
+    }
+  },
+  "77": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "prompt": "",
+      "clip": ["38", 0],
+      "vae": ["39", 0],
+      "image1": ["10", 0]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 1,
+      "steps": 20,
+      "cfg": 4,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["90", 0],
+      "positive": ["76", 0],
+      "negative": ["77", 0],
+      "latent_image": ["89", 0]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["39", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["8", 0]
+    }
+  }
+}

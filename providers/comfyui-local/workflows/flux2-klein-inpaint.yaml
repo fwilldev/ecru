@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# FLUX.2 [klein] 4B inpaint with differential diffusion, core nodes only, after ComfyUI's official
+# template image_flux2_klein_image_edit_4b_distilled (UNETLoader, CLIPLoader type flux2 with
+# qwen_3_4b, flux2-vae, ReferenceLatent on both prompts, CFGGuider cfg 1, Flux2Scheduler 4 steps,
+# KSamplerSelect euler, RandomNoise, SamplerCustomAdvanced). Instead of an empty latent the picture's
+# own latent goes through SetLatentNoiseMask with the grown and blurred mask (white = repaint), and
+# DifferentialDiffusion patches the model. The base (non-distilled) file needs about 20 steps at cfg 5.
+# Checked in ComfyUI's source on 2026-12-18 (docs/providers/comfyui-local.md); not run against a server.
+name: FLUX.2 klein 4B · Inpaint
+description: Fast inpaint of the masked area with FLUX.2 [klein] 4B (Apache-2.0), soft edge.
+modality: image
+tasks: [edit]
+family: flux.2-klein
+inputs:
+  prompt: { to: "74.inputs.text" }
+  seed: { to: "73.inputs.noise_seed" }
+  unet_name: { to: "70.inputs.unet_name", title: Diffusion model }
+  clip_name: { to: "71.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "72.inputs.vae_name", title: VAE }
+  steps: { to: "62.inputs.steps", minimum: 1, maximum: 50 }
+  cfg: { to: "63.inputs.cfg", minimum: 1, maximum: 10 }
+  sampler_name: { to: "61.inputs.sampler_name", title: Sampler }
+  grow: { to: "13.inputs.expand", title: Grow mask (px), minimum: 0, maximum: 64 }
+  blur: { to: "15.inputs.blur_radius", title: Soften mask edge (px), minimum: 1, maximum: 31 }
+media:
+  image: { to: "10.inputs.image", role: reference }
+  mask: { to: "11.inputs.image" }
+lora:
+  model: ["70", 0]
+  max: 4
+models:
+  - file: flux-2-klein-4b.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/blob/main/split_files/diffusion_models/flux-2-klein-4b.safetensors
+    bytes: 7751105712
+    input: unet_name
+    note: FLUX.2 [klein] 4B (distilled), Apache-2.0
+  - file: qwen_3_4b.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/blob/main/split_files/text_encoders/qwen_3_4b.safetensors
+    bytes: 8044982048
+    input: clip_name
+    note: Apache-2.0
+  - file: flux2-vae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/blob/main/split_files/vae/flux2-vae.safetensors
+    bytes: 336211292
+    input: vae_name
+    note: Apache-2.0

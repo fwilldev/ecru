@@ -136,6 +136,61 @@ required mask is painted.
 
 - A server that lacks a template's node classes or model files still lists it; the Composer names what is missing ("lacks these nodes: …", "no model file for: unet_name") and blocks Generate.
 
+### Editor templates (Editor Pro P7, 2026-12-18)
+
+Core nodes only, for the image editor's AI actions. **None of them was run against a ComfyUI server**:
+node classes, input names, types and output order come from ComfyUI's source at commit `c4af008`
+(master, 2026-12-18), the wiring and model files from Comfy-Org's official blueprints at
+`workflow_templates@305e40b`. Sizes and licences from the Hugging Face model API / cards.
+
+| Template                     | Editor action(s)                                | Default model files (licence)                                                                        |
+| ---------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `sdxl-inpaint`               | Fill, Remove, Replace bg, Relight (mask)        | SDXL Inpainting 0.1 UNet + SDXL base (CreativeML OpenRAIL++-M)                                       |
+| `qwen-image-edit-inpaint`    | same                                            | Qwen-Image-Edit 2509 fp8, 2511 as alternative (Apache-2.0)                                           |
+| `flux2-klein-inpaint`        | same                                            | FLUX.2 [klein] 4B distilled, qwen_3_4b, flux2-vae (Apache-2.0)                                       |
+| `flux1-fill-dev-inpaint`     | same, **non-commercial**                        | FLUX.1 Fill [dev] (FLUX.1 [dev] Non-Commercial License), clip_l, t5xxl, ae                           |
+| `sdxl-outpaint`              | Expand (`outpaint`, `pixels_per_side`)          | SDXL Inpainting 0.1 UNet + SDXL base (OpenRAIL++-M)                                                  |
+| `birefnet-remove-background` | Remove background, Select subject (`bg_remove`) | `birefnet.safetensors` in `models/background_removal` (MIT)                                          |
+| `sam3-select`                | Select by text (`segment`)                      | `sam3.1_multiplex_fp16.safetensors` in `models/checkpoints` (**SAM License**, Meta; not open source) |
+
+- Mask: `LoadImageMask` channel red, white = repaint (the editor's default `white_edits`, `bw`), then
+  `GrowMask` → `MaskToImage` → `ImageBlur` → `ImageToMask` (ComfyUI's "Grow and Blur Mask" blueprint;
+  `grow` / `blur` under Advanced) so `DifferentialDiffusion` fades the edit into the picture. `FeatherMask`
+  is not used: it feathers from the image borders, not the mask edge.
+- Tasks the template schema cannot hold (`outpaint`, `bg_remove`, `segment`) and the expand shape come
+  from `providers/comfyui-local/overrides/*.yaml`; the YAML says `tasks: [edit]` only to satisfy the schema.
+- Results: inpaint/outpaint save the picture; BiRefNet saves an RGBA PNG (alpha = subject, via
+  `InvertMask` + `JoinImageWithAlpha`, as the official blueprint); SAM 3 saves a black/white mask
+  (`MaskToImage` of the union of matches).
+- `models[].folder` gained `background_removal` (`config/schemas/workflow.schema.json`).
+- The mock `/object_info` fixture (`fixtures/raw/object_info.json`) got the 15 new classes typed as in the
+  source (not regenerated from the mock script, which would only guess types from values).
+
+Node sources (all read 2026-12-18):
+
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/nodes.py`: `LoadImage`, `LoadImageMask`, `CheckpointLoaderSimple`, `UNETLoader`, `CLIPLoader`
+  (type `flux2`, `qwen_image`), `DualCLIPLoader` (type `flux`), `VAELoader`, `CLIPTextEncode`,
+  `ConditioningZeroOut`, `VAEEncode`, `VAEDecode`, `KSampler`, `SaveImage`, `InpaintModelConditioning`
+  (outputs positive, negative, latent), `SetLatentNoiseMask`, `ImagePadForOutpaint` (outputs IMAGE, MASK).
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_differential_diffusion.py`: `DifferentialDiffusion` (`model`, optional `strength`).
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_mask.py`: `GrowMask`, `MaskToImage`, `ImageToMask`, `InvertMask`.
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_post_processing.py`: `ImageBlur` (`blur_radius` 1…31, `sigma`).
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_compositing.py`: `JoinImageWithAlpha`.
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_bg_removal.py`: `LoadBackgroundRemovalModel` (`bg_removal_name`, folder
+  `background_removal` per `folder_paths.py`), `RemoveBackground` (`bg_removal_model`, `image`, optional
+  `resolution`; output a foreground mask).
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_sam3.py`: `SAM3_Detect` (`model`, `image`, optional `conditioning`, `threshold`,
+  `refine_iterations`, `individual_masks`; outputs `masks`, `bboxes`).
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_flux.py`: `FluxGuidance`, `Flux2Scheduler`. `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_edit_model.py`:
+  `ReferenceLatent`. `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_custom_sampler.py`: `RandomNoise`, `CFGGuider`,
+  `KSamplerSelect`, `SamplerCustomAdvanced`. `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_images.py`: `GetImageSize`.
+  `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_qwen.py`: `TextEncodeQwenImageEditPlus`. `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_model_advanced.py`:
+  `ModelSamplingAuraFlow`. `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy_extras/nodes_cfg.py`: `CFGNorm`.
+- `https://github.com/Comfy-Org/ComfyUI/blob/c4af008f71b4fc03ee2c9c168895dc0816355c55/comfy/model_detection.py`: diffusers SDXL inpaint UNets load as `SDXL_diffusers_inpaint`.
+- Blueprints: `https://github.com/Comfy-Org/workflow_templates/blob/305e40b481a4cde9d62d2bf9a3b7d1756bac2ed4/blueprints/image_inpainting_flux_1_fill_dev.json`, `https://github.com/Comfy-Org/workflow_templates/blob/305e40b481a4cde9d62d2bf9a3b7d1756bac2ed4/blueprints/image_edit_flux_2_klein_4b.json`,
+  `https://github.com/Comfy-Org/workflow_templates/blob/305e40b481a4cde9d62d2bf9a3b7d1756bac2ed4/blueprints/image_outpainting_qwen_image.json` (ImagePadForOutpaint, Grow and Blur Mask),
+  `https://github.com/Comfy-Org/workflow_templates/blob/305e40b481a4cde9d62d2bf9a3b7d1756bac2ed4/blueprints/remove_background_birefnet.json`, `https://github.com/Comfy-Org/workflow_templates/blob/305e40b481a4cde9d62d2bf9a3b7d1756bac2ed4/blueprints/image_segmentation_sam3.json`.
+
 ## LoRAs on ComfyUI
 
 provider.yaml `lora.files: server`. A library LoRA resolves (`loras::server_file`) to: the server's

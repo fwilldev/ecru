@@ -1113,5 +1113,393 @@
     "output": ["MODEL"],
     "name": "LoraLoaderModelOnly",
     "category": "loaders"
+  },
+  "DifferentialDiffusion": {
+    "input": {
+      "required": {
+        "model": ["MODEL"]
+      },
+      "optional": {
+        "strength": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01
+          }
+        ]
+      }
+    },
+    "output": ["MODEL"],
+    "output_name": ["MODEL"],
+    "name": "DifferentialDiffusion",
+    "display_name": "DifferentialDiffusion",
+    "category": "experimental",
+    "output_node": false
+  },
+  "SetLatentNoiseMask": {
+    "input": {
+      "required": {
+        "samples": ["LATENT"],
+        "mask": ["MASK"]
+      },
+      "optional": {}
+    },
+    "output": ["LATENT"],
+    "output_name": ["LATENT"],
+    "name": "SetLatentNoiseMask",
+    "display_name": "SetLatentNoiseMask",
+    "category": "latent/inpaint",
+    "output_node": false
+  },
+  "ImagePadForOutpaint": {
+    "input": {
+      "required": {
+        "image": ["IMAGE"],
+        "left": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 16384,
+            "step": 8
+          }
+        ],
+        "top": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 16384,
+            "step": 8
+          }
+        ],
+        "right": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 16384,
+            "step": 8
+          }
+        ],
+        "bottom": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 16384,
+            "step": 8
+          }
+        ],
+        "feathering": [
+          "INT",
+          {
+            "default": 40,
+            "min": 0,
+            "max": 16384,
+            "step": 1
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": ["IMAGE", "MASK"],
+    "output_name": ["IMAGE", "MASK"],
+    "name": "ImagePadForOutpaint",
+    "display_name": "ImagePadForOutpaint",
+    "category": "image/transform",
+    "output_node": false
+  },
+  "GrowMask": {
+    "input": {
+      "required": {
+        "mask": ["MASK"],
+        "expand": [
+          "INT",
+          {
+            "default": 0,
+            "min": -16384,
+            "max": 16384,
+            "step": 1
+          }
+        ],
+        "tapered_corners": [
+          "BOOLEAN",
+          {
+            "default": true
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": ["MASK"],
+    "output_name": ["MASK"],
+    "name": "GrowMask",
+    "display_name": "GrowMask",
+    "category": "mask",
+    "output_node": false
+  },
+  "MaskToImage": {
+    "input": {
+      "required": {
+        "mask": ["MASK"]
+      },
+      "optional": {}
+    },
+    "output": ["IMAGE"],
+    "output_name": ["IMAGE"],
+    "name": "MaskToImage",
+    "display_name": "MaskToImage",
+    "category": "mask",
+    "output_node": false
+  },
+  "ImageToMask": {
+    "input": {
+      "required": {
+        "image": ["IMAGE"],
+        "channel": [["red", "green", "blue", "alpha"]]
+      },
+      "optional": {}
+    },
+    "output": ["MASK"],
+    "output_name": ["MASK"],
+    "name": "ImageToMask",
+    "display_name": "ImageToMask",
+    "category": "mask",
+    "output_node": false
+  },
+  "InvertMask": {
+    "input": {
+      "required": {
+        "mask": ["MASK"]
+      },
+      "optional": {}
+    },
+    "output": ["MASK"],
+    "output_name": ["MASK"],
+    "name": "InvertMask",
+    "display_name": "InvertMask",
+    "category": "mask",
+    "output_node": false
+  },
+  "ImageBlur": {
+    "input": {
+      "required": {
+        "image": ["IMAGE,MASK"],
+        "blur_radius": [
+          "INT",
+          {
+            "default": 1,
+            "min": 1,
+            "max": 31,
+            "step": 1
+          }
+        ],
+        "sigma": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.1,
+            "max": 10.0,
+            "step": 0.1
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": ["IMAGE,MASK"],
+    "output_name": ["blurred"],
+    "name": "ImageBlur",
+    "display_name": "ImageBlur",
+    "category": "image/filters",
+    "output_node": false
+  },
+  "JoinImageWithAlpha": {
+    "input": {
+      "required": {
+        "image": ["IMAGE"],
+        "alpha": ["MASK"]
+      },
+      "optional": {}
+    },
+    "output": ["IMAGE"],
+    "output_name": ["IMAGE"],
+    "name": "JoinImageWithAlpha",
+    "display_name": "JoinImageWithAlpha",
+    "category": "mask/compositing",
+    "output_node": false
+  },
+  "LoadBackgroundRemovalModel": {
+    "input": {
+      "required": {
+        "bg_removal_name": [
+          "COMBO",
+          {
+            "options": ["birefnet.safetensors"]
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": ["BACKGROUND_REMOVAL"],
+    "output_name": ["bg_model"],
+    "name": "LoadBackgroundRemovalModel",
+    "display_name": "LoadBackgroundRemovalModel",
+    "category": "model/loaders",
+    "output_node": false
+  },
+  "RemoveBackground": {
+    "input": {
+      "required": {
+        "bg_removal_model": ["BACKGROUND_REMOVAL"],
+        "image": ["IMAGE"]
+      },
+      "optional": {
+        "resolution": [
+          "INT",
+          {
+            "default": 1024,
+            "min": 256,
+            "max": 4096,
+            "step": 32
+          }
+        ]
+      }
+    },
+    "output": ["MASK"],
+    "output_name": ["mask"],
+    "name": "RemoveBackground",
+    "display_name": "RemoveBackground",
+    "category": "image/background removal",
+    "output_node": false
+  },
+  "SAM3_Detect": {
+    "input": {
+      "required": {
+        "model": ["MODEL"],
+        "image": ["IMAGE"],
+        "threshold": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01
+          }
+        ],
+        "refine_iterations": [
+          "INT",
+          {
+            "default": 2,
+            "min": 0,
+            "max": 5
+          }
+        ],
+        "individual_masks": [
+          "BOOLEAN",
+          {
+            "default": false
+          }
+        ]
+      },
+      "optional": {
+        "conditioning": ["CONDITIONING"],
+        "bboxes": [
+          "BOUNDING_BOX",
+          {
+            "forceInput": true
+          }
+        ],
+        "positive_coords": [
+          "STRING",
+          {
+            "forceInput": true
+          }
+        ],
+        "negative_coords": [
+          "STRING",
+          {
+            "forceInput": true
+          }
+        ]
+      }
+    },
+    "output": ["MASK", "BOUNDING_BOX"],
+    "output_name": ["masks", "bboxes"],
+    "name": "SAM3_Detect",
+    "display_name": "SAM3_Detect",
+    "category": "image/detection",
+    "output_node": false
+  },
+  "ReferenceLatent": {
+    "input": {
+      "required": {
+        "conditioning": ["CONDITIONING"]
+      },
+      "optional": {
+        "latent": ["LATENT"]
+      }
+    },
+    "output": ["CONDITIONING"],
+    "output_name": ["CONDITIONING"],
+    "name": "ReferenceLatent",
+    "display_name": "ReferenceLatent",
+    "category": "advanced/conditioning/edit_models",
+    "output_node": false
+  },
+  "Flux2Scheduler": {
+    "input": {
+      "required": {
+        "steps": [
+          "INT",
+          {
+            "default": 20,
+            "min": 1,
+            "max": 4096
+          }
+        ],
+        "width": [
+          "INT",
+          {
+            "default": 1024,
+            "min": 16,
+            "max": 16384,
+            "step": 1
+          }
+        ],
+        "height": [
+          "INT",
+          {
+            "default": 1024,
+            "min": 16,
+            "max": 16384,
+            "step": 1
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": ["SIGMAS"],
+    "output_name": ["SIGMAS"],
+    "name": "Flux2Scheduler",
+    "display_name": "Flux2Scheduler",
+    "category": "sampling/custom_sampling/schedulers",
+    "output_node": false
+  },
+  "GetImageSize": {
+    "input": {
+      "required": {
+        "image": ["IMAGE"]
+      },
+      "optional": {}
+    },
+    "output": ["INT", "INT", "INT"],
+    "output_name": ["width", "height", "batch_size"],
+    "name": "GetImageSize",
+    "display_name": "GetImageSize",
+    "category": "image",
+    "output_node": false
   }
 }

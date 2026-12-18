@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: the core SAM 3 template returns a black/white mask for a text (workflows/sam3-select.yaml):
+# Select by text. The template schema has no segment task, so it is set here.
+match: sam3-select
+tasks: [segment]

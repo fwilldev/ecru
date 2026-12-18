@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Background removal with ComfyUI's core BiRefNet nodes, after the official blueprint "Remove Background
+# (BiRefNet)": LoadBackgroundRemovalModel (models/background_removal) → RemoveBackground (foreground
+# mask) → InvertMask → JoinImageWithAlpha → SaveImage writes an RGBA PNG whose alpha is the subject,
+# which is what the editor's Remove background and Select subject read. No prompt. `tasks: [edit]` only
+# satisfies the template schema; overrides/bg-remove.yaml sets the real task `bg_remove`. Checked in
+# ComfyUI's source on 2026-12-18 (docs/providers/comfyui-local.md); not run against a server.
+name: BiRefNet · Remove background
+description: Cuts out the subject (transparent background) with BiRefNet on your ComfyUI.
+modality: image
+tasks: [edit]
+family: birefnet
+inputs:
+  bg_removal_name: { to: "20.inputs.bg_removal_name", title: Model }
+  resolution: { to: "21.inputs.resolution", title: Resolution, minimum: 256, maximum: 4096 }
+media:
+  image: { to: "10.inputs.image", role: reference }
+models:
+  - file: birefnet.safetensors
+    folder: background_removal
+    url: https://huggingface.co/Comfy-Org/BiRefNet/blob/main/background_removal/birefnet.safetensors
+    bytes: 444473596
+    input: bg_removal_name
+    note: BiRefNet, MIT

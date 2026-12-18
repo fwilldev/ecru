@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Outpaint with ImagePadForOutpaint (core): the picture is padded by left/top/right/bottom pixels (grey
+# fill, a mask over the new border feathered into the old edge), then SDXL Inpainting 0.1 with
+# DifferentialDiffusion and InpaintModelConditioning (noise_mask) fills only the border. The editor's
+# Expand sends the unexpanded picture and the pixels per side: overrides/outpaint.yaml declares task
+# `outpaint` and expand shape `pixels_per_side` (the template schema has no outpaint task). Checked in
+# ComfyUI's source on 2026-12-18 (docs/providers/comfyui-local.md); not run against a server.
+name: SDXL Inpaint · Outpaint
+description: Extends the picture into a new border (SDXL Inpainting 0.1, ImagePadForOutpaint).
+modality: image
+tasks: [edit]
+family: sdxl
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  left: { to: "30.inputs.left", title: Left (px), minimum: 0, maximum: 4096 }
+  top: { to: "30.inputs.top", title: Top (px), minimum: 0, maximum: 4096 }
+  right: { to: "30.inputs.right", title: Right (px), minimum: 0, maximum: 4096 }
+  bottom: { to: "30.inputs.bottom", title: Bottom (px), minimum: 0, maximum: 4096 }
+  feathering: { to: "30.inputs.feathering", title: Feathering (px), minimum: 0, maximum: 256 }
+  unet_name: { to: "20.inputs.unet_name", title: Inpaint model }
+  ckpt_name: { to: "4.inputs.ckpt_name", title: SDXL checkpoint (text encoders and VAE) }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 100 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 20 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+lora:
+  model: ["20", 0]
+  clip: ["4", 1]
+  max: 4
+models:
+  - file: diffusion_pytorch_model.fp16.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/blob/main/unet/diffusion_pytorch_model.fp16.safetensors
+    bytes: 5135178560
+    input: unet_name
+    note: SDXL Inpainting 0.1 UNet, CreativeML OpenRAIL++-M; keep the file name so Ecru finds it
+  - file: sd_xl_base_1.0.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors
+    bytes: 6938078334
+    input: ckpt_name
+    note: CreativeML OpenRAIL++-M

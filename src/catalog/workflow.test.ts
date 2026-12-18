@@ -4,7 +4,8 @@ import type { Lora } from "../core";
 import { loraProblem } from "../loras/loras";
 import { buildInput, defaultValues, type ComposeRequest } from "./input";
 import { estimateCost } from "./price";
-import { toCatalogModels, type CatalogEntry } from "./schema";
+import { modelsFor, jobInput, maskSpec } from "../features/editor/ai/actions";
+import { toCatalogModels, type CatalogEntry, type Override } from "./schema";
 import type { CatalogModel } from "./types";
 import {
   chainLoras,
@@ -52,18 +53,25 @@ describe("ComfyUI templates in the catalog", () => {
     expect(wan.media.images?.[0]).toMatchObject({ field: "start_image", roles: ["first"] });
     expect(wan.lora?.baseFamilies).toEqual(["wan2.2-5b"]);
     expect(models.map((m) => m.model).sort()).toEqual([
+      "birefnet-remove-background",
       "checkpoint-i2i",
       "checkpoint-inpaint",
       "chroma-t2i",
       "flux-dev-hires",
       "flux-dev-t2i",
+      "flux1-fill-dev-inpaint",
+      "flux2-klein-inpaint",
       "krea2-hires",
       "krea2-t2i",
       "qwen-image-edit",
+      "qwen-image-edit-inpaint",
       "qwen-image-hires",
       "qwen-image-t2i",
+      "sam3-select",
       "sd15-t2i",
       "sdxl-hires",
+      "sdxl-inpaint",
+      "sdxl-outpaint",
       "sdxl-t2i",
       "seedvr2-upscale",
       "wan22-14b-i2v",
@@ -419,5 +427,53 @@ describe("hires templates", () => {
     )?.[1];
     expect(refine?.inputs.denoise).toBe(0.12);
     expect(refine?.inputs.model).toEqual(g["3"]?.inputs.model);
+  });
+});
+
+describe("editor templates (Editor Pro P7)", () => {
+  const withOverrides = toCatalogModels(
+    "comfyui-local",
+    snapshot.entries as unknown as CatalogEntry[],
+    snapshot.overrides as unknown as Override[],
+    "permissive",
+  );
+  const get = (id: string) => withOverrides.find((m) => m.model === id) as CatalogModel;
+  it("serve Fill / Remove (mask), Expand, Remove background and Select by text", () => {
+    for (const id of [
+      "sdxl-inpaint",
+      "qwen-image-edit-inpaint",
+      "flux2-klein-inpaint",
+      "flux1-fill-dev-inpaint",
+    ]) {
+      expect(get(id).tasks).toEqual(["edit"]);
+      expect(get(id).media.mask).toMatchObject({ field: "mask", required: true });
+      expect(maskSpec(get(id))).toEqual({ polarity: "white_edits", format: "bw" });
+    }
+    expect(get("sdxl-outpaint").tasks).toEqual(["outpaint"]);
+    expect(get("birefnet-remove-background").tasks).toEqual(["bg_remove"]);
+    expect(get("sam3-select").tasks).toEqual(["segment"]);
+    const ids = (a: Parameters<typeof modelsFor>[0]) =>
+      modelsFor(a, withOverrides).map((m) => m.model);
+    expect(ids("expand")).toContain("sdxl-outpaint");
+    expect(ids("bg_remove")).toEqual(["birefnet-remove-background"]);
+    expect(ids("select_subject")).toEqual(["birefnet-remove-background"]);
+    expect(ids("select_text")).toEqual(["sam3-select"]);
+    expect(ids("fill")).toContain("flux2-klein-inpaint");
+  });
+
+  it("Expand sends pixels per side into ImagePadForOutpaint", () => {
+    const m = get("sdxl-outpaint");
+    const input = jobInput({
+      action: "expand",
+      model: m,
+      prompt: "",
+      image: "asset:1",
+      size: [512, 512],
+      sides: { left: 128, right: 0, top: 64, bottom: 0 },
+    });
+    // Workflow models get the rendered graph as their job input.
+    const g = input as unknown as Graph;
+    expect(g["30"]?.inputs).toMatchObject({ left: 128, top: 64, right: 0, bottom: 0 });
+    expect(g["10"]?.inputs.image).toBe("{{asset:asset:1}}");
   });
 });

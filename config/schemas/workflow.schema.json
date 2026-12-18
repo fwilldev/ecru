@@ -47,7 +47,8 @@
               "vae",
               "loras",
               "clip_vision",
-              "upscale_models"
+              "upscale_models",
+              "background_removal"
             ]
           },
           "url": {

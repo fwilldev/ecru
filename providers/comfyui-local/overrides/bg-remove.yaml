@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P7: the core BiRefNet template returns an RGBA cut-out (workflows/birefnet-remove-background.yaml):
+# Remove background and Select subject. The template schema has no bg_remove task, so it is set here.
+match: birefnet-remove-background
+tasks: [bg_remove]

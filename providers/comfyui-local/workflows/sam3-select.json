@@ -1,0 +1,45 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": ["20", 1]
+    }
+  },
+  "22": {
+    "class_type": "SAM3_Detect",
+    "inputs": {
+      "threshold": 0.5,
+      "refine_iterations": 2,
+      "individual_masks": false,
+      "model": ["20", 0],
+      "image": ["10", 0],
+      "conditioning": ["21", 0]
+    }
+  },
+  "23": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": ["22", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["23", 0]
+    }
+  }
+}

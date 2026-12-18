@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# FLUX.1 Fill [dev] inpaint, after ComfyUI's official blueprint image_inpainting_flux_1_fill_dev:
+# UNETLoader, DualCLIPLoader type flux, VAELoader ae, CLIPTextEncode → FluxGuidance 30 (positive) and
+# ConditioningZeroOut (negative), DifferentialDiffusion, InpaintModelConditioning (noise_mask),
+# KSampler 20 steps cfg 1 euler/normal. Mask white = repaint, grown and blurred as in the other inpaint
+# templates. NON-COMMERCIAL: the weights are under the FLUX.1 [dev] Non-Commercial License; the user
+# downloads them. Checked in ComfyUI's source on 2026-12-18 (docs/providers/comfyui-local.md); not run
+# against a server.
+name: FLUX.1 Fill [dev] · Inpaint (non-commercial)
+description: High-quality inpaint with FLUX.1 Fill [dev]. Non-commercial licence, personal use only.
+modality: image
+tasks: [edit]
+family: flux.1
+inputs:
+  prompt: { to: "23.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "31.inputs.unet_name", title: Diffusion model }
+  clip_name1: { to: "34.inputs.clip_name1", title: CLIP-L }
+  clip_name2: { to: "34.inputs.clip_name2", title: T5-XXL }
+  vae_name: { to: "32.inputs.vae_name", title: VAE }
+  guidance: { to: "29.inputs.guidance", title: Guidance, minimum: 1, maximum: 100 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+  grow: { to: "13.inputs.expand", title: Grow mask (px), minimum: 0, maximum: 64 }
+  blur: { to: "15.inputs.blur_radius", title: Soften mask edge (px), minimum: 1, maximum: 31 }
+media:
+  image: { to: "10.inputs.image", role: reference }
+  mask: { to: "11.inputs.image" }
+lora:
+  model: ["31", 0]
+  clip: ["34", 0]
+  max: 4
+models:
+  - file: flux1-fill-dev.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Flux-1-Dev/blob/main/split_files/diffusion_models/flux1-fill-dev.safetensors
+    bytes: 23804922408
+    input: unet_name
+    note: FLUX.1 [dev] Non-Commercial License, no commercial use
+  - file: clip_l.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/clip_l.safetensors
+    bytes: 246144152
+    input: clip_name1
+  - file: t5xxl_fp16.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp16.safetensors
+    bytes: 9787841024
+    input: clip_name2
+  - file: ae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors
+    bytes: 335304388
+    input: vae_name

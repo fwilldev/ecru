@@ -1950,7 +1950,7 @@ mod tests {
         );
         let pkg = reg.get("comfyui-local").unwrap();
         assert!(pkg.is_valid(), "{:?}", pkg.errors);
-        assert_eq!(pkg.workflows.len(), 20);
+        assert_eq!(pkg.workflows.len(), 27);
         assert!(pkg.workflows.iter().any(|t| t.id == id));
 
         let ui = save_template(&wf, &[], def.clone(), &json!({ "nodes": [], "links": [] }));
@@ -1975,7 +1975,8 @@ mod tests {
         // Phase 8b templates (Wan 14B, Qwen-Image, inpaint) are checked against ComfyUI's source
         // (docs/providers/comfyui-local.md) and the mock, not a real server yet; so are the hires
         // templates (upscale model + tiled VAE nodes, SeedVR2).
-        const NEWER: [&str; 12] = [
+        // Editor Pro P7 templates (inpaint, outpaint, BiRefNet, SAM 3, FLUX.1 Fill): source only too.
+        const NEWER: [&str; 19] = [
             "wan22-14b-i2v",
             "qwen-image-t2i",
             "qwen-image-edit",
@@ -1988,6 +1989,13 @@ mod tests {
             "sdxl-hires",
             "qwen-image-hires",
             "seedvr2-upscale",
+            "sdxl-inpaint",
+            "sdxl-outpaint",
+            "qwen-image-edit-inpaint",
+            "flux2-klein-inpaint",
+            "flux1-fill-dev-inpaint",
+            "birefnet-remove-background",
+            "sam3-select",
         ];
         for t in list.iter().filter(|t| !NEWER.contains(&t.id.as_str())) {
             let wf = entry(t, &info).workflow.unwrap();
@@ -2008,5 +2016,80 @@ mod tests {
             json!(["clip_name", "unet_name"]),
             "no Wan files on that server"
         );
+    }
+
+    #[test]
+    fn editor_templates_are_wired_and_their_overrides_name_real_inputs() {
+        let (list, _) = load_templates(&repo());
+        let get = |id: &str| list.iter().find(|t| t.id == id).unwrap();
+        // Every link of the P7 graphs points at an existing node.
+        for id in [
+            "sdxl-inpaint",
+            "sdxl-outpaint",
+            "qwen-image-edit-inpaint",
+            "flux2-klein-inpaint",
+            "flux1-fill-dev-inpaint",
+            "birefnet-remove-background",
+            "sam3-select",
+        ] {
+            let g = &get(id).graph;
+            for (nid, node) in g.as_object().unwrap() {
+                for (name, v) in node["inputs"].as_object().unwrap() {
+                    if let Some(target) = v.as_array().and_then(|l| l[0].as_str()) {
+                        assert!(g.get(target).is_some(), "{id}: {nid}.{name} → {target}");
+                    }
+                }
+            }
+            let classes: Vec<&str> = g
+                .as_object()
+                .unwrap()
+                .values()
+                .filter_map(|n| n["class_type"].as_str())
+                .collect();
+            assert!(classes.contains(&"SaveImage"), "{id}");
+            // The mock /object_info carries these classes as defined in ComfyUI's source.
+            let wf = entry(get(id), &mock_info()).workflow.unwrap();
+            assert_eq!(wf["missingNodes"], json!([]), "{id}");
+            // Inpaint templates: white = repaint through LoadImageMask red, with differential diffusion.
+            if get(id).def["media"].get("mask").is_some() {
+                assert!(classes.contains(&"DifferentialDiffusion"), "{id}");
+                assert_eq!(g["11"]["inputs"]["channel"], "red", "{id}");
+            }
+        }
+        // Tasks the template schema cannot express come from the package's overrides.
+        let reg = crate::providers::Registry::discover(
+            &crate::providers::tests::repo_providers(),
+            Path::new("/none"),
+            true,
+            &|p: &Path| {
+                Ok(p.parent()
+                    .unwrap()
+                    .file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .into())
+            },
+        );
+        let pkg = reg.get("comfyui-local").unwrap();
+        assert!(pkg.is_valid(), "{:?}", pkg.errors);
+        let over = |id: &str| {
+            pkg.overrides
+                .iter()
+                .find(|o| o["match"] == id)
+                .unwrap_or_else(|| panic!("{id}"))
+        };
+        assert_eq!(
+            over("birefnet-remove-background")["tasks"],
+            json!(["bg_remove"])
+        );
+        assert_eq!(over("sam3-select")["tasks"], json!(["segment"]));
+        let out = over("sdxl-outpaint");
+        assert_eq!(out["tasks"], json!(["outpaint"]));
+        let def = &get("sdxl-outpaint").def;
+        for side in ["left", "right", "top", "bottom"] {
+            let field = out["expand"][side].as_str().unwrap();
+            assert_eq!(def["inputs"][field]["to"], format!("30.inputs.{side}"));
+        }
     }
 }

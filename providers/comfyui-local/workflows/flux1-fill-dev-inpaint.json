@@ -1,0 +1,133 @@
+{
+  "31": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-fill-dev.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "34": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "type": "flux",
+      "device": "default"
+    }
+  },
+  "32": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    }
+  },
+  "39": {
+    "class_type": "DifferentialDiffusion",
+    "inputs": {
+      "strength": 1,
+      "model": ["31", 0]
+    }
+  },
+  "23": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": ["34", 0]
+    }
+  },
+  "29": {
+    "class_type": "FluxGuidance",
+    "inputs": {
+      "guidance": 30,
+      "conditioning": ["23", 0]
+    }
+  },
+  "46": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": ["23", 0]
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "11": {
+    "class_type": "LoadImageMask",
+    "inputs": {
+      "image": "mask.png",
+      "channel": "red"
+    }
+  },
+  "13": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 6,
+      "tapered_corners": true,
+      "mask": ["11", 0]
+    }
+  },
+  "14": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": ["13", 0]
+    }
+  },
+  "15": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 8,
+      "sigma": 4,
+      "image": ["14", 0]
+    }
+  },
+  "16": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": ["15", 0]
+    }
+  },
+  "38": {
+    "class_type": "InpaintModelConditioning",
+    "inputs": {
+      "noise_mask": true,
+      "positive": ["29", 0],
+      "negative": ["46", 0],
+      "vae": ["32", 0],
+      "pixels": ["10", 0],
+      "mask": ["16", 0]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 1,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1,
+      "model": ["39", 0],
+      "positive": ["38", 0],
+      "negative": ["38", 1],
+      "latent_image": ["38", 2]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["32", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["8", 0]
+    }
+  }
+}

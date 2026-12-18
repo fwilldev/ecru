@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Select by text with ComfyUI's core SAM 3 nodes, after the official blueprint image_segmentation_sam3:
+# CheckpointLoaderSimple (sam3.1 checkpoint: MODEL + CLIP) → CLIPTextEncode (the text) → SAM3_Detect
+# (union of all matches) → MaskToImage → SaveImage: a black/white mask, white = selected, the size of
+# the picture. `tasks: [edit]` only satisfies the template schema; overrides/segment.yaml sets the real
+# task `segment`. LICENCE: SAM 3.1 weights are under Meta's SAM License, not an open-source licence;
+# the user downloads them and accepts it. Checked in ComfyUI's source on 2026-12-18
+# (docs/providers/comfyui-local.md); not run against a server.
+name: SAM 3.1 · Select by text
+description: Selects what the text names (SAM 3.1). Weights under Meta's SAM License, not open source.
+modality: image
+tasks: [edit]
+family: sam3
+inputs:
+  prompt: { to: "21.inputs.text" }
+  ckpt_name: { to: "20.inputs.ckpt_name", title: SAM 3 checkpoint }
+  threshold: { to: "22.inputs.threshold", title: Threshold, minimum: 0, maximum: 1 }
+  refine_iterations:
+    { to: "22.inputs.refine_iterations", title: Refine passes, minimum: 0, maximum: 5 }
+media:
+  image: { to: "10.inputs.image", role: reference }
+models:
+  - file: sam3.1_multiplex_fp16.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/Comfy-Org/sam3.1/blob/main/checkpoints/sam3.1_multiplex_fp16.safetensors
+    bytes: 1745546848
+    input: ckpt_name
+    note: SAM License (Meta), not open source; read it before use
