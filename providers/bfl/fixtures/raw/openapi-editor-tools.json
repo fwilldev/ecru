@@ -1,0 +1,603 @@
+{
+  "/v1/flux-pro-1.0-fill": {
+    "properties": {
+      "user": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "User",
+        "description": "Opaque identifier for the end user supplied by the calling platform."
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "description": "A Base64-encoded string representing the image you wish to modify. Can contain alpha mask if desired."
+      },
+      "mask": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Mask",
+        "description": "A Base64-encoded string representing a mask for the areas you want to modify in the image. The mask should be the same dimensions as the image and in black and white. Black areas (0%) indicate no modification, while white areas (100%) specify areas for inpainting. Optional if you provide an alpha mask in the original image. Validation: The endpoint verifies that the dimensions of the mask match the original image."
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "description": "The description of the changes you want to make. This text guides the inpainting process, allowing you to specify features, styles, or modifications for the masked area.",
+        "default": "",
+        "example": "ein fantastisches bild"
+      },
+      "steps": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 15.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Steps",
+        "description": "Number of steps for the image generation process",
+        "default": 50,
+        "example": 50
+      },
+      "prompt_upsampling": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt Upsampling",
+        "description": "Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation",
+        "default": false
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Optional seed for reproducibility"
+      },
+      "guidance": {
+        "anyOf": [
+          {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.5
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Guidance",
+        "description": "Guidance strength for the image generation process",
+        "default": 60
+      },
+      "output_format": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OutputFormat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.",
+        "default": "jpeg"
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "title": "Safety Tolerance",
+        "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.",
+        "default": 2,
+        "examples": [
+          2
+        ]
+      },
+      "webhook_url": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Url",
+        "description": "URL to receive webhook notifications"
+      },
+      "webhook_secret": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Secret",
+        "description": "Optional secret for webhook signature verification"
+      }
+    },
+    "type": "object",
+    "required": [
+      "image"
+    ],
+    "title": "FluxProFillInputs"
+  },
+  "/v1/flux-pro-1.0-expand": {
+    "properties": {
+      "user": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "User",
+        "description": "Opaque identifier for the end user supplied by the calling platform."
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "description": "A Base64-encoded string representing the image you wish to expand."
+      },
+      "top": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 2048.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Top",
+        "description": "Number of pixels to expand at the top of the image",
+        "default": 0
+      },
+      "bottom": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 2048.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Bottom",
+        "description": "Number of pixels to expand at the bottom of the image",
+        "default": 0
+      },
+      "left": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 2048.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Left",
+        "description": "Number of pixels to expand on the left side of the image",
+        "default": 0
+      },
+      "right": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 2048.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Right",
+        "description": "Number of pixels to expand on the right side of the image",
+        "default": 0
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "description": "The description of the changes you want to make. This text guides the expansion process, allowing you to specify features, styles, or modifications for the expanded areas.",
+        "default": "",
+        "example": "ein fantastisches bild"
+      },
+      "steps": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 15.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Steps",
+        "description": "Number of steps for the image generation process",
+        "default": 50,
+        "example": 50
+      },
+      "prompt_upsampling": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt Upsampling",
+        "description": "Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation",
+        "default": false
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Optional seed for reproducibility"
+      },
+      "guidance": {
+        "anyOf": [
+          {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.5
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Guidance",
+        "description": "Guidance strength for the image generation process",
+        "default": 60
+      },
+      "output_format": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OutputFormat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.",
+        "default": "jpeg"
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "title": "Safety Tolerance",
+        "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.",
+        "default": 2,
+        "examples": [
+          2
+        ]
+      },
+      "webhook_url": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Url",
+        "description": "URL to receive webhook notifications"
+      },
+      "webhook_secret": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Secret",
+        "description": "Optional secret for webhook signature verification"
+      }
+    },
+    "type": "object",
+    "required": [
+      "image"
+    ],
+    "title": "FluxProExpandInputs"
+  },
+  "/v1/flux-tools/erase-v1": {
+    "properties": {
+      "user": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "User",
+        "description": "Opaque identifier for the end user supplied by the calling platform."
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "description": "Base64-encoded input image or HTTP(S) image URL."
+      },
+      "mask": {
+        "type": "string",
+        "title": "Mask",
+        "description": "Base64-encoded black/white mask or HTTP(S) image URL. White pixels indicate the object to remove; black pixels are preserved. Must have the same dimensions as the input image."
+      },
+      "dilate_pixels": {
+        "type": "integer",
+        "maximum": 25.0,
+        "minimum": 0.0,
+        "title": "Dilate Pixels",
+        "description": "Number of pixels to dilate the mask by before removal. Dilation helps cover object edges. Maximum is 25 pixels.",
+        "default": 10
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Optional seed for reproducibility.",
+        "example": 42
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "title": "Safety Tolerance",
+        "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.",
+        "default": 2,
+        "examples": [
+          2
+        ]
+      },
+      "output_format": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OutputFormat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": "png"
+      },
+      "webhook_url": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Url",
+        "description": "URL to receive webhook notifications"
+      },
+      "webhook_secret": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Webhook Secret",
+        "description": "Optional secret for webhook signature verification"
+      }
+    },
+    "type": "object",
+    "required": [
+      "image",
+      "mask"
+    ],
+    "title": "Flux2EraseInputs",
+    "description": "Input model for public FLUX.2 erase."
+  },
+  "/v1/flux-tools/outpainting-v1": {
+    "properties": {
+      "user": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "User",
+        "description": "Opaque identifier for the end user supplied by the calling platform."
+      },
+      "input_image": {
+        "type": "string",
+        "title": "Input Image",
+        "description": "Base64-encoded input (reference) image or HTTP(S) image URL."
+      },
+      "width": {
+        "type": "integer",
+        "minimum": 64.0,
+        "title": "Width",
+        "description": "Target output width."
+      },
+      "height": {
+        "type": "integer",
+        "minimum": 64.0,
+        "title": "Height",
+        "description": "Target output height."
+      },
+      "auto_crop": {
+        "type": "boolean",
+        "title": "Auto Crop",
+        "description": "If True, crop the input image to the canvas bounds when it extends beyond the edges. If False, an error is raised instead.",
+        "default": false
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "title": "Safety Tolerance",
+        "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.",
+        "default": 2,
+        "examples": [
+          2
+        ]
+      },
+      "output_format": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OutputFormat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": "png"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "description": "Experimental: optional text guidance for the outpainted region. The model may not strictly follow this prompt; the visual content of the input image is the primary signal. Leave unset for default behavior."
+      },
+      "reference_offset_x": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Offset X",
+        "description": "Left offset (px) of the reference image's top-left corner on the output canvas. Negative values are allowed. None = center horizontally."
+      },
+      "reference_offset_y": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Offset Y",
+        "description": "Top offset (px) of the reference image's top-left corner on the output canvas. Negative values are allowed. None = center vertically."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "high",
+          "fast"
+        ],
+        "title": "Mode",
+        "description": "Quality/speed trade-off. 'high' (default): highest-fidelity results, recommended whenever fine detail, prompt adherence, or consistency with complex content in the source image matters; slower. 'fast': significantly faster and well-suited for naturally extending most scenes (landscapes, backgrounds, textures, products); may produce lower fidelity in the extended region than 'high'.",
+        "default": "high"
+      },
+      "disable_pup": {
+        "type": "boolean",
+        "title": "Disable Pup",
+        "description": "Skip the image-aware prompt upsampler for lower latency. The prompt (or a default extension prompt) is sent directly to the generation model; quality in the extended region may be lower for scenes that benefit from semantic guidance. Applies to both modes.",
+        "default": false
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "input_image",
+      "width",
+      "height"
+    ],
+    "title": "FluxOutpaintingInputs",
+    "description": "Public contract for ``/v1/flux-tools/outpainting-v1``."
+  }
+}

@@ -174,7 +174,12 @@
             "image_url": "{{url}}"
           }
         }
-      ]
+      ],
+      "mask": {
+        "field": "mask.image_url",
+        "format": "alpha",
+        "polarity": "black_edits"
+      }
     },
     "content": "filtered",
     "priceHint": {
@@ -408,7 +413,12 @@
             "image_url": "{{url}}"
           }
         }
-      ]
+      ],
+      "mask": {
+        "field": "mask.image_url",
+        "format": "alpha",
+        "polarity": "black_edits"
+      }
     },
     "content": "filtered",
     "priceHint": {
@@ -642,7 +652,12 @@
             "image_url": "{{url}}"
           }
         }
-      ]
+      ],
+      "mask": {
+        "field": "mask.image_url",
+        "format": "alpha",
+        "polarity": "black_edits"
+      }
     },
     "content": "filtered",
     "priceHint": {
@@ -876,7 +891,12 @@
             "image_url": "{{url}}"
           }
         }
-      ]
+      ],
+      "mask": {
+        "field": "mask.image_url",
+        "format": "alpha",
+        "polarity": "black_edits"
+      }
     },
     "content": "filtered",
     "priceHint": {

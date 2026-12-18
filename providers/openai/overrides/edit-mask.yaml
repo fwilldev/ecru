@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Editor Pro P2: the JSON edit endpoint takes `mask: {image_url}` (a URL or base64 data URL, the size of
+# the first image); transparent pixels mark the area to edit (API reference "Create image edit",
+# developers.openai.com, 2026-12-18). Not combinable with `markup`.
+match: "edit:gpt-image-*"
+media:
+  mask: { field: mask.image_url, polarity: black_edits, format: alpha }

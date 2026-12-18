@@ -1175,5 +1175,280 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "bfl",
+    "model": "flux-pro-1.0-fill",
+    "name": "FLUX.1 Fill [pro]",
+    "family": "flux-fill",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "guidance": {
+        "type": "number",
+        "default": 60,
+        "minimum": 1.5,
+        "maximum": 100
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "default": false
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 6
+      },
+      "steps": {
+        "type": "integer",
+        "default": 50,
+        "minimum": 15,
+        "maximum": 50
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "image"
+    ]
+  },
+  {
+    "provider": "bfl",
+    "model": "flux-pro-1.0-expand",
+    "name": "FLUX.1 Expand [pro]",
+    "family": "flux-fill",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "bottom": {
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "guidance": {
+        "type": "number",
+        "default": 60,
+        "minimum": 1.5,
+        "maximum": 100
+      },
+      "left": {
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "default": false
+      },
+      "right": {
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 6
+      },
+      "steps": {
+        "type": "integer",
+        "default": 50,
+        "minimum": 15,
+        "maximum": 50
+      },
+      "top": {
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 2048
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "image"
+    ],
+    "expand": {
+      "bottom": "bottom",
+      "left": "left",
+      "right": "right",
+      "shape": "pixels_per_side",
+      "top": "top"
+    }
+  },
+  {
+    "provider": "bfl",
+    "model": "flux-tools/erase-v1",
+    "name": "FLUX Erase",
+    "family": "flux-erase",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "dilate_pixels": {
+        "type": "integer",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 25
+      },
+      "output_format": {
+        "type": "string",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 6
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "required": [
+      "image",
+      "mask"
+    ]
   }
 ]

@@ -13,6 +13,9 @@ import {
 import { expandFields, jobInput, maskMode, modelsFor, nearestRatio, unavailable } from "./actions";
 import { EDITOR_SAMPLES } from "./samples";
 import falModels from "../../../catalog/__snapshots__/fal.models.json";
+import openaiModels from "../../../catalog/__snapshots__/openai.models.json";
+import bflModels from "../../../catalog/__snapshots__/bfl.models.json";
+import wavespeedModels from "../../../catalog/__snapshots__/wavespeed.models.json";
 
 const model = (over: Partial<CatalogModel>): CatalogModel => ({
   provider: "p",
@@ -207,5 +210,25 @@ describe("real fal entries (catalog snapshot)", () => {
   it("sends FLUX.1 Fill the mask and the eraser no prompt", () => {
     expect(jobInput({ action: "fill", model: get("fal-ai/flux-pro/v1/fill"), prompt: "x", image: "a", mask: "m", size: [1024, 1024] })).toMatchObject({ image_url: "{{asset:a}}", mask_url: "{{asset:m}}", prompt: "x" });
     expect(jobInput({ action: "remove", model: get("fal-ai/bria/eraser"), prompt: "", image: "a", mask: "m", size: [1024, 1024] })).not.toHaveProperty("prompt");
+  });
+});
+
+describe("other providers' editor entries (catalog snapshots)", () => {
+  it("OpenAI edits send the mask as an alpha image in mask.image_url", () => {
+    const m = (openaiModels as unknown as CatalogModel[]).find((x) => x.model === "edit:gpt-image-2.6-flare") as CatalogModel;
+    expect(maskMode(m)).toBe("field");
+    expect(m.media.mask).toMatchObject({ polarity: "black_edits", format: "alpha" });
+    const input = jobInput({ action: "fill", model: m, prompt: "x", image: "a", mask: "k", size: [1024, 1024] });
+    expect(input.mask).toEqual({ image_url: "{{asset:k}}" });
+    expect(input.images).toEqual([{ image_url: "{{asset:a}}" }]);
+  });
+
+  it("BFL expand takes pixels per side, WaveSpeed SAM 3 segments without overlay", () => {
+    const bfl = (bflModels as unknown as CatalogModel[]).find((x) => x.model === "flux-pro-1.0-expand") as CatalogModel;
+    expect(jobInput({ action: "expand", model: bfl, prompt: "", image: "a", size: [1000, 1000], sides: { left: 0, right: 0, top: 100, bottom: 100 } })).toMatchObject({ top: 100, bottom: 100, image: "{{asset:a}}" });
+    const ws = wavespeedModels as unknown as CatalogModel[];
+    const sam = ws.find((x) => x.model === "wavespeed-ai/sam3-image") as CatalogModel;
+    expect(modelsFor("select_text", ws)).toContain(sam);
+    expect(jobInput({ action: "select_text", model: sam, prompt: "the dog", image: "a", size: [1024, 1024] })).toMatchObject({ prompt: "the dog", apply_mask: false, image: "{{asset:a}}" });
   });
 });

@@ -898,6 +898,240 @@
         "text-to-image",
         "image-to-image"
       ]
+    },
+    {
+      "family": "flux-fill",
+      "id": "flux-pro-1.0-fill",
+      "modality": "image",
+      "name": "FLUX.1 Fill [pro]",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "guidance": {
+            "default": 60,
+            "maximum": 100,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "image": {
+            "description": "The image to modify.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Mask of the areas to modify (white = change).",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "default": "",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 15,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "flux-fill",
+      "id": "flux-pro-1.0-expand",
+      "modality": "image",
+      "name": "FLUX.1 Expand [pro]",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "bottom": {
+            "default": 0,
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "guidance": {
+            "default": 60,
+            "maximum": 100,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "image": {
+            "description": "The image to expand.",
+            "format": "uri",
+            "type": "string"
+          },
+          "left": {
+            "default": 0,
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "default": "",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "right": {
+            "default": 0,
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 15,
+            "type": "integer"
+          },
+          "top": {
+            "default": 0,
+            "maximum": 2048,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object",
+        "x-ecru": {
+          "expand": {
+            "bottom": "bottom",
+            "left": "left",
+            "right": "right",
+            "shape": "pixels_per_side",
+            "top": "top"
+          }
+        },
+        "x-pricing": {
+          "floor": true
+        }
+      },
+      "tasks": [
+        "outpainting"
+      ]
+    },
+    {
+      "family": "flux-erase",
+      "id": "flux-tools/erase-v1",
+      "modality": "image",
+      "name": "FLUX Erase",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "dilate_pixels": {
+            "default": 10,
+            "maximum": 25,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "image": {
+            "description": "Input image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Black/white mask; white = remove, same size as the image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true
+        }
+      },
+      "tasks": [
+        "object-removal"
+      ]
     }
   ],
   "lora": null,

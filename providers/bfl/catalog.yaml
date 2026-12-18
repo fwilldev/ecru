@@ -419,3 +419,81 @@ models:
             description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
           }
         output_format: { type: string, enum: [jpeg, png], default: jpeg }
+  # Editor Pro P2 (2026-12-18): fill, expand and erase (OpenAPI 2026-12-18, prices from bfl.ai/pricing:
+  # Fill $0.05 per image, Erase from $0.03 for the first MP; Expand is not on the pricing page, Fill's
+  # price is assumed). `image`/`mask` take base64 (Fill, Expand) or a URL too (Erase); the router's
+  # data URI upload is undocumented by BFL (unverified, as for the references above).
+  - id: flux-pro-1.0-fill
+    name: FLUX.1 Fill [pro]
+    family: flux-fill
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [image]
+      properties:
+        image: { type: string, format: uri, description: The image to modify. }
+        mask:
+          {
+            type: string,
+            format: uri,
+            description: "Mask of the areas to modify (white = change).",
+          }
+        prompt: { type: string, default: "" }
+        steps: { type: integer, minimum: 15, maximum: 50, default: 50 }
+        prompt_upsampling: { type: boolean, default: false }
+        seed: { type: integer }
+        guidance: { type: number, minimum: 1.5, maximum: 100, default: 60 }
+        output_format: { type: string, enum: [jpeg, png, webp], default: jpeg }
+        safety_tolerance: { type: integer, minimum: 0, maximum: 6, default: 2 }
+  - id: flux-pro-1.0-expand
+    name: FLUX.1 Expand [pro]
+    family: flux-fill
+    modality: image
+    tasks: [outpainting]
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [image]
+      x-ecru:
+        expand: { shape: pixels_per_side, left: left, right: right, top: top, bottom: bottom }
+      x-pricing: { floor: true }
+      properties:
+        image: { type: string, format: uri, description: The image to expand. }
+        top: { type: integer, minimum: 0, maximum: 2048, default: 0 }
+        bottom: { type: integer, minimum: 0, maximum: 2048, default: 0 }
+        left: { type: integer, minimum: 0, maximum: 2048, default: 0 }
+        right: { type: integer, minimum: 0, maximum: 2048, default: 0 }
+        prompt: { type: string, default: "" }
+        steps: { type: integer, minimum: 15, maximum: 50, default: 50 }
+        prompt_upsampling: { type: boolean, default: false }
+        seed: { type: integer }
+        guidance: { type: number, minimum: 1.5, maximum: 100, default: 60 }
+        output_format: { type: string, enum: [jpeg, png, webp], default: jpeg }
+        safety_tolerance: { type: integer, minimum: 0, maximum: 6, default: 2 }
+  - id: flux-tools/erase-v1
+    name: FLUX Erase
+    family: flux-erase
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - { unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [image, mask]
+      x-pricing: { floor: true }
+      properties:
+        image: { type: string, format: uri, description: Input image. }
+        mask:
+          {
+            type: string,
+            format: uri,
+            description: "Black/white mask; white = remove, same size as the image.",
+          }
+        dilate_pixels: { type: integer, minimum: 0, maximum: 25, default: 10 }
+        seed: { type: integer }
+        safety_tolerance: { type: integer, minimum: 0, maximum: 6, default: 2 }
+        output_format: { type: string, enum: [jpeg, png, webp], default: png }

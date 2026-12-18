@@ -795,5 +795,16 @@
     }
   ],
   "lora": null,
-  "overrides": []
+  "overrides": [
+    {
+      "match": "edit:gpt-image-*",
+      "media": {
+        "mask": {
+          "field": "mask.image_url",
+          "format": "alpha",
+          "polarity": "black_edits"
+        }
+      }
+    }
+  ]
 }
