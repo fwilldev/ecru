@@ -33,6 +33,7 @@ import {
   type RasterLayer,
 } from "./document";
 import { defaultAdjustment, type AdjustmentType } from "./adjustments";
+import { defaultAdjust, type Adjust } from "./recipe";
 import { ctx2d, maskId, type Pixels } from "./pixels";
 import {
   allSel,
@@ -109,6 +110,47 @@ export function addEmptyRaster(c: Ctx) {
 export function addAdjustment(c: Ctx, type: AdjustmentType) {
   const { width, height } = docOf(c);
   addLayer(c, adjustmentLayer(c.name("adjustment", type), defaultAdjustment(type), width, height));
+}
+
+/**
+ * The layer the always-visible "Adjust" panel edits: the topmost top-level Basic adjustment layer
+ * without a mask (it applies to the whole image). Null until the first slider move creates one.
+ */
+export function quickAdjustLayer(
+  doc: EditorDocument,
+): Extract<Layer, { kind: "adjustment" }> | null {
+  for (let i = doc.layers.length - 1; i >= 0; i--) {
+    const l = doc.layers[i];
+    if (l?.kind === "adjustment" && l.adjust.type === "basic" && !l.mask && !l.clip) return l;
+  }
+  return null;
+}
+
+/**
+ * Sets one Basic adjustment value from the "Adjust" panel. Creates the adjustment layer at the top of
+ * the stack on the first move (the active layer stays active), so quick corrections stay
+ * non-destructive layers like the "+" menu's. `key` folds a slider drag into one undo step.
+ */
+export function setQuickAdjust(c: Ctx, patch: Partial<Adjust>, key: string | null) {
+  const s = c.store.s;
+  const cur = quickAdjustLayer(s.doc);
+  if (cur && cur.adjust.type === "basic") {
+    const adjust = { ...cur.adjust, adjust: { ...cur.adjust.adjust, ...patch } };
+    c.store.commit(
+      updateLayer(s.doc, cur.id, (x) => (x.kind === "adjustment" ? { ...x, adjust } : x)),
+      "adjust",
+      key,
+    );
+    return;
+  }
+  const { width, height } = docOf(c);
+  const l = adjustmentLayer(
+    c.name("adjustment", "basic"),
+    { type: "basic", adjust: { ...defaultAdjust(), ...patch } },
+    width,
+    height,
+  );
+  c.store.commit({ ...s.doc, layers: [...s.doc.layers, l] }, "adjust", key);
 }
 
 export function addText(c: Ctx, x: number, y: number, text: string) {

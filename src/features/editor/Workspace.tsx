@@ -26,6 +26,7 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuLabel,
   MenuSeparator,
   MenuTrigger,
   Section,
@@ -65,7 +66,8 @@ import { EdStore, initialState, setEdStore, useEd, type ToolId } from "./store";
 import { Stage, paintTarget } from "./Stage";
 import { Toolbar, ToolOptions, TOOLS, toolShortcut } from "./panels/Tools";
 import { LayersPanel } from "./panels/Layers";
-import { PropertiesPanel } from "./panels/Properties";
+import { PropertiesPanel, QuickAdjust } from "./panels/Properties";
+import { ADJUSTMENT_TYPES } from "./adjustments";
 import { HistoryPanel } from "./panels/History";
 import { PromptBar, VariantsStrip } from "./ai/PromptBar";
 import { setAi } from "./ai/state";
@@ -392,7 +394,13 @@ function handleKey(
     act.applyCrop(c, s.crop);
     return;
   }
-  if (s.tool === "move" && e.key.startsWith("Arrow")) {
+  // A focused slider, menu or list takes its arrow keys itself; nudging the layer as well moved it.
+  const own =
+    e.target instanceof HTMLElement &&
+    e.target.closest(
+      "[role=slider], [role=menu], [role=listbox], [role=radiogroup], [role=tablist]",
+    );
+  if (s.tool === "move" && e.key.startsWith("Arrow") && !own) {
     const l = store.activeLayer();
     if (!l || l.locked || l.kind === "adjustment") return;
     e.preventDefault();
@@ -678,6 +686,17 @@ function Ready({
                 </Button>
               </MenuTrigger>
               <MenuContent>
+                <MenuLabel>{t("editorPro.menu.adjustments")}</MenuLabel>
+                {ADJUSTMENT_TYPES.map((a) => (
+                  <MenuItem
+                    key={a}
+                    icon={<SlidersHorizontal />}
+                    onSelect={() => act.addAdjustment(c, a)}
+                  >
+                    {t(`editorPro.adjustment.${a}` as TKey)}
+                  </MenuItem>
+                ))}
+                <MenuSeparator />
                 <MenuItem onSelect={() => act.turnCanvas(c, "ccw")}>
                   {t("editor.rotateLeft")}
                 </MenuItem>
@@ -933,6 +952,7 @@ function Ready({
                 }
               />
               <div className="edp-panel-scroll">
+                <QuickAdjust c={c} />
                 <PropertiesPanel c={c} />
                 <Section label={t("editorPro.history.title")} collapsible defaultOpen={false}>
                   <HistoryPanel store={store} />

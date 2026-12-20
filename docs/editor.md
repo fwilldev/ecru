@@ -108,6 +108,13 @@ hue ranges), **Colour balance** (shadows/midtones/highlights, preserve luminosit
 (six-colour mix), **LUT** (`.cube` import, stored as a document file, 3D texture, intensity),
 **Invert**, **Posterize**, **Threshold**.
 
+Where to find them: the **Adjust** section in the right panel shows the Basic sliders without a click.
+They edit the topmost top-level Basic adjustment layer without a mask (`quickAdjustLayer` in
+`actions.ts`) and create it at the top of the stack on the first move; the active layer stays active.
+The section hides while that layer is selected (its properties show the same sliders). Every type can
+also be added from **Image › Adjustments** and from the layers panel's **+** menu (above the active
+layer). Arrow keys on a focused slider change the slider, not the layer position.
+
 Filters are entries on a layer, applied to its pixels before blending, editable and switchable:
 Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 

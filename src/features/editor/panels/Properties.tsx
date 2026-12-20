@@ -90,6 +90,62 @@ export function SliderRow({
 
 const GROUPS: AdjustGroup[] = ["light", "color", "detail", "effects"];
 
+/**
+ * Always-visible "Adjust" panel: the Basic sliders for the whole image. They edit the topmost
+ * unmasked Basic adjustment layer and create it on the first move (`act.setQuickAdjust`). Hidden
+ * while that layer is selected, because the properties below show the same sliders then.
+ */
+export function QuickAdjust({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const doc = useEd(store, (s) => s.doc);
+  const active = useEd(store, (s) => s.active);
+  const quick = act.quickAdjustLayer(doc);
+  if (quick && quick.id === active) return null;
+  const values = quick?.adjust.type === "basic" ? quick.adjust.adjust : defaultAdjust();
+  const seal = () => store.seal();
+  return (
+    <Section
+      label={t("editorPro.quickAdjust.title")}
+      collapsible
+      aux={
+        quick ? (
+          <button
+            type="button"
+            className="ed-link t-meta"
+            onClick={() => store.set({ active: quick.id, picked: [quick.id] })}
+          >
+            {t("editorPro.quickAdjust.showLayer")}
+          </button>
+        ) : undefined
+      }
+    >
+      {GROUPS.map((g) => (
+        <Section key={g} label={t(`editor.groups.${g}`)} collapsible defaultOpen={g !== "effects"}>
+          {ADJUST.filter((d) => d.group === g).map((d: AdjustDef) => (
+            <SliderRow
+              key={d.key}
+              label={t(`editor.adjust.${d.key}`)}
+              value={values[d.key]}
+              min={d.min}
+              max={d.max}
+              step={d.step}
+              format={
+                d.key === "exposure"
+                  ? (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`
+                  : (v) => `${v > 0 && d.min < 0 ? "+" : ""}${v}`
+              }
+              onChange={(v) => act.setQuickAdjust(c, { [d.key]: v }, `quick:${d.key}`)}
+              onCommit={seal}
+              onReset={() => act.setQuickAdjust(c, { [d.key]: d.default }, null)}
+            />
+          ))}
+        </Section>
+      ))}
+    </Section>
+  );
+}
+
 export function PropertiesPanel({ c }: { c: Ctx }) {
   const { t } = useTranslation();
   const store = c.store;

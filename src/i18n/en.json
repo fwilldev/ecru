@@ -4384,7 +4384,8 @@
     },
     "menu": {
       "image": "Image",
-      "select": "Select"
+      "select": "Select",
+      "adjustments": "Adjustments"
     },
     "selectAll": "Select all",
     "deselect": "Deselect",
@@ -4437,7 +4438,11 @@
     "continueEditing": "Continue editing",
     "zoomPct": "{{n}}%",
     "posX": "X",
-    "posY": "Y"
+    "posY": "Y",
+    "quickAdjust": {
+      "title": "Adjust",
+      "showLayer": "Show layer"
+    }
   },
   "editorAi": {
     "title": "AI actions",
