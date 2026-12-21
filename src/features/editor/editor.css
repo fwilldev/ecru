@@ -12,6 +12,11 @@
   animation: ecru-fade-in var(--dur-base) var(--ease-out);
 }
 
+/* On another page the open workspace stays mounted (history, GPU state) but is not shown. */
+.editor[hidden] {
+  display: none;
+}
+
 .ed-head {
   display: flex;
   align-items: center;

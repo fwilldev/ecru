@@ -219,13 +219,33 @@ function blankDocument(o: { w: number; h: number; color: string | null }, name: 
   return doc;
 }
 
-export function Workspace({ session: s, onClose }: { session: Session; onClose: () => void }) {
+/** Saves the open workspace's pending draft now (before another session replaces it). */
+let flushPending: (() => Promise<void>) | null = null;
+export const flushWorkspace = () => flushPending?.() ?? Promise.resolve();
+
+export function Workspace({
+  session: s,
+  hidden = false,
+  onClose,
+}: {
+  session: Session;
+  /** On another page: kept with its history, not shown. */
+  hidden?: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const root = useRef<HTMLDivElement>(null);
   const space = useRef(false);
 
-  useEffect(() => root.current?.focus(), []);
+  useEffect(() => {
+    const el = root.current;
+    if (!hidden) el?.focus();
+    // A hidden element can keep the focus in WebKit; its key handler (which stops propagation for
+    // the modal editor) would then swallow the next page's shortcuts.
+    else if (el && el.contains(document.activeElement))
+      (document.activeElement as HTMLElement).blur();
+  }, [hidden]);
 
   useEffect(() => {
     let gone = false;
@@ -259,11 +279,21 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
           lastDoc = st.s.doc;
           void r.pixels.sync(lastDoc).then(() => st.set({ pixelTick: st.s.pixelTick + 1 }));
         });
-        if (s.mode === "full")
+        if (s.mode === "full") {
           st.onChange = () => {
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => void persist(c, s.sourceId), AUTOSAVE_MS);
+            timer = window.setTimeout(() => {
+              timer = 0;
+              void persist(c, s.sourceId);
+            }, AUTOSAVE_MS);
           };
+          flushPending = async () => {
+            if (!timer) return;
+            window.clearTimeout(timer);
+            timer = 0;
+            await persist(c, s.sourceId);
+          };
+        }
         setEdStore(st);
         setLoaded({ state: "ready", c, original: r.original, work: r.work });
       } catch (e) {
@@ -273,6 +303,7 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
     })();
     return () => {
       gone = true;
+      flushPending = null;
       window.clearTimeout(timer);
       setAi({ strip: null, phase: null, pick: null, open: true });
       setEdStore(null);
@@ -286,11 +317,13 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
     <div
       ref={root}
       className="editor edp"
+      hidden={hidden}
       role="dialog"
       aria-modal
       aria-label={t(s.mode === "mask" ? "mask.title" : "editorPro.title")}
       tabIndex={-1}
       onKeyDown={(e) => {
+        if (hidden) return;
         // The editor is modal: app shortcuts below it (timeline, Inspector) must not fire.
         e.stopPropagation();
         // Menus and dialogs are portals: their keys (Esc closing a menu) are not editor keys.

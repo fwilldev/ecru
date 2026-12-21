@@ -10,7 +10,7 @@
  * - `img2img`: other edit models (repaint the crop from a description, no mask).
  * - `task`: a model made for the action's own task (eraser, outpainter, relighter, …).
  */
-import { modelIntel } from "../../../catalog/intel";
+import { intelVersion, modelIntel } from "../../../catalog/intel";
 import { refinerOf } from "../../../catalog/refiner";
 import { modelKey } from "../../../catalog/merge";
 import type { CatalogModel } from "../../../catalog/types";
@@ -64,6 +64,21 @@ function byElo(list: CatalogModel[]): CatalogModel[] {
  * edits or Remove (an empty description), img2img models only Fill (behind "Show all").
  */
 export function choicesFor(a: ActionId, catalog: CatalogModel[]): Choice[] {
+  // The prompt bar asks for every action on each render (availability of the action list); the
+  // catalog array is replaced, never changed in place, so it keys the cache with the intel version.
+  let byKey = choiceCache.get(catalog);
+  if (!byKey) choiceCache.set(catalog, (byKey = new Map()));
+  const key = `${a}|${intelVersion()}`;
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  const list = computeChoices(a, catalog);
+  byKey.set(key, list);
+  return list;
+}
+
+const choiceCache = new WeakMap<CatalogModel[], Map<string, Choice[]>>();
+
+function computeChoices(a: ActionId, catalog: CatalogModel[]): Choice[] {
   const def = ACTION_DEFS[a];
   const local = catalog.filter(isLocal).filter((m) => m.purpose === def.local);
   const ready = local.filter((m) => m.installed);

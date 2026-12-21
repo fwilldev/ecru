@@ -14,6 +14,11 @@ Feature overview and later phases (AI actions, local models, video): `docs/edito
   are imported into the library first), **Open a PSD** imports a Photoshop file as layers, and **New
   blank canvas** has size presets or a custom size and a transparent, white or coloured background.
   Closing the workspace returns to the page it was opened from.
+- **The editor is a page.** Opening an image from anywhere switches to `#/editor`. Going to another
+  page (Settings, Library, …) only hides the workspace: it stays mounted with its undo history and
+  GPU state, and the Editor tab shows it again. **E** on the same image returns to it; another image
+  saves the open draft first (`flushWorkspace`) and replaces the session. The Composer's mask mode
+  shows only on the page that asked for the mask.
 - Inspector › **Open in Editor**, the asset menu, or **E** with an image selected (`asset.adjust`).
   Images only; running or failed jobs do not show the action.
 - **Drafts.** Every change is autosaved (1.2 s after the last edit) as a draft in app.db, with a small

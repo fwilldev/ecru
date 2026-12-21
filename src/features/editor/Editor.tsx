@@ -7,19 +7,33 @@ import { getState, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { EDIT_FIELD, storedEdit } from "./save";
 import { blobPut, docCopy, docList, docPut, type DocRow } from "./storage";
-import { Workspace, type Session } from "./Workspace";
+import { flushWorkspace, Workspace, type Session } from "./Workspace";
+import { navigate, parseRoute, useRoute, type Route } from "../../shell/routes";
 import type { LocalOp } from "./localEdit";
 import { edStore, type EdState } from "./store";
 import { docToCss } from "./tools/view";
 import { newId, serializeDocument } from "./document";
 
 let session: Session | null = null;
+/** The page the session was opened from: closing returns there; a mask session shows only there. */
+let origin: Route = "editor";
 const listeners = new Set<() => void>();
-const setSession = (s: Session | null) => {
+/**
+ * Starts (or ends) a session. The editor is a page: a full session lives on the Editor route, so
+ * opening one from anywhere switches there, and leaving the route only hides the workspace (undo
+ * history and the GPU state stay). A session that replaces another saves the old draft first.
+ */
+async function setSession(s: Session | null) {
+  if (s && session) await flushWorkspace().catch(() => undefined);
+  if (s) origin = parseRoute(window.location.hash);
+  const leaving = !s && session;
   session = s;
   for (const l of listeners) l();
+  if (s?.mode === "full") navigate("editor");
+  if (leaving && parseRoute(window.location.hash) === "editor" && origin !== "editor")
+    navigate(origin);
   if (!s) void refreshDrafts();
-};
+}
 const useSession = () =>
   useSyncExternalStore(
     (l) => {
@@ -52,7 +66,7 @@ export function useEditorDocs(): DocRow[] {
 
 /** Continues a stored draft (with or without a source asset). */
 export function openDraft(row: DocRow) {
-  setSession({
+  void setSession({
     sourceId: row.sourceAssetId && canAdjust(row.sourceAssetId) ? row.sourceAssetId : "",
     open: { kind: "draft", docId: row.id },
     mode: "full",
@@ -62,7 +76,7 @@ export function openDraft(row: DocRow) {
 
 /** A new canvas without a source image. */
 export function openBlank(w: number, h: number, color: string | null) {
-  setSession({ sourceId: "", open: { kind: "blank", w, h, color }, mode: "full" });
+  void setSession({ sourceId: "", open: { kind: "blank", w, h, color }, mode: "full" });
 }
 
 /** Imports a PSD as a new draft and opens it; returns what could not be kept. */
@@ -76,7 +90,7 @@ export async function openPsd(file: File) {
   }
   await docPut(id, null, serializeDocument(doc));
   await refreshDrafts();
-  setSession({ sourceId: "", open: { kind: "draft", docId: id }, mode: "full" });
+  await setSession({ sourceId: "", open: { kind: "draft", docId: id }, mode: "full" });
   return lost;
 }
 let draftsLoaded = false;
@@ -142,6 +156,11 @@ export async function sessionFor(id: string, copy = true): Promise<Session> {
 /** Opens the editor on an image; its draft continues where it was left (unless `fresh`). */
 export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
   if (!canAdjust(id)) return;
+  // The same image is already open (maybe on another page by now): go back to it as it is.
+  if (!opts.fresh && session?.mode === "full" && session.sourceId === id) {
+    navigate("editor");
+    return;
+  }
   if (!opts.fresh) {
     await refreshDrafts();
     const draft = drafts.find((d) => d.sourceAssetId === id);
@@ -153,23 +172,31 @@ export async function openEditor(id: string, opts: { fresh?: boolean } = {}) {
         notice: "continued",
       });
   }
-  setSession(await sessionFor(id));
+  await setSession(await sessionFor(id));
 }
 
 /** The Composer's mask slot: selection tools on the picture, returns a b/w PNG (white = change). */
 export function openMaskEditor(imageId: string, onMask: (file: File) => void) {
   if (!canAdjust(imageId)) return;
-  setSession({ sourceId: imageId, open: { kind: "new" }, mode: "mask", onMask });
+  void setSession({ sourceId: imageId, open: { kind: "new" }, mode: "mask", onMask });
 }
 
 /** Mounted once in the app: the `E` shortcut and the workspace. */
 export function EditorHost() {
   const s = useSession();
+  const route = useRoute();
   const selected = useStudio((st) => st.selected);
   const adjustable = useStudio(() => canAdjust(selected));
-  useShortcut("asset.adjust", () => selected && void openEditor(selected), !s && adjustable);
+  // A full session shows on the Editor page, a mask session on the page that asked for the mask.
+  const visible = !!s && route === (s.mode === "full" ? "editor" : origin);
+  useShortcut("asset.adjust", () => selected && void openEditor(selected), !visible && adjustable);
   return s ? (
-    <Workspace key={`${s.sourceId}:${s.mode}`} session={s} onClose={() => setSession(null)} />
+    <Workspace
+      key={`${s.sourceId}:${s.mode}`}
+      session={s}
+      hidden={!visible}
+      onClose={() => void setSession(null)}
+    />
   ) : null;
 }
 

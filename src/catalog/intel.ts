@@ -40,8 +40,22 @@ const BOARD_OF: Partial<Record<Task, Board>> = {
 
 let data: IntelData | null = null;
 
+/**
+ * Lookups per model object and task. A lookup matches names against every family rule and board
+ * entry (a few hundred regex and fuzzy matches), and lists sort by it, so the editor's model lists
+ * asked for it hundreds of thousands of times per render. Catalog entries are not changed in place,
+ * so the object is the key; new data replaces the whole cache.
+ */
+let cache = new WeakMap<CatalogModel, Map<string, { elo?: Elo; tags: string[] }>>();
+let version = 0;
+
+/** Changes whenever the data changes: a cache key for results derived from `modelIntel`. */
+export const intelVersion = () => version;
+
 export const setIntel = (d: IntelData | null) => {
   data = d && sane(d);
+  cache = new WeakMap();
+  version++;
 };
 
 /** Entries with a name and an Elo. */
@@ -78,14 +92,15 @@ export async function loadIntel(): Promise<boolean> {
   if (!data && !inTauri && import.meta.env.DEV) {
     const rankings = await import("../../config/rankings/arena.json");
     const caps = await import("../../config/model-capabilities.yaml?raw");
-    data = sane({
+    setIntel({
       rankings: rankings.default as unknown as IntelData["rankings"],
+      aliases: {},
       capabilities: { families: parseFamilies(caps.default) },
     });
   }
   if (data || !inTauri) return !!data;
   const raw = (await modelIntelGet().catch(() => null)) as Partial<IntelData> | null;
-  data = raw ? sane(raw) : null;
+  setIntel(raw ? sane(raw) : null);
   return !!data;
 }
 
@@ -129,6 +144,17 @@ function derivedTags(m: CatalogModel): string[] {
 
 /** Elo on the board of `task` (default: the model's first ranked task) and capability tags. */
 export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: string[] } {
+  let byTask = cache.get(m);
+  if (!byTask) cache.set(m, (byTask = new Map()));
+  const key = task ?? "";
+  const hit = byTask.get(key);
+  if (hit) return hit;
+  const r = lookup(m, task);
+  byTask.set(key, r);
+  return r;
+}
+
+function lookup(m: CatalogModel, task?: Task): { elo?: Elo; tags: string[] } {
   const tags = new Set(derivedTags(m));
   const first = task ?? m.tasks[0] ?? "t2i";
   if (!data) return { tags: [...tags] };

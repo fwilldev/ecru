@@ -74,7 +74,11 @@ const select = async (fx0, fy0, fx1, fy1) => {
 };
 
 const openImage = async (reload = true) => {
-  if (reload) await p.goto(`${base}/#/library`);
+  // A hash-only goto keeps the page (and the hidden editor session): reload for a fresh one.
+  if (reload) {
+    await p.goto(`${base}/#/library`);
+    await p.reload();
+  }
   const tile = p.locator(".tile:has(.tile-media img)").nth(4);
   await tile.waitFor({ timeout: 20000 });
   await tile.click();
