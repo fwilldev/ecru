@@ -1,19 +1,43 @@
 # Curated strengths of well-known model families, shown to the user and to the Director chat.
-# `match`: names as `normName` sees them (lower case, version dots = spaces); a trailing * is a
-# prefix. First matching rule wins. Tags: photoreal, text-rendering, illustration, edit-precision,
-# references, motion, fast, budget. Unknown models still get `fast`, `budget`, `references`,
-# `motion` and `edit-precision` from catalog data (src/catalog/intel.ts); curated tags are added.
+# `match`: names as `normName` sees them (lower case, version dots = spaces), or `id:` + the
+# provider's model id; `*` is a wildcard. First matching rule wins. Tags: photoreal,
+# text-rendering, illustration, edit-precision, references, motion, fast, budget. Unknown models
+# still get `fast`, `budget`, `references`, `motion` and `edit-precision` from catalog data
+# (src/catalog/intel.ts); curated tags are added.
+# Editor guidance (src/features/editor/ai/guide.ts): `instruct-edit` marks edit models that follow
+# commands ("remove these plants") but are not (yet) on the Arena image edit board; models on that
+# board count as instruction editors anyway. `inpaint` marks fill / inpaint endpoints of any family:
+# they take a description of the new content, never a command, even when the family is ranked.
 families:
-  - match: [gpt image*]
-    tags: [photoreal, text-rendering, edit-precision, references]
+  - match: ["*inpaint*", "*fill*", "id:*inpaint*", "id:*fill*"]
+    tags: [edit-precision, inpaint]
+  - match: [gpt image*, gpt*image*]
+    tags: [photoreal, text-rendering, edit-precision, references, instruct-edit]
   - match: [nano banana*, gemini*image*]
-    tags: [photoreal, text-rendering, edit-precision, references]
+    tags: [photoreal, text-rendering, edit-precision, references, instruct-edit]
   - match: [flux 3*, flux 2*]
-    tags: [photoreal, text-rendering, references]
+    tags: [photoreal, text-rendering, references, instruct-edit]
+  - match: [flux 1 kontext*, flux kontext*]
+    tags: [photoreal, instruct-edit]
   - match: [flux 1*]
     tags: [photoreal]
-  - match: [seedream*]
-    tags: [photoreal, text-rendering, references]
+  - match: [seedream*, seededit*]
+    tags: [photoreal, text-rendering, references, instruct-edit]
+  - match:
+      [
+        qwen image edit*,
+        qwen edit*,
+        qwen image 2,
+        qwen image 2 *,
+        qwen image 3,
+        qwen image 3 *,
+        "id:*qwen-image-edit*",
+      ]
+    tags: [text-rendering, edit-precision, instruct-edit]
+  - match: [fibo edit*]
+    tags: [photoreal, instruct-edit]
+  - match: [mai image*, h3 image*, uni 1*, "id:*p-image-edit*"]
+    tags: [instruct-edit]
   - match: [ideogram*]
     tags: [text-rendering, illustration]
   - match: [recraft*]

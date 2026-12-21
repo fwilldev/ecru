@@ -1347,6 +1347,13 @@
 .model-select-provs-head {
   padding: var(--sp-2) 10px var(--sp-1);
 }
+.model-select-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 10px;
+  border-bottom: 1px solid var(--line);
+}
 /* Model popovers: wider than a narrow trigger (the table needs the room), never wider than the
    window; the list takes the height the window leaves. */
 .model-pop {

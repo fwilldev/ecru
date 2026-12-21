@@ -401,3 +401,25 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
    finishes the inference in the background).
 8. **Snapping** of crop edges, marquee corners and scale / distort handles uses the move tool's
    targets (canvas, guides, grid, other layers' boxes) as points.
+
+## D10 Guided AI edits: selection always respected, edit styles, recommendation (P8)
+
+1. **Every pixel-changing action uses the selection when there is one** (`instruct` included; only
+   Expand, Remove background, Split and the selection actions ignore it). A whole-image edit over a
+   selection is impossible by design: deselect first.
+2. **Edit style is derived**: instruct = Arena image edit board entry or curated `instruct-edit`
+   family tag; a curated `inpaint` tag (fill / inpaint endpoints) overrides both; inpaint = mask
+   field; everything else img2img. No per-offer lists.
+3. **Who may run what:** commands (Edit) only instruction models; Remove never inpaint or img2img
+   models (an empty description); img2img models only Fill, behind "Show all compatible models".
+4. **Recommended:** Edit by Arena edit Elo, then price (top 6, filled up to 3 with unranked
+   instruction models); Fill inpaint models (catalog order, up to 4) then the top 3 instruction
+   models; Remove local erase → erasers → top 3 instruction models → local models to download;
+   own-task models first for the other actions. Default model = last choice per action while
+   compatible, else the best recommended usable one. The switch and the last choices live in the
+   app setting `editor.ai`.
+5. **Instruction models get commands**: a Fill description becomes "Fill the masked area with: …"
+   (mask field) or "In the centre of the image, show: …" (crop only); Remove, Replace background and
+   Relight have the same pair. Inpaint and img2img models get the description as typed.
+6. **Blend mask inside the model mask**; compositor layer sampling with explicit gradients (see the
+   feature README, "Guided AI edits (P8)").

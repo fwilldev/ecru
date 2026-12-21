@@ -58,8 +58,12 @@ uniform int uNearest, uHasDisp;
 bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
 void main() {
   vec3 h = uInv * vec3(docAt(gl_FragCoord.xy), 1.0);
-  if (h.z <= 0.0) { o = vec4(0.0); return; }
   vec2 uv = h.xy / h.z;
+  // Mip level from derivatives taken in uniform control flow: after the early returns below, the
+  // 2×2 quads on the layer's edge had none and sampled a coarse mip level, so a layer that is
+  // transparent at its border still tinted the pixels under it.
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  if (h.z <= 0.0) { o = vec4(0.0); return; }
   if (outside(uv)) { o = vec4(0.0); return; }
   if (uHasDisp == 1) {
     uv += texture(uDisp, uv).rg / uContent;
@@ -67,7 +71,7 @@ void main() {
   }
   vec4 s = uNearest == 1
     ? texelFetch(uSrc, ivec2(min(floor(uv * uSize), uSize - 1.0)), 0)
-    : texture(uSrc, uv);
+    : textureGrad(uSrc, uv, dx, dy);
   o = vec4(s.rgb * s.a, s.a);
 }`;
 

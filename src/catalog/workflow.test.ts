@@ -4,7 +4,8 @@ import type { Lora } from "../core";
 import { loraProblem } from "../loras/loras";
 import { buildInput, defaultValues, type ComposeRequest } from "./input";
 import { estimateCost } from "./price";
-import { modelsFor, jobInput, maskSpec } from "../features/editor/ai/actions";
+import { jobInput, maskSpec } from "../features/editor/ai/actions";
+import { modelsFor } from "../features/editor/ai/guide";
 import { toCatalogModels, type CatalogEntry, type Override } from "./schema";
 import type { CatalogModel } from "./types";
 import {

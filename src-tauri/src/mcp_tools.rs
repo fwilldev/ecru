@@ -354,7 +354,7 @@ fn defs(scope: Scope) -> Vec<Value> {
             tool(
                 "get_document",
                 "Get editor document",
-                "The layered editor document an image opens as (an editor result reopens its layers; any other image opens as one background layer): size, layers top first (id, name, kind, opacity, blend, mask, text, adjustment type, and for generated layers action, prompt, provider, model, variants), the selection the last editor step ended with, and per editor action whether it can run and which models (`id` for an op's `model`, free = local, usd = catalog estimate on the whole canvas).",
+                "The layered editor document an image opens as (an editor result reopens its layers; any other image opens as one background layer): size, layers top first (id, name, kind, opacity, blend, mask, text, adjustment type, and for generated layers action, prompt, provider, model, variants), the selection the last editor step ended with, and per editor action whether it can run and which models, recommended first (`id` for an op's `model`, `style`: instruct = follows commands, inpaint = needs a description of the new content, else the reason it fits; `recommended`; free = local, usd = catalog estimate on the whole canvas).",
                 object(
                     json!({ "asset_id": { "type": "string", "minLength": 1, "maxLength": 100 } }),
                     &["asset_id"],

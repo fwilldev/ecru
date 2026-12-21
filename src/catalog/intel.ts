@@ -77,12 +77,33 @@ export async function loadIntel(): Promise<boolean> {
   // The browser preview (dev only) reads the bundled snapshot, without aliases.
   if (!data && !inTauri && import.meta.env.DEV) {
     const rankings = await import("../../config/rankings/arena.json");
-    data = sane({ rankings: rankings.default as unknown as IntelData["rankings"] });
+    const caps = await import("../../config/model-capabilities.yaml?raw");
+    data = sane({
+      rankings: rankings.default as unknown as IntelData["rankings"],
+      capabilities: { families: parseFamilies(caps.default) },
+    });
   }
   if (data || !inTauri) return !!data;
   const raw = (await modelIntelGet().catch(() => null)) as Partial<IntelData> | null;
   data = raw ? sane(raw) : null;
   return !!data;
+}
+
+/**
+ * The `families` of `config/model-capabilities.yaml` without a YAML parser (browser preview and
+ * tests; the app gets them parsed from the core). Relies on the file's flow lists.
+ */
+export function parseFamilies(text: string): IntelData["capabilities"]["families"] {
+  const list = (s: string) =>
+    s
+      .split(",")
+      .map((x) => x.trim().replace(/^["']|["']$/g, ""))
+      .filter(Boolean);
+  const body = text.replace(/#.*$/gm, "");
+  return [...body.matchAll(/match:\s*\[([^\]]*)\]\s*tags:\s*\[([^\]]*)\]/g)].map((m) => ({
+    match: list(m[1] ?? ""),
+    tags: list(m[2] ?? ""),
+  }));
 }
 
 const glob = (p: string) => new RegExp(`^${p.toLowerCase().split("*").map(escape).join(".*")}$`);
@@ -113,7 +134,10 @@ export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: str
   if (!data) return { tags: [...tags] };
   const key = normName(displayName(m, first));
   for (const f of data.capabilities.families) {
-    if ((f.match ?? []).some((p) => typeof p === "string" && glob(p).test(key))) {
+    const hit = (p: unknown) =>
+      typeof p === "string" &&
+      (p.startsWith("id:") ? glob(p.slice(3)).test(m.model.toLowerCase()) : glob(p).test(key));
+    if ((f.match ?? []).some(hit)) {
       (f.tags ?? []).forEach((t) => tags.add(t));
       break;
     }

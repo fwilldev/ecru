@@ -15,11 +15,14 @@ import {
   ModelSelect,
   Section,
   Select,
+  Switch,
+  Tag,
   Textarea,
   cx,
 } from "../../../components";
 import type { TKey } from "../../../i18n";
 import { formatUsd } from "../../../catalog/price";
+import { loadIntel } from "../../../catalog/intel";
 import type { CatalogModel } from "../../../catalog/types";
 import { catalogOf, getState, useStudio } from "../../../data/store";
 import { offerKey } from "../../../data/catalog";
@@ -38,9 +41,11 @@ import { useEd } from "../store";
 import { docToCss } from "../tools/view";
 import type { Ctx } from "../actions";
 import { blobGet } from "../storage";
-import { ACTIONS, ACTION_DEFS, modelsFor, unavailable, type ActionId, type Sides } from "./actions";
-import { snapSize, sidesForAspect } from "./region";
-import { cancelLocalRun, chooseVariant, estimate, priceInput } from "./run";
+import { ACTIONS, ACTION_DEFS, type ActionId, type Sides } from "./actions";
+import { choicesFor, defaultChoice, effectKey, modelsFor, unavailable } from "./guide";
+import { snapSize, sidesForAspect, type Rect } from "./region";
+import { cancelLocalRun, chooseVariant, estimate, priceInput, regionFor } from "./run";
+import { aiPrefs, setAiPrefs, useAiPrefs } from "./prefs";
 import { LoraPick, loraInput, type PickedLora } from "./LoraPick";
 import { live } from "../../../data/store";
 import { editorSamples } from "./samples";
@@ -76,9 +81,14 @@ export function useEditorCatalog(): CatalogModel[] {
   );
 }
 
-/** The task a model runs an action as (for the picker's grouping). */
+/** The task a model runs an action as (the picker's grouping and Elo board). */
 const taskFor = (a: ActionId) => (m: CatalogModel) =>
-  ACTION_DEFS[a].tasks.find((t) => m.tasks.includes(t)) ?? m.tasks[0];
+  ACTION_DEFS[a].tasks.find((t) => m.tasks.includes(t)) ??
+  (m.tasks.includes("edit") ? "edit" : m.tasks[0]);
+
+/** The action's label: the instruction edit names what it changes. */
+export const actionLabel = (t: TFunction, a: ActionId, hasSel: boolean) =>
+  a === "instruct" && hasSel ? t("editorAi.actionSel.instruct") : t(`editorAi.actions.${a}`);
 
 export function PromptBar({ c }: { c: Ctx }) {
   const { t } = useTranslation();
@@ -92,13 +102,9 @@ export function PromptBar({ c }: { c: Ctx }) {
   const setOpen = (o: boolean) => setAi({ open: o });
   const picked = ai.pick;
   const setAction = (a: ActionId) => setAi({ pick: a });
-  // Without a pick: Fill on a selection, an edit of the whole image without one.
+  // Without a pick: Edit selection on a selection, Edit image without one.
   const action: ActionId =
-    picked && !(ACTION_DEFS[picked].selection === "need" && !hasSel)
-      ? picked
-      : hasSel
-        ? "fill"
-        : "instruct";
+    picked && !(ACTION_DEFS[picked].selection === "need" && !hasSel) ? picked : "instruct";
   const [prompts, setPrompts] = useState<Partial<Record<ActionId, string>>>({});
   const [offers, setOffers] = useState<Partial<Record<ActionId, string>>>({});
   const [count, setCount] = useState(1);
@@ -113,17 +119,56 @@ export function PromptBar({ c }: { c: Ctx }) {
   const [scope, setScope] = useState<"image" | "layer">("image");
   const activeId = useEd(store, (s) => s.active);
   const activeLayer = doc.layers.find((l) => l.id === activeId);
-  // Instruct and Upscale can take the active pixel layer alone.
+  // Without a selection, Edit image and Upscale can take the active pixel layer alone.
   const scoped =
-    (picked === "instruct" || picked === "upscale" || (!picked && !hasSel)) &&
+    (action === "instruct" || action === "upscale") &&
+    !hasSel &&
     doc.layers.length > 1 &&
     (activeLayer?.kind === "raster" || activeLayer?.kind === "generative");
   const def = ACTION_DEFS[action];
   // One prompt per action: a selection text is not a fill prompt.
   const prompt = prompts[action] ?? "";
 
-  const models = modelsFor(action, catalog);
-  const model = models.find((m) => offerKey(m) === offers[action]) ?? models[0];
+  const prefs = useAiPrefs();
+  // Edit styles and the ranking come from the Arena data and curated tags.
+  const [intelReady, setIntelReady] = useState(false);
+  useEffect(() => void loadIntel().then(setIntelReady), []);
+  const choices = useMemo(
+    () => choicesFor(action, catalog),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-rank once the data is in
+    [action, catalog, intelReady],
+  );
+  const models = choices.map((x) => x.model);
+  const model =
+    models.find((m) => offerKey(m) === offers[action]) ??
+    defaultChoice(choices, prefs.last[action], offerKey);
+  const pickOffer = (v: string) => {
+    setOffers((o) => ({ ...o, [action]: v }));
+    setAiPrefs({ last: { ...aiPrefs().last, [action]: v } });
+  };
+  // Recommended models, the chosen one and, with the switch on, every compatible model.
+  const listed = choices.filter((x) => prefs.showAll || x.recommended || x.model === model);
+  const reasonOf = new Map(choices.map((x) => [x.model, x.reason]));
+  const options = modelChoices(
+    listed.map((x) => x.model),
+    t,
+    taskFor(action),
+    (m) => {
+      const r = reasonOf.get(m);
+      return r && <Tag>{t(`editorAi.reason.${r}`)}</Tag>;
+    },
+  );
+  const recommendedIds = [
+    ...new Set(
+      listed
+        .filter((x) => x.recommended)
+        .flatMap((x) =>
+          options
+            .filter((o) => o.providers.some((p) => p.id === offerKey(x.model)))
+            .map((o) => o.id),
+        ),
+    ),
+  ];
   const blocked = unavailable(action, catalog, hasSel);
   // Ratio-only endpoints cannot grow every side alike.
   const ratioOnly =
@@ -131,7 +176,16 @@ export function PromptBar({ c }: { c: Ctx }) {
   const shape: ExpandPreset = ratioOnly && preset === "grow" ? "1:1" : preset;
   const sides = action === "expand" ? expandSides(shape, doc.width, doc.height) : undefined;
   const bounds = hasSel && sel ? selBounds(sel) : null;
-  const size = snapSize(bounds?.w ?? doc.width, bounds?.h ?? doc.height);
+  const target =
+    scoped && scope === "layer" && (action === "instruct" || action === "upscale")
+      ? (activeId ?? undefined)
+      : undefined;
+  // The region the model will see: marked on the stage while the bar is open.
+  const frame =
+    bounds && def.selection !== "none" && def.result !== "local" && action !== "bg_replace"
+      ? regionFor(action, bounds, doc.width, doc.height)
+      : null;
+  const size = snapSize(frame?.w ?? doc.width, frame?.h ?? doc.height);
   const spec = model && {
     action,
     model,
@@ -144,10 +198,7 @@ export function PromptBar({ c }: { c: Ctx }) {
     fillHole,
     part,
     invert,
-    target:
-      scoped && scope === "layer" && (action === "instruct" || action === "upscale")
-        ? (activeId ?? undefined)
-        : undefined,
+    target,
     loras: model?.lora ? loraInput(loras) : [],
   };
   const onDevice = !!model && isLocal(model);
@@ -230,7 +281,13 @@ export function PromptBar({ c }: { c: Ctx }) {
     );
 
   return (
-    <AiFloat c={c} bounds={bounds} label={t("editorAi.title")}>
+    <AiFloat
+      c={c}
+      bounds={bounds}
+      frame={frame}
+      label={t("editorAi.title")}
+      contextLabel={t("editorAi.contextArea")}
+    >
       <div className="edp-ai-row">
         <Sparkles className="edp-ai-icon" aria-hidden />
         <div className="edp-ai-action">
@@ -241,7 +298,7 @@ export function PromptBar({ c }: { c: Ctx }) {
             onValueChange={(v) => setAction(v as ActionId)}
             options={ACTIONS.map((a) => ({
               value: a,
-              label: t(`editorAi.actions.${a}`),
+              label: actionLabel(t, a, hasSel),
               disabled: unavailable(a, catalog, hasSel)?.reason === "selection",
             }))}
           />
@@ -250,7 +307,11 @@ export function PromptBar({ c }: { c: Ctx }) {
           <Input
             className="edp-ai-prompt"
             aria-label={t("editorAi.prompt")}
-            placeholder={t(`editorAi.placeholder.${action}` as TKey)}
+            placeholder={t(
+              (action === "instruct" && hasSel
+                ? "editorAi.placeholderSel.instruct"
+                : `editorAi.placeholder.${action}`) as TKey,
+            )}
             value={prompt}
             onChange={(e) => setPrompts((p) => ({ ...p, [action]: e.target.value }))}
           />
@@ -276,6 +337,12 @@ export function PromptBar({ c }: { c: Ctx }) {
             const want = p.model;
             if (want && modelsFor(a, catalog).some((m) => offerKey(m) === want))
               setOffers((o) => ({ ...o, [a]: want }));
+            if (
+              want &&
+              !prefs.showAll &&
+              !choicesFor(a, catalog).some((x) => x.recommended && offerKey(x.model) === want)
+            )
+              setAiPrefs({ showAll: true });
           }}
         />
         <IconButton
@@ -305,9 +372,17 @@ export function PromptBar({ c }: { c: Ctx }) {
             <div className="edp-ai-model">
               <ModelSelect
                 aria-label={t("editorAi.model")}
-                models={modelChoices(models, t, taskFor(action))}
+                models={options}
                 value={offerKey(model)}
-                onValueChange={(v) => setOffers((o) => ({ ...o, [action]: v }))}
+                onValueChange={pickOffer}
+                pinned={{ heading: t("editorAi.recommended"), values: recommendedIds }}
+                header={
+                  <Switch
+                    label={t("editorAi.showAll")}
+                    checked={prefs.showAll}
+                    onCheckedChange={(on) => setAiPrefs({ showAll: on })}
+                  />
+                }
               />
             </div>
           )}
@@ -443,6 +518,11 @@ export function PromptBar({ c }: { c: Ctx }) {
           )}
         </div>
       )}
+      {!blocked && (
+        <p className="t-meta fg-2 edp-ai-effect">
+          {t(`editorAi.effect.${effectKey(action, hasSel, !!target)}` as TKey)}
+        </p>
+      )}
       <AssetPicker
         open={picking}
         onOpenChange={setPicking}
@@ -463,12 +543,17 @@ export function PromptBar({ c }: { c: Ctx }) {
 function AiFloat({
   c,
   bounds,
+  frame,
   label,
+  contextLabel,
   children,
 }: {
   c: Ctx;
-  bounds: { x: number; y: number; w: number; h: number } | null;
+  bounds: Rect | null;
+  /** The region sent to the model, drawn dashed on the stage. */
+  frame: Rect | null;
   label: string;
+  contextLabel: string;
   children: ReactNode;
 }) {
   const view = useEd(c.store, (s) => s.view);
@@ -496,15 +581,29 @@ function AiFloat({
         top,
       };
   }
+  let box: { left: number; top: number; width: number; height: number } | null = null;
+  if (frame && stage) {
+    const D = { w: dw, h: dh };
+    const [x0, y0] = docToCss(view, D, stage, frame.x, frame.y);
+    const [x1, y1] = docToCss(view, D, stage, frame.x + frame.w, frame.y + frame.h);
+    box = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  }
   return (
-    <div
-      className={cx("edp-ai", !place && "is-docked")}
-      style={place ? { left: place.left, top: place.top } : undefined}
-      role="group"
-      aria-label={label}
-    >
-      {children}
-    </div>
+    <>
+      {box && (
+        <div className="edp-ai-context" style={box} aria-hidden>
+          <span className="edp-ai-context-label t-meta fg-2">{contextLabel}</span>
+        </div>
+      )}
+      <div
+        className={cx("edp-ai", !place && "is-docked")}
+        style={place ? { left: place.left, top: place.top } : undefined}
+        role="group"
+        aria-label={label}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 

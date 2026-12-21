@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { setIntel } from "../../catalog/intel";
+import { bundledIntel } from "../../catalog/intel.fixture";
 import type { CatalogModel } from "../../catalog/types";
 import { adjustmentLayer, newDocument, textLayer } from "./document";
 import { defaultAdjustment } from "./adjustments";
 import { describeLayers, pickModel, resolveLayer, selectAction } from "./chat";
-import { modelsFor, sizeRule } from "./ai/actions";
+import { sizeRule } from "./ai/actions";
+import { modelsFor } from "./ai/guide";
 import { EDITOR_SAMPLES } from "./ai/samples";
 import { DEFAULT_RULE, snapSize } from "./ai/region";
 import { isEditorInput, EDITOR_INPUT_TAG } from "../../data/assets";
@@ -53,6 +56,8 @@ describe("chat editor ops", () => {
 });
 
 describe("prompt bar models and sizes", () => {
+  beforeAll(() => setIntel(bundledIntel()));
+  afterAll(() => setIntel(null));
   it("offers no inpaint-only model for instruction edits", () => {
     const names = modelsFor("instruct", EDITOR_SAMPLES).map((m) => m.name);
     expect(names).toContain("Nano Banana edit");

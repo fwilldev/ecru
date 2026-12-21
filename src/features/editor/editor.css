@@ -713,6 +713,24 @@
 .edp-ai-blocked {
   justify-content: space-between;
 }
+.edp-ai-effect {
+  margin: 0;
+}
+/* The region the AI bar will send (selection plus context). */
+.edp-ai-context {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 2px dashed var(--fg-a32);
+}
+.edp-ai-context-label {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  padding: 0 var(--sp-1);
+  background: var(--bg-0-a70);
+  white-space: nowrap;
+}
 .edp-variants {
   position: absolute;
   z-index: 3;

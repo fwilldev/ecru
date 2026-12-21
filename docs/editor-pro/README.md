@@ -160,6 +160,30 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
 - Decisions D9. Smoke: `scripts/smoke-editor-p7.mjs` → `docs/report-editor-pro/p7/` (dev hooks
   `ecruEditor.chat()`, `ecruEditor.hideSampleTask()`).
 
+## Guided AI edits (P8)
+
+The owner's dev.13 test (2026-12-21): a lasso around plants, "Edit by instruction", "Remove these
+plants", NanoGPT's Flux LoRA Inpainting: a whole new image. Two causes: Edit by instruction ignored
+the selection (`selection: "none"`), and its model list offered an inpaint model (optional mask),
+which got no mask and repainted everything from a "description" that was a command.
+
+- **Selection always respected:** `instruct` uses the selection ("Edit selection"; "Edit image"
+  without one). `run.ts › regionFor` gives the region every selection-using action sends; the blend
+  mask (`region.ts › deriveMasks`) is cut at the model mask, so the feather's tail never reaches past
+  the area the model was asked to repaint. The compositor's `CONTENT` shader takes its mip level from
+  derivatives computed before its early returns (`textureGrad`); before, the 2 × 2 pixel quads on a
+  layer's edge sampled a coarse mip level and a layer transparent at its border still tinted up to
+  two pixels of the image under its edge (up to 19/255 in the smoke).
+- **Edit styles and recommendation:** `ai/guide.ts` (`choicesFor`, `modelsFor`, `defaultChoice`,
+  `effectKey`, `unavailable`), `ai/actions.ts › editStyle`, `standInPrompt` (descriptions → commands
+  for instruction models, by mask mode); curated tags `instruct-edit` and `inpaint` in
+  `config/model-capabilities.yaml` (rules may match the model id with `id:`); preferences
+  `ai/prefs.ts` (app setting `editor.ai`: `showAll`, `last` per action). Picker: `ModelSelect`'s
+  `pinned` (Recommended), `badge` (reason chip) and the new `header` (the switch).
+- **Proof:** `p8.test.ts` (unit, CPU composite per action × mask mode) and `ai/preserve.ts` run by
+  `scripts/smoke-editor-p8.mjs` through the real WebGL compositor (stand-in results that change every
+  pixel; byte comparison of full-size exports).
+
 ## State per phase
 
 - **P1 (done):** the layer editor itself, see [docs/editor.md](../editor.md) (document format,
@@ -180,6 +204,9 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
 
 - **P7 (done):** chat and MCP drive the editor, remaining providers, ComfyUI templates, prompt-bar
   options, see above and `docs/phase-reports/editor-pro-p7.md`. Document format still v2.
+
+- **P8 (done):** AI edits change only the selection, edit styles, recommended models and the filter
+  switch, see above and `docs/phase-reports/editor-pro-p8.md`. Document format still v2.
 
 ## Tools for re-measuring
 

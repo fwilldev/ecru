@@ -3082,7 +3082,9 @@
       "references": "references",
       "motion": "motion",
       "fast": "fast",
-      "budget": "budget"
+      "budget": "budget",
+      "instruct-edit": "follows instructions",
+      "inpaint": "inpaint"
     },
     "tool": {
       "listModels": "Listed models for {{task}}",
@@ -4478,7 +4480,7 @@
       "local": "Running on this computer…"
     },
     "actions": {
-      "fill": "Fill",
+      "fill": "Fill selection",
       "remove": "Remove",
       "expand": "Expand",
       "bg_replace": "Replace background",
@@ -4487,7 +4489,7 @@
       "detail": "Improve detail",
       "face": "Restore face",
       "upscale": "Upscale",
-      "instruct": "Edit by instruction",
+      "instruct": "Edit image",
       "select_text": "Select by text",
       "extract": "Extract to layer",
       "split": "Split into layers",
@@ -4495,12 +4497,12 @@
       "select_parts": "Select person parts"
     },
     "placeholder": {
-      "fill": "What should appear in the selection?",
+      "fill": "Describe what should appear, e.g. a wooden bench",
       "expand": "Optional: what the new area shows",
       "bg_replace": "The new background",
       "relight": "The light, e.g. warm sunset from the left",
       "detail": "Optional: what the area shows",
-      "instruct": "What should change?",
+      "instruct": "Say what to change, e.g. Make the sky stormy",
       "select_text": "What to select, e.g. the red car",
       "split": "Optional: what the layers are"
     },
@@ -4533,7 +4535,37 @@
       "image": "Whole image",
       "layer": "Active layer"
     },
-    "localElapsed": "Running on this computer… {{s}} s"
+    "localElapsed": "Running on this computer… {{s}} s",
+    "actionSel": {
+      "instruct": "Edit selection"
+    },
+    "placeholderSel": {
+      "instruct": "Say what to change, e.g. Remove these plants"
+    },
+    "effect": {
+      "sel": "Only the selected area changes. The model sees it with some surroundings.",
+      "tight": "Only the selected area changes.",
+      "whole": "The whole image is edited; select an area to limit it.",
+      "layer": "Only the active layer is edited.",
+      "expand": "The canvas grows; the model fills the new border.",
+      "bgRemove": "Cuts out the subject into a new layer with a mask.",
+      "bgReplace": "The model keeps the subject and replaces everything around it.",
+      "bgReplaceSel": "The selection stays as the subject; everything around it is replaced.",
+      "select": "Makes a selection; no pixels change.",
+      "extract": "Copies the selected pixels to a new layer.",
+      "split": "Splits the image into separate layers."
+    },
+    "reason": {
+      "instruct": "Follows instructions",
+      "describe": "Needs a description",
+      "noPrompt": "No prompt",
+      "local": "Local, free",
+      "task": "Made for this",
+      "img2img": "Repaints from a description"
+    },
+    "recommended": "Recommended",
+    "showAll": "Show all compatible models",
+    "contextArea": "The model sees this area"
   },
   "editorLocal": {
     "group": "Local",

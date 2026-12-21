@@ -92,6 +92,15 @@ export const EDITOR_SAMPLES: CatalogModel[] = [
       scale: { min: 0, max: 2, default: 1 },
     },
   }),
+  // More edit models of each style for the guided model lists (P8).
+  base("fal-ai/gpt-image-2/edit", "GPT Image 2 edit", ["edit"], 0.06, {
+    media: {
+      images: [{ field: "image_urls", max: 4, list: true, roles: ["reference"], required: true }],
+      mask: { field: "mask_url" },
+    },
+  }),
+  base("fal-ai/qwen-image-edit", "Qwen Image Edit", ["edit"], 0.03),
+  base("fal-ai/fast-sdxl/image-to-image", "SDXL Image-to-Image", ["edit"], 0.004),
   base("fal-ai/nano-banana/edit", "Nano Banana edit", ["edit"], 0.039, {
     media: {
       images: [{ field: "image_urls", max: 4, list: true, roles: ["reference"], required: true }],

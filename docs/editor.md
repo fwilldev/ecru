@@ -189,11 +189,50 @@ not carried over.
 ## AI actions
 
 The prompt bar floats under the selection and docks to the bottom of the stage without one (hide it
-with its arrow, reopen with **AI**). Pick an action, type the prompt, choose the model (one row per
-model, providers as radio rows), the number of variants and press **Run**: the price is shown before
-the click, and the run goes through the normal job path (preflight, budget, activity entry, spend).
-Actions that no configured provider can do say which task they need and offer **Set up a provider**;
-actions that need a selection are disabled without one.
+with its arrow, reopen with **AI**). Pick an action, type the prompt, choose the model, the number of
+variants and press **Run**: the price is shown before the click, and the run goes through the normal
+job path (preflight, budget, activity entry, spend). Actions that no configured provider can do say
+which task they need and offer **Set up a provider**; actions that need a selection are disabled
+without one. A line under the bar says what will change.
+
+**The selection is always respected.** With a selection, every action changes only the selected
+area: the model gets the selection with some surroundings (a dashed rectangle on the stage, "The
+model sees this area", marks what is sent), and the result is composited through a feathered blend
+mask that never reaches past the area the model was asked to repaint. Pixels outside it stay
+byte-identical, whatever the model returns. Without a selection an action works on the whole image
+(Edit image and Upscale can also take the active layer alone). There is no way to run an edit on the
+whole image while a selection exists: deselect first (**⌘D**).
+
+| Action                                                                          | Prompt                                                  | Models                                                                                                                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Edit selection** / **Edit image**                                             | A command: "Remove these plants", "Make the jacket red" | Instruction models only                                                                                                                   |
+| **Fill selection**                                                              | A description of what should appear: "a wooden bench"   | Inpaint models first, then instruction models (Ecru turns the description into "Fill the masked area with: …")                            |
+| **Remove**                                                                      | None                                                    | Local Remove (MI-GAN, LaMa), erasers, then instruction models with a fixed command; never inpaint models                                  |
+| Expand, Replace background, Relight                                             | Optional / description                                  | The action's own models first, then the best instruction models (inpaint models only behind the switch for Expand and Replace background) |
+| Remove background, Improve detail, Restore face, Upscale, Select by text, Split | As before                                               | The action's own models (and local ones)                                                                                                  |
+
+**Edit styles**, derived from data, never from a hand-kept list of offers
+(`ai/actions.ts › editStyle`):
+
+- **instruct**: follows commands. The model is on the Arena image edit board
+  (`config/rankings/arena.json`, matched by `catalog/intel.ts`) or its family carries the curated tag
+  `instruct-edit` in `config/model-capabilities.yaml`.
+- **inpaint**: has a mask field and is not instruct, or carries the curated tag `inpaint` (fill /
+  inpaint endpoints of any family, e.g. FLUX.1 Fill, NanoGPT's Flux LoRA Inpainting, the ComfyUI
+  inpaint templates). Needs a description of the new content.
+- **img2img**: any other edit model (repaints the crop from a description, no mask). Listed only for
+  Fill, behind the switch.
+
+**Recommended models.** Each model list shows a **Recommended** group first: for Edit, models ranked
+by their Arena edit Elo (then price; at most six, filled up to three with unranked instruction
+models); for Fill, up to four inpaint models (catalog order) and the three best instruction models;
+for Remove, installed local models, erasers, the three best instruction models and the local models
+still to download. **Show all compatible models** at the top of the list (off by default, remembered
+in the app setting `editor.ai`) shows the rest; a model that cannot do the action is never listed.
+Each row has a reason chip: _Follows instructions_, _Needs a description_, _No prompt_, _Local, free_,
+_Made for this_ (a model made for the action's task), _Repaints from a description_. An action starts
+with the model you picked for it last (remembered per action) while it can still run it, otherwise
+with the best recommended usable model. The chat's editor steps use the same lists and defaults.
 
 A result becomes a **generative layer** above everything, transparent outside the blend mask. The
 variants strip shows every variant (click to switch, hold the eye to compare, **Regenerate** for one
@@ -201,7 +240,8 @@ more, the bin to discard, **Accept** to close it). The layer's Properties show t
 the prompt to change and **Regenerate** with its price. Select by text turns the segmentation into a
 selection (with the current replace / add / subtract / intersect mode), Remove background adds a
 copy with a mask, Split into layers adds one layer per result, Extract to layer copies the selected
-pixels locally and can fill the hole with Remove. Details and the pipeline:
+pixels locally and can fill the hole with Remove. Provider refusals and empty results show the
+provider's message as it came. Details and the pipeline:
 [editor-pro/README.md](editor-pro/README.md#ai-actions-p2).
 
 ## Local models
@@ -238,9 +278,14 @@ clients get the same through `edit_document`.
 
 - Unit: `document.test.ts`, `legacy.test.ts`, `adjustments.test.ts`, `selection/selection.test.ts`,
   `tools/tools.test.ts`, `editor.test.ts`, `localEdit.test.ts`, `ai/ai.test.ts`, `local/local.test.ts`,
-  `p4.test.ts` (perspective, liquify, retouch, layout, document v2, presets, export, batch);
+  `p4.test.ts` (perspective, liquify, retouch, layout, document v2, presets, export, batch),
+  `p8.test.ts` (edit styles on the catalog snapshots, models and recommendation per action,
+  defaults, prompts, pixels outside the blend mask per action × mask mode);
   Rust `editor::tests`, `db::tests`, `local_models::tests`, `local_ai::tests` (the real models run
   with `--include-ignored`, see the feature README).
 - Browser: `scripts/smoke-editor-p1.mjs` … `smoke-editor-p4.mjs` (Playwright WebKit against
   `pnpm exec vite`), screenshots in `docs/report-editor-pro/p1/` … `p4/`. It also checks all 16 blend modes through the real compositor
   against the TypeScript reference (`compositor/check.ts`, dev builds only).
+  `scripts/smoke-editor-p8.mjs` runs every prompt action × mask mode through the real compositor
+  with a stand-in that changes every pixel and checks that nothing outside the blend mask changed
+  (`ai/preserve.ts`, dev builds only).

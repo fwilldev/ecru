@@ -5,12 +5,14 @@
  */
 import { buildInput, type Values } from "../../../catalog/input";
 import { denoiseValue, optionMp, refinerOf, sizeFor } from "../../../catalog/refiner";
+import { modelIntel } from "../../../catalog/intel";
 import { DEFAULT_RULE, type SizeRule } from "./region";
 import type { CatalogModel, ExpandSpec, MaskSpec, Task } from "../../../catalog/types";
 import { isLocal } from "../local/catalog";
 import type { Purpose } from "../local/models";
 
 export const ACTIONS = [
+  "instruct",
   "fill",
   "remove",
   "expand",
@@ -20,7 +22,6 @@ export const ACTIONS = [
   "detail",
   "face",
   "upscale",
-  "instruct",
   "select_text",
   "select_subject",
   "select_parts",
@@ -28,6 +29,18 @@ export const ACTIONS = [
   "split",
 ] as const;
 export type ActionId = (typeof ACTIONS)[number];
+
+/** Curated family tag (`config/model-capabilities.yaml`) of models that follow edit instructions. */
+export const INSTRUCT_TAG = "instruct-edit";
+/** Curated tag of fill / inpaint endpoints: a description, never a command, even in ranked families. */
+export const INPAINT_TAG = "inpaint";
+
+/**
+ * How an edit model treats the prompt: `instruct` follows commands (on the Arena image edit board or
+ * tagged `instruct-edit`), `inpaint` has a mask field and needs a description of the new content,
+ * `img2img` repaints from a description without a mask.
+ */
+export type EditStyle = "instruct" | "inpaint" | "img2img";
 
 export interface ActionDef {
   id: ActionId;
@@ -42,6 +55,11 @@ export interface ActionDef {
   result: "layer" | "selection" | "layers" | "masked_copy" | "local";
   /** Prompt sent to edit models that stand in, when the user gives none. */
   autoPrompt?: string;
+  /**
+   * The user's description turned into a command for instruction models that stand in (`{p}`);
+   * `masked` when the model gets a mask, `crop` when it sees only the crop (Ecru masks afterwards).
+   */
+  command?: { masked: string; crop: string };
   /** Local models of this purpose run it too (free, on this computer). */
   local?: Purpose;
 }
@@ -54,6 +72,10 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: [],
     editFallback: true,
     result: "layer",
+    command: {
+      masked: "Fill the masked area with: {p}. Keep everything else unchanged.",
+      crop: "In the centre of the image, show: {p}. Keep everything else unchanged.",
+    },
   },
   remove: {
     id: "remove",
@@ -62,7 +84,11 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: ["erase"],
     editFallback: true,
     result: "layer",
-    autoPrompt: "Remove the object in the marked area and continue the background naturally.",
+    autoPrompt: "Remove the object in the masked area and continue the background naturally.",
+    command: {
+      masked: "Remove the object in the masked area and continue the background naturally.",
+      crop: "Remove the object in the centre of the image and continue the background naturally. Keep everything else unchanged.",
+    },
     local: "erase",
   },
   expand: {
@@ -81,6 +107,10 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: ["bg_replace"],
     editFallback: true,
     result: "layer",
+    command: {
+      masked: "Replace the background with: {p}. Keep the subject unchanged.",
+      crop: "Replace the background with: {p}. Keep the subject unchanged.",
+    },
   },
   bg_remove: {
     id: "bg_remove",
@@ -98,6 +128,10 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: ["relight"],
     editFallback: true,
     result: "layer",
+    command: {
+      masked: "Relight the image: {p}. Keep the content unchanged.",
+      crop: "Relight the image: {p}. Keep the content unchanged.",
+    },
   },
   detail: {
     id: "detail",
@@ -123,9 +157,10 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: false,
     result: "layer",
   },
+  // "Edit selection" with a selection, "Edit image" without: never the whole canvas over a selection.
   instruct: {
     id: "instruct",
-    selection: "none",
+    selection: "use",
     prompt: "required",
     tasks: [],
     editFallback: true,
@@ -175,52 +210,13 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
   },
 };
 
-/** Image refiners for "Improve detail": a strength field on an image input (`catalog/refiner.ts`). */
-const refines = (m: CatalogModel) => !m.tasks.includes("upscale") && !!refinerOf(m);
-
-/**
- * Models that can run `a`, models with a mask field first among the edit stand-ins. Local models of
- * the action's purpose lead when installed (free, offline) and close the list when not.
- */
-export function modelsFor(a: ActionId, catalog: CatalogModel[]): CatalogModel[] {
-  const def = ACTION_DEFS[a];
-  const local = catalog.filter(isLocal).filter((m) => m.purpose === def.local);
-  const ready = local.filter((m) => m.installed);
-  const later = local.filter((m) => !m.installed);
-  const images = catalog.filter((m) => m.modality === "image" && !isLocal(m));
-  if (a === "detail") return images.filter(refines);
-  const own = images.filter((m) => def.tasks.some((t) => m.tasks.includes(t)));
-  if (!def.editFallback) return [...ready, ...own, ...later];
-  // Instruction edits have no selection: inpaint-only models (a required mask) cannot run them.
-  const edit = images.filter(
-    (m) =>
-      m.tasks.includes("edit") &&
-      !own.includes(m) &&
-      !!m.media.images?.length &&
-      !(def.selection === "none" && a !== "expand" && m.media.mask?.required),
-  );
-  // Without a mask field an edit model cannot keep the unmasked area itself; Ecru composites it.
-  const masked = edit.filter((m) => m.media.mask);
-  return [...ready, ...own, ...masked, ...edit.filter((m) => !m.media.mask), ...later];
-}
-
-export type Unavailable =
-  { reason: "local" } | { reason: "selection" } | { reason: "noModel"; tasks: string[] };
-
-/** Why `a` cannot run now, or null. `extract` is local and only needs a selection. */
-export function unavailable(
-  a: ActionId,
-  catalog: CatalogModel[],
-  hasSelection: boolean,
-): Unavailable | null {
-  const def = ACTION_DEFS[a];
-  if (def.selection === "need" && !hasSelection) return { reason: "selection" };
-  if (def.result === "local") return null;
-  if (modelsFor(a, catalog).length) return null;
-  const tasks: string[] = [...def.tasks];
-  if (def.editFallback) tasks.push("edit");
-  if (a === "detail") tasks.push("hires");
-  return { reason: "noModel", tasks };
+/** How an edit model treats the prompt; null for models without the `edit` task. */
+export function editStyle(m: CatalogModel): EditStyle | null {
+  if (!m.tasks.includes("edit") || isLocal(m)) return null;
+  const intel = modelIntel(m, "edit");
+  if (!intel.tags.includes(INPAINT_TAG) && (intel.elo || intel.tags.includes(INSTRUCT_TAG)))
+    return "instruct";
+  return m.media.mask ? "inpaint" : "img2img";
 }
 
 /** How a model gets the region: with its own mask field, or as a crop that Ecru masks afterwards. */
@@ -348,12 +344,24 @@ export interface JobParts {
   loras?: { ref: string; scale: number }[];
 }
 
+/**
+ * The prompt an edit model standing in for `a` gets: instruction models a command built from the
+ * user's description (or the action's own command), others the description (or the auto prompt).
+ */
+export function standInPrompt(a: ActionId, m: CatalogModel, prompt: string): string {
+  const def = ACTION_DEFS[a];
+  const p = prompt.trim();
+  if (editStyle(m) !== "instruct" || !def.command) return p || (def.autoPrompt ?? "");
+  const cmd = maskMode(m) === "composite" ? def.command.crop : def.command.masked;
+  return def.prompt === "none" ? cmd : p ? cmd.replace("{p}", p) : "";
+}
+
 /** The job input for one model and action. */
 export function jobInput(p: JobParts): Record<string, unknown> {
   const { model: m } = p;
   const def = ACTION_DEFS[p.action];
   const own = def.tasks.some((t) => m.tasks.includes(t));
-  const prompt = p.prompt.trim() || (own ? "" : (def.autoPrompt ?? ""));
+  const prompt = own ? p.prompt.trim() : standInPrompt(p.action, m, p.prompt);
   const values: Values = { ...p.values };
   const refiner = p.action === "detail" ? refinerOf(m) : null;
   if (refiner) values[refiner.field] = denoiseValue(refiner, p.strength ?? 0.3);

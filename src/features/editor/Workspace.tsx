@@ -581,6 +581,7 @@ function Ready({
         }));
       return { bytes: bytes.byteLength, layers: brief(back.doc.layers), lost: [...lost] };
     };
+    window.ecruEditor.preserve = () => import("./ai/preserve").then((m) => m.checkPreserve(c));
   }, [c, store]);
   useEffect(() => {
     const open = () => !mask && setExporting(true);

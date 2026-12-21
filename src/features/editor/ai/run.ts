@@ -251,13 +251,16 @@ async function plan(c: Ctx, spec: RunSpec): Promise<Plan> {
   if (sel && def.selection !== "none") {
     const b = selBounds(sel);
     if (b) {
-      const region =
-        spec.action === "upscale" || spec.action === "face" ? b : contextRegion(b, W, H);
+      const region = regionFor(spec.action, b, W, H);
       return { region, cov: cropCoverage(sel, region), source: s.doc };
     }
   }
   return { region: whole, cov: new Uint8Array(W * H).fill(255), source: s.doc };
 }
+
+/** The region a run on a selection with bounds `b` sends: tight for Upscale / Restore face. */
+export const regionFor = (a: ActionId, b: Rect, W: number, H: number): Rect =>
+  a === "upscale" || a === "face" ? b : contextRegion(b, W, H);
 
 /** Crop of `doc` at `r`, flattened onto grey where transparent when `flatten`. */
 export function renderCrop(c: Ctx, doc: EditorDocument, r: Rect, flatten: boolean) {

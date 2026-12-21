@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { setIntel } from "../../../catalog/intel";
+import { bundledIntel } from "../../../catalog/intel.fixture";
 import type { CatalogModel } from "../../../catalog/types";
-import { modelsFor, unavailable } from "../ai/actions";
+import { modelsFor, unavailable } from "../ai/guide";
 import { localOffers } from "./catalog";
 import { defaultModel, missingModel, modelsState } from "./models";
 import { decontaminate, depthRange, refineSel } from "./refine";
@@ -41,8 +43,10 @@ describe("local models", () => {
 });
 
 describe("local offers in the action pickers", () => {
+  beforeAll(() => setIntel(bundledIntel()));
+  afterAll(() => setIntel(null));
   const eraser = cloud("fal-ai/bria/eraser", ["erase"]);
-  const edit = cloud("edit", ["edit"]);
+  const edit = { ...cloud("edit", ["edit"]), name: "Nano Banana 2" };
 
   it("lead when installed and close the list when not", () => {
     const missing = modelsFor("remove", [eraser, edit, ...offers([])]).map((m) => m.model);

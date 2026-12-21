@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { setIntel } from "../../../catalog/intel";
+import { bundledIntel } from "../../../catalog/intel.fixture";
 import type { CatalogModel } from "../../../catalog/types";
 import { toCatalogModel, applyOverrides } from "../../../catalog/schema";
 import {
@@ -10,7 +12,8 @@ import {
   sidesForAspect,
   snapSize,
 } from "./region";
-import { expandFields, jobInput, maskMode, modelsFor, nearestRatio, unavailable } from "./actions";
+import { expandFields, jobInput, maskMode, nearestRatio } from "./actions";
+import { modelsFor, unavailable } from "./guide";
 import { EDITOR_SAMPLES } from "./samples";
 import falModels from "../../../catalog/__snapshots__/fal.models.json";
 import openaiModels from "../../../catalog/__snapshots__/openai.models.json";
@@ -91,11 +94,13 @@ describe("region", () => {
 });
 
 describe("actions", () => {
+  beforeAll(() => setIntel(bundledIntel()));
+  afterAll(() => setIntel(null));
   const fill = model({
     model: "fill",
     media: { images: [{ field: "image_url", max: 1 }], mask: { field: "mask_url" } },
   });
-  const instruct = model({ model: "instruct" });
+  const instruct = model({ model: "instruct", name: "Nano Banana 2" });
   const eraser = model({
     model: "eraser",
     tasks: ["erase"],
@@ -104,10 +109,9 @@ describe("actions", () => {
   });
   const video = model({ model: "v", modality: "video", tasks: ["edit"] });
 
-  it("offers own-task models first, then edit models with a mask, then without", () => {
+  it("offers erasers first, then instruction models, never inpaint models for Remove", () => {
     expect(modelsFor("remove", [instruct, fill, eraser, video]).map((m) => m.model)).toEqual([
       "eraser",
-      "fill",
       "instruct",
     ]);
     expect(modelsFor("face", [instruct, fill])).toEqual([]);

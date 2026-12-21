@@ -522,6 +522,8 @@ interface ModelSelectProps {
   onEloSource?: () => void;
   disabled?: boolean;
   className?: string;
+  /** Shown above the open list, e.g. a switch that widens it. */
+  header?: ReactNode;
 }
 
 const NONE = "__none";
@@ -548,6 +550,7 @@ export function ModelSelect({
   onEloSource,
   disabled,
   className,
+  header,
 }: ModelSelectProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -585,6 +588,7 @@ export function ModelSelect({
           collisionPadding={8}
           style={{ padding: 0 }}
         >
+          {header && <div className="model-select-head">{header}</div>}
           <ModelMenu
             rows={models.map((m) => ({
               value: m.id,

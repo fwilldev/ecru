@@ -31,6 +31,20 @@ function ellipse(w: number, h: number, fill: string) {
   return c;
 }
 
+/** Dev check (`preserve.ts`): stand-ins invert the crop, so every pixel of the result differs. */
+export const standIn = { invert: false };
+
+function inverted(crop: HTMLCanvasElement, k: number) {
+  const c = canvasOf(crop.width * k, crop.height * k);
+  const x = c.getContext("2d");
+  if (!x) return c;
+  x.drawImage(crop, 0, 0, c.width, c.height);
+  x.globalCompositeOperation = "difference";
+  x.fillStyle = WHITE;
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
 /**
  * Results for `action` from the crop that would be sent. `k` numbers the variant (each looks
  * different). Upscale returns the crop at twice the size; split returns two halves.
@@ -42,6 +56,7 @@ export function mockResults(
   count: number,
 ): HTMLCanvasElement[] {
   const { width: w, height: h } = crop;
+  if (standIn.invert) return [inverted(crop, action === "upscale" ? 2 : 1)];
   if (action === "select_text") return [ellipse(w, h, WHITE)];
   if (action === "split") {
     return [0, 1].map((i) => {

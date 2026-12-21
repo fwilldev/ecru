@@ -88,7 +88,7 @@ export interface Masks {
   model: Uint8Array;
   /** The grown mask feathered: a soft mask for models with differential denoise. */
   falloff: Uint8Array;
-  /** Where the result replaces the image: half the growth, feathered by the other half. */
+  /** Where the result replaces the image: half the growth, feathered, never outside `model`. */
   blend: Uint8Array;
 }
 
@@ -100,11 +100,10 @@ export function deriveMasks(cov: Uint8Array, w: number, h: number, grow: number)
   const sel: Sel = { w, h, data: hard(cov) };
   const model = growSel(sel, grow);
   const half = Math.max(1, Math.round(grow / 2));
-  return {
-    model: model.data,
-    falloff: featherSel(model, grow).data,
-    blend: featherSel(growSel(sel, half), half).data,
-  };
+  // The feather's tail reaches past `grow`; cut it at the model mask so the result never touches a
+  // pixel the model was not asked to repaint (the cut is at a few 1/255 of coverage).
+  const blend = featherSel(growSel(sel, half), half).data.map((v, i) => (model.data[i] ? v : 0));
+  return { model: model.data, falloff: featherSel(model, grow).data, blend };
 }
 
 /** Coverage → 0/255 at the 50 % line (selection brushes leave soft edges). */

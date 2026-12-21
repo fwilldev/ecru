@@ -101,7 +101,7 @@ await shot("0-unavailable-hint");
 await openImage();
 
 /* 2. Each action lists only models that can do it (no fill model for Edit by instruction) */
-await pickAction("Edit by instruction");
+await pickAction("Edit image");
 await modelButton().click();
 const instructModels = await modelRows().allInnerTexts();
 await p.keyboard.press("Escape");
@@ -112,7 +112,7 @@ check(
 
 /* 3. References for a model with several image slots */
 await bar.getByRole("textbox", { name: "Prompt" }).fill("make it a winter scene");
-await pickModel("Nano Banana");
+await pickModel("GPT Image 2");
 await bar.getByRole("button", { name: "References" }).click();
 await p.getByRole("dialog").locator("img").nth(2).click();
 const usePick = p.getByRole("dialog").getByRole("button", { name: /^(Use|Add|Choose|Pick)/ });
@@ -173,7 +173,7 @@ await accept();
 await shot("5-replace-background");
 
 /* 6. LoRA choice for an inpaint model that takes LoRAs */
-await pickAction("Fill");
+await pickAction("Fill selection");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a red balloon");
 await pickModel("Fill LoRA");
 check(await bar.getByRole("button", { name: "LoRAs" }).isVisible(), "LoRA picker for a LoRA model");
@@ -283,7 +283,7 @@ check((await state()).tool === "move", "V picks the move tool");
 await shot("12-960x600-move");
 check(digest("11-960x600-retouch") !== digest("12-960x600-move"), "the two shots differ");
 await select(0.3, 0.3, 0.6, 0.6);
-await pickAction("Fill");
+await pickAction("Fill selection");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a lighthouse");
 await run();
 const stageBox = await p.locator(".edp-stage").boundingBox();

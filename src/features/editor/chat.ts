@@ -51,7 +51,10 @@ import { docSaved } from "./storage";
 import { saveEdit } from "./save";
 import { loadDocument, persist } from "./Workspace";
 import { sessionFor } from "./Editor";
-import { ACTION_DEFS, ACTIONS, modelsFor, type ActionId } from "./ai/actions";
+import { ACTION_DEFS, ACTIONS, type ActionId } from "./ai/actions";
+import { choicesFor, defaultChoice, modelsFor } from "./ai/guide";
+import { editStyle } from "./ai/actions";
+import { aiPrefs } from "./ai/prefs";
 import { editorCatalog, expandSides, regenSpec, type ExpandPreset } from "./ai/PromptBar";
 import { snapSize } from "./ai/region";
 import { estimate, runAction, type RunSpec } from "./ai/run";
@@ -129,9 +132,10 @@ export function describeLayers(doc: EditorDocument): unknown[] {
   return [...doc.layers].reverse().map(one);
 }
 
-/** The model an op names (offer id), else the first usable one for the action. */
+/** The model an op names (offer id), else the action's default (as in the AI bar). */
 export function pickModel(action: ActionId, catalog: CatalogModel[], want?: string): CatalogModel {
-  const list = modelsFor(action, catalog);
+  const choices = choicesFor(action, catalog);
+  const list = choices.map((x) => x.model);
   if (want) {
     const m = list.find((x) => offerKey(x) === want);
     if (!m) throw new Error(`${want} cannot run ${action}; see get_document › actions`);
@@ -139,8 +143,9 @@ export function pickModel(action: ActionId, catalog: CatalogModel[], want?: stri
       throw new Error(`${m.name} is not downloaded (Settings › Local › Editor models)`);
     return m;
   }
-  const m = list.find((x) => !isLocal(x) || x.installed);
-  if (!m) throw new Error(`no configured provider or downloaded model can run ${action}`);
+  const m = defaultChoice(choices, aiPrefs().last[action], offerKey);
+  if (!m || (isLocal(m) && !m.installed))
+    throw new Error(`no configured provider or downloaded model can run ${action}`);
   return m;
 }
 
@@ -445,18 +450,21 @@ export async function editorStep(a: StepArgs) {
 function actionsInfo(catalog: CatalogModel[], size: [number, number]) {
   return Object.fromEntries(
     ACTIONS.map((a) => {
+      // Recommended models first (the AI bar's order), then a few more.
       const list =
         ACTION_DEFS[a].result === "local"
           ? []
-          : modelsFor(a, catalog).filter((m) => !isLocal(m) || m.installed);
+          : choicesFor(a, catalog).filter((x) => !isLocal(x.model) || x.model.installed);
       return [
         a,
         {
           available: ACTION_DEFS[a].result === "local" || list.length > 0,
-          models: list.slice(0, 3).map((m) => ({
+          models: list.slice(0, 5).map(({ model: m, reason, recommended }) => ({
             id: offerKey(m),
             name: m.name,
             provider: m.provider,
+            style: editStyle(m) ?? reason,
+            recommended,
             free: isLocal(m),
             usd: isLocal(m)
               ? 0

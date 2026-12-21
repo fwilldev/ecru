@@ -47,7 +47,7 @@ const select = async (fx0, fy0, fx1, fy1) => {
   await drag(s.at(fx0, fy0), s.at(fx1, fy1));
 };
 
-/* 1. Open: the bar is docked with "Edit by instruction" */
+/* 1. Open: the bar is docked with "Edit image" */
 await p.goto(`${base}/#/library`);
 const tile = p.locator(".tile:has(.tile-media img)").nth(4);
 await tile.waitFor({ timeout: 20000 });
@@ -61,20 +61,19 @@ check(
   "docked to the bottom without a selection",
 );
 check(
-  (await bar.getByRole("combobox", { name: "AI action" }).innerText()).includes(
-    "Edit by instruction",
-  ),
-  "default action without a selection is Edit by instruction",
+  (await bar.getByRole("combobox", { name: "AI action" }).innerText()).includes("Edit image"),
+  "default action without a selection is Edit image",
 );
 await shot("1-bar-docked");
 
-/* 2. A selection: the bar floats under it and suggests Fill */
+/* 2. A selection: the bar floats under it and suggests Edit selection (P8); pick Fill */
 await select(0.35, 0.3, 0.55, 0.55);
 check(!(await bar.getAttribute("class")).includes("is-docked"), "bar floats under the selection");
 check(
-  (await bar.getByRole("combobox", { name: "AI action" }).innerText()).includes("Fill"),
-  "a selection suggests Fill",
+  (await bar.getByRole("combobox", { name: "AI action" }).innerText()).includes("Edit selection"),
+  "a selection suggests Edit selection",
 );
+await pickAction("Fill selection");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a bunch of yellow tulips");
 await bar.getByRole("combobox", { name: "Variants" }).click();
 await p.getByRole("option", { name: "3 variants" }).click();
