@@ -1,7 +1,5 @@
-// Editor Pro P8 smoke (WebKit, browser preview with stand-in results): AI edits respect the
-// selection, guided model choice (Recommended group, "Show all compatible models", reason chips),
-// the context rectangle, the pixel-preservation check per action × mask mode and 960 × 600. Usage:
-// `pnpm exec vite --port 5658`, then
+// Editor Pro P8 smoke (WebKit, preview stand-ins): selection-only AI edits, guided model lists,
+// pixel preservation per action × mask mode, 960 × 600. Usage: `pnpm exec vite --port 5658`, then
 // `node scripts/smoke-editor-p8.mjs http://localhost:5658 docs/report-editor-pro/p8`.
 /* global document, window */
 import { webkit } from "playwright";
@@ -73,7 +71,6 @@ await p.keyboard.press("e");
 await p.locator(".edp-stage").waitFor({ timeout: 15000 });
 await pause(1200);
 
-/* 1. Without a selection: Edit image on the whole image */
 check((await actionBox().innerText()).includes("Edit image"), "no selection: Edit image");
 check((await effect()).includes("whole image"), `effect line: ${await effect()}`);
 await shot("5-edit-image-no-selection");
