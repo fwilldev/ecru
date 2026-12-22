@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 4,
-  "updated": "2026-12-16",
+  "version": 5,
+  "updated": "2026-12-22",
   "families": [
     {
       "kind": "text",
@@ -159,6 +159,12 @@
     },
     {
       "kind": "media",
+      "name": "Muse Image 2",
+      "maker": "Meta",
+      "text": "Meta's image model, successor to Muse Image: generates from text and edits or combines up to 10 reference images with plain instructions. Freely chosen output sizes up to about 4.6 megapixels."
+    },
+    {
+      "kind": "media",
       "name": "Krea 3",
       "maker": "Krea",
       "text": "Krea's third-generation image model: up to 4K, with built-in prompt expansion that fills in detail from short prompts. Krea 3 Edit changes and combines images.",
@@ -192,6 +198,42 @@
     },
     {
       "kind": "media",
+      "name": "Seedance 2.6",
+      "maker": "ByteDance",
+      "text": "Successor to Seedance 2.5: clips of 4 to 30 seconds with synchronized audio, from text, images, video or audio references, plus editing and extending of existing clips."
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.6 Flash",
+      "maker": "ByteDance",
+      "text": "The Flash version of Seedance 2.6: clips of 4 to 30 seconds with optional sound, plus editing and animating existing clips."
+    },
+    {
+      "kind": "media",
+      "name": "Muse Video 2",
+      "maker": "Meta",
+      "text": "Meta's video model for clips of 4 to 30 seconds at 720p with synchronized dialogue, sound and music, from text or image, video and audio references."
+    },
+    {
+      "kind": "media",
+      "name": "HappyWan",
+      "maker": "Alibaba",
+      "text": "Alibaba's video model for clips of up to 45 seconds at up to 1080p, from text, first and last frames or mixed references, with editing and extension."
+    },
+    {
+      "kind": "media",
+      "name": "HappyWan Prime",
+      "maker": "Alibaba",
+      "text": "The faster version of HappyWan with the same capabilities: clips of up to 45 seconds from text, frames or mixed references."
+    },
+    {
+      "kind": "media",
+      "name": "PixVerse V7",
+      "maker": "PixVerse",
+      "text": "PixVerse's video model for clips of 3 to 60 seconds at up to 2K with native audio. Takes timestamps in the prompt and image, video and audio references."
+    },
+    {
+      "kind": "media",
       "name": "MiniMax H3",
       "maker": "MiniMax",
       "text": "Open-weight, general-purpose video model from MiniMax that combines text, images, video and audio as input instead of one fixed task.",
@@ -207,16 +249,28 @@
     },
     {
       "kind": "text",
-      "name": "Claude Opus 5.5",
+      "name": "Claude Opus 5.6",
       "maker": "Anthropic",
       "recommended": true,
+      "text": "Anthropic's Claude model for long-running agentic coding and knowledge work, successor to Opus 5.5: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Claude Sonnet 5.6",
+      "maker": "Anthropic",
+      "recommended": true,
+      "text": "The faster Claude 5.6 model for well-scoped coding, agent and everyday work: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Claude Opus 5.5",
+      "maker": "Anthropic",
       "text": "Anthropic's largest Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
     },
     {
       "kind": "text",
       "name": "Claude Sonnet 5.5",
       "maker": "Anthropic",
-      "recommended": true,
       "text": "The mid-size Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
     },
     {
@@ -225,6 +279,13 @@
       "maker": "Anthropic",
       "recommended": true,
       "text": "The small, fast Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Gemini Helium",
+      "maker": "Google",
+      "recommended": true,
+      "text": "Google's fast Gemini model for high-volume and everyday tasks, successor to Gemini 4 Hydrogen: 1M-token context; reads images, video, audio and PDFs, reasons and calls tools."
     },
     {
       "kind": "text",
@@ -237,6 +298,18 @@
       "name": "Gemini 3.5 Flash",
       "maker": "Google",
       "text": "Google's fast Gemini 3.5 model with a 1M-token context; reads images, video, audio and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Mistral 5 Flash",
+      "maker": "Mistral",
+      "text": "Mistral's mixture-of-experts reasoning model (422B parameters, 24B active) for agentic and coding work, with a 1M-token context; reads images and PDFs."
+    },
+    {
+      "kind": "text",
+      "name": "Mistral 5 Nano",
+      "maker": "Mistral",
+      "text": "Mistral's compact mixture-of-experts reasoning model (95B parameters, 7B active) that runs on a single GPU, with a 1M-token context; reads images and PDFs."
     },
     {
       "kind": "text",
@@ -261,6 +334,12 @@
       "name": "GPT-5.4 mini",
       "maker": "OpenAI",
       "text": "Smaller, cheaper GPT-5.4 model with a 400K-token context that reads images and PDFs, reasons and calls tools; a fit for quick prompt tasks."
+    },
+    {
+      "kind": "text",
+      "name": "Muse Glimmer 1.5",
+      "maker": "Meta",
+      "text": "Meta's 30B open-weight multimodal model for local agentic and coding workflows, with a 1M-token context; reads images and video."
     },
     {
       "kind": "media",
@@ -1063,8 +1142,7 @@
     {
       "kind": "text",
       "name": "Gemini 4 Hydrogen",
-      "maker": "Google",
-      "recommended": true
+      "maker": "Google"
     }
   ]
 }

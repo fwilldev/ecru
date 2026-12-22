@@ -88,13 +88,13 @@ describe("model names and marks", () => {
     ).toEqual(
       [
         "Claude Haiku 5.5",
-        "Claude Sonnet 5.5",
-        "Claude Opus 5.5",
+        "Claude Sonnet 5.6",
+        "Claude Opus 5.6",
         "GPT-6.3 Astra",
         "GPT-6.2 Sol",
         "DeepSeek V4.1 Flash",
         "Gemini 3.8 Flash",
-        "Gemini 4 Hydrogen",
+        "Gemini Helium",
       ].sort(),
     );
     expect(modelMarks().recommended.has(markKey("media", "Nano Banana 3"))).toBe(true);
@@ -103,14 +103,16 @@ describe("model names and marks", () => {
     for (const id of [
       "openai/gpt-6.3-astra",
       "anthropic/claude-haiku-5.5",
-      "anthropic/claude-sonnet-5.5:thinking",
-      "google/gemini-4-hydrogen",
+      "anthropic/claude-sonnet-5.6:thinking",
+      "claude-opus-5-6",
+      "google/gemini-helium",
       "google/gemini-3.8-flash",
       "deepseek/deepseek-v4.1-flash-1214",
       "openai/gpt-6.2-sol",
     ])
       expect(isRecommendedRow(recommended, "text", { value: id, name: id }), id).toBe(true);
     for (const id of [
+      "anthropic/claude-opus-5.5",
       "openai/gpt-6.2-astra",
       "openai/gpt-6.3-astra-pro",
       "google/gemini-4-argon",

@@ -12,9 +12,9 @@
   models.dev only. No superlatives, no prices (they change per provider), no Elo (shown separately).
 - `recommended: true`: Ecru's editorial pick. Shown as "Recommended" in the Models table, the model card
   and every model picker (text pickers too, matched by base model, so snapshots and other variants
-  count). Never favorited for the user. Text picks (Fabian, 2026-12-16), always the newest version of
-  each line: Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, GPT-6.3 Astra, GPT-6.2 Sol,
-  DeepSeek V4.1 Flash, Gemini 3.8 Flash, Gemini 4 Hydrogen. When a newer version comes out, move the
+  count). Never favorited for the user. Text picks (Fabian, 2026-12-16; versions as of 2026-12-22), always the newest version of
+  each line: Claude Haiku 5.5, Claude Sonnet 5.6, Claude Opus 5.6, GPT-6.3 Astra, GPT-6.2 Sol,
+  DeepSeek V4.1 Flash, Gemini 3.8 Flash, Gemini Helium (Google's successor to Gemini 4 Hydrogen). When a newer version comes out, move the
   pick to it here.
 - **Arena top 10** (no note needed): every image or video model in the top 10 of one of its Arena
   boards (text to image, image edit, text to video, image to video, video edit) is also "Recommended"
@@ -113,7 +113,7 @@ signature is logged once). Texts are always rendered as plain text. Ship the cha
 too, so the next release bundles it.
 
 Current picks: media (2026-12-15, Fabian) Seedream 5.5, Nano Banana 3, GPT Image 2.6 Sunburst, plus every
-Arena top 10 model; text (2026-12-16) as listed above.
+Arena top 10 model; text (2026-12-22) as listed above.
 
 Rankings never decide picks: the score shown comes from Arena's public leaderboard dataset and keeps
 its attribution ("Arena score · arena.ai · CC BY 4.0"; `config/README.md` › Model data).
