@@ -162,7 +162,7 @@ More than 40, including OpenRouter, fal, Replicate, NanoGPT, Together AI, Runwar
 For many everyday edits, yes. Ecru has layers, masks, selections, adjustment layers, retouching brushes, text and PSD import and export, plus AI fill and remove. It doesn't cover everything Photoshop does, and the editor is still in alpha.
 
 **Which computers does Ecru run on?**
-Macs with Apple Silicon, Windows (x64) and Linux (x64, as AppImage or .deb).
+Macs with Apple Silicon, Windows (x64) and Linux (x64, as AppImage or .deb; Ubuntu 24.04, Debian 13 or newer).
 
 **Do I need a powerful computer?**
 No. The providers do the generating in the cloud, so a normal Mac, Windows or Linux computer is enough. You only need a strong GPU to run image and video models or train LoRAs locally.

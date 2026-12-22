@@ -68,8 +68,9 @@ jobs:
 
   linux:
     if: contains(inputs.platforms, 'linux')
-    # 22.04 on purpose: the AppImage links against the build host's glibc, older runs on more distros.
-    runs-on: ubuntu-22.04
+    # The oldest runner that works: the prebuilt ONNX Runtime (editor models) needs glibc 2.38+ and a
+    # newer libstdc++ than 22.04 has. The app therefore needs glibc 2.39+ (Ubuntu 24.04, Debian 13).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
