@@ -54,7 +54,7 @@ import { saveEdit } from "./save";
 import { loadDocument, persist } from "./Workspace";
 import { sessionFor } from "./Editor";
 import { ACTION_DEFS, ACTIONS, type ActionId } from "./ai/actions";
-import { choicesFor, defaultChoice, modelsFor } from "./ai/guide";
+import { choicesFor, defaultChoice, modelsFor, resolveChoice } from "./ai/guide";
 import { editStyle } from "./ai/actions";
 import { aiPrefs } from "./ai/prefs";
 import { editorCatalog, expandSides, regenSpec, type ExpandPreset } from "./ai/PromptBar";
@@ -154,8 +154,21 @@ export function pickModel(action: ActionId, catalog: CatalogModel[], want?: stri
   return m;
 }
 
+/** An op that re-runs a generated layer with the layer's own model. */
+const isRerun = (op: ChatOp) =>
+  op.op === "ai" && op.layer !== undefined && str(op.action) !== "harmonize";
+
 /** Whether an op costs money (a provider model; local models and pure edits are free). */
-function paidModel(op: ChatOp, catalog: CatalogModel[]): CatalogModel | null {
+export function paidModel(
+  op: ChatOp,
+  catalog: CatalogModel[],
+  doc?: EditorDocument,
+): CatalogModel | null {
+  if (isRerun(op)) {
+    const l = doc && resolveLayer(doc, op.layer, null);
+    const m = l?.kind === "generative" ? regenSpec(l, l.gen.prompt)?.model : undefined;
+    return m && !isLocal(m) ? m : null;
+  }
   const action = op.op === "select" ? selectAction(str(op.by) ?? "") : (str(op.action) as ActionId);
   if (!action || ACTION_DEFS[action]?.result === "local") return null;
   const m = pickModel(action, catalog, str(op.model));
@@ -244,7 +257,9 @@ async function ai(c: Ctx, op: ChatOp, catalog: CatalogModel[]) {
   const { width: W, height: H } = c.store.s.doc;
   const prompt = str(op.prompt) ?? "";
   const target = op.layer !== undefined ? resolveLayer(c.store.s.doc, op.layer, null) : null;
-  if (op.layer !== undefined) {
+  // Harmonize works on a pasted layer; for the others `layer` names a generated one to run again.
+  const pasted = str(op.action) === "harmonize";
+  if (op.layer !== undefined && !pasted) {
     if (target?.kind !== "generative")
       throw new Error(`layer ${String(op.layer)} is not a generated layer`);
     const spec = regenSpec(target, prompt || target.gen.prompt);
@@ -254,6 +269,7 @@ async function ai(c: Ctx, op: ChatOp, catalog: CatalogModel[]) {
   }
   const action = str(op.action) as ActionId;
   const def = ACTION_DEFS[action];
+  if (pasted && op.layer !== undefined && !target) throw new Error(`no layer ${String(op.layer)}`);
   if (def.selection === "need" && (!c.store.s.sel || isEmpty(c.store.s.sel)))
     throw new Error(`${action} needs a selection; add a select op before it`);
   const model =
@@ -275,6 +291,9 @@ async function ai(c: Ctx, op: ChatOp, catalog: CatalogModel[]) {
         ? expandSides((str(op.aspect) ?? "grow") as ExpandPreset, W, H)
         : undefined,
     layerId: undefined,
+    target: pasted
+      ? (target?.id ?? c.store.s.active ?? c.store.s.doc.layers.at(-1)?.id)
+      : undefined,
   };
   await runAction(c, spec);
   if (action === "extract" && op.fill_hole && c.store.s.sel) {
@@ -403,7 +422,11 @@ async function runOps(c: Ctx, ops: ChatOp[], catalog: CatalogModel[], skipPaid: 
   const skipped: string[] = [];
   for (const [i, op] of ops.entries()) {
     try {
-      if (skipPaid && (op.op === "ai" || op.op === "select") && paidModel(op, catalog)) {
+      if (
+        skipPaid &&
+        (op.op === "ai" || op.op === "select") &&
+        paidModel(op, catalog, c.store.s.doc)
+      ) {
         skipped.push(`op ${i + 1} (${op.op} ${String(op.action ?? op.by)}): paid, not previewed`);
         continue;
       }
@@ -466,12 +489,16 @@ function actionsInfo(catalog: CatalogModel[], size: [number, number]) {
         ACTION_DEFS[a].result === "local"
           ? []
           : choicesFor(a, catalog).filter((x) => !isLocal(x.model) || x.model.installed);
+      const auto = resolveChoice(list, aiPrefs().last[a], offerKey)?.choice.model;
+      const first = list.filter((x, i) => i < 5 || x.model === auto);
       return [
         a,
         {
           available: ACTION_DEFS[a].result === "local" || list.length > 0,
-          models: list.slice(0, 5).map(({ model: m, reason, recommended }) => ({
+          models: first.map(({ model: m, reason, recommended }) => ({
             id: offerKey(m),
+            // What a step without `model` runs: the AI bar's Auto model, or the user's own pick.
+            ...(m === auto ? { auto: true } : {}),
             name: m.name,
             provider: m.provider,
             style: editStyle(m) ?? reason,
@@ -537,11 +564,20 @@ export async function editorQuote(source: string, ops: ChatOp[]) {
   let total = 0;
   let unknown = false;
   const paid = [];
+  let doc: EditorDocument | undefined;
+  if (ops.some(isRerun)) {
+    // Only the document knows which model made a layer.
+    const opened = await open(source, false).catch(() => null);
+    doc = opened?.c.store.s.doc;
+    opened?.c.comp.dispose();
+    // A layer an earlier op of this step makes has no known price yet.
+    if (ops.some((o) => isRerun(o) && !(doc && resolveLayer(doc, o.layer, null)))) unknown = true;
+  }
   for (const [i, op] of ops.entries()) {
     if (op.op !== "ai" && op.op !== "select") continue;
     let m: CatalogModel | null;
     try {
-      m = paidModel(op, catalog);
+      m = paidModel(op, catalog, doc);
     } catch (e) {
       throw new Error(`op ${i + 1}: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -549,7 +585,9 @@ export async function editorQuote(source: string, ops: ChatOp[]) {
     const action =
       op.op === "select"
         ? (selectAction(str(op.by) ?? "") as ActionId)
-        : (str(op.action) as ActionId);
+        : isRerun(op)
+          ? "instruct"
+          : (str(op.action) as ActionId);
     const count =
       ACTION_DEFS[action].result === "layer" ? Math.min(4, Math.max(1, num(op.variants) ?? 1)) : 1;
     const usd = estimate(

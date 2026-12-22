@@ -39,7 +39,7 @@ const pickAction = async (name) => {
   await p.getByRole("option", { name, exact: true }).click();
   await pause(200);
 };
-const modelButton = () => bar.getByRole("button", { name: "Model" });
+const modelButton = () => bar.getByRole("button", { name: "Model", exact: true });
 const menu = p.locator(".model-pop");
 const rows = () => menu.locator(".model-row");
 const rowNames = async () =>
@@ -117,18 +117,21 @@ await sw.click();
 await pause(200);
 await p.keyboard.press("Escape");
 
-/* 4. Fill selection: inpaint models first, instruction models after */
-await pickAction("Fill selection");
+/* 4. Generative fill: instruction models first, inpaint models after */
+await pickAction("Generative fill");
 check(
   (await bar.getByRole("textbox", { name: "Prompt" }).getAttribute("placeholder")).includes(
-    "Describe what should appear",
+    "say what to do",
   ),
-  "description placeholder",
+  "the placeholder shows a command for an instruction model",
 );
 await modelButton().click();
 await pause(300);
 const fillRec = await rowNames();
-check(/Fill/.test(fillRec[0] ?? ""), `Fill starts with an inpaint model (${fillRec.join("; ")})`);
+check(
+  !/Fill/.test(fillRec[0] ?? "Fill"),
+  `Fill starts with an instruction model (${fillRec.join("; ")})`,
+);
 check(await menuHas("Needs a description"), "reason chip 'Needs a description'");
 await shot("3-fill-selection");
 await p.keyboard.press("Escape");

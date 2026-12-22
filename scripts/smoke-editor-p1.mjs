@@ -243,13 +243,14 @@ await p.locator(".edp-stage").waitFor();
 await pause(1200);
 const f = await stage();
 await p.keyboard.press("w");
+await p.keyboard.press("Shift+w");
 await p.mouse.click(...f.at(0.5, 0.2));
 await pause(600);
 check(await p.evaluate(() => !!window.ecruEditor.state()?.sel), "magic wand selects");
 await shot("12b-wand");
 await p.keyboard.press("Meta+d");
 await p.keyboard.press("Meta+Shift+n");
-await p.keyboard.press("Shift+g");
+await p.keyboard.press("g");
 await drag(f.at(0.2, 0.5), f.at(0.8, 0.5));
 await shot("12c-gradient");
 const grad = [await probe(0.25, 0.5, 0.02, 0.02), await probe(0.75, 0.5, 0.02, 0.02)];
@@ -257,7 +258,7 @@ check(
   grad[0][0] < 40 && grad[1][0] > 200,
   `gradient from black to white (${grad[0][0].toFixed(0)} → ${grad[1][0].toFixed(0)})`,
 );
-await p.keyboard.press("Shift+i");
+await p.keyboard.press("i");
 await p.mouse.click(...f.at(0.75, 0.5));
 await pause(300);
 const fg = await p.locator(".edp-swatch.is-fg input").inputValue();

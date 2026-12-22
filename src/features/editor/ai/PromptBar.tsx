@@ -6,7 +6,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, ChevronDown, Eye, RefreshCw, Sparkles, Trash2, X, Plus } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleHelp,
+  Copy,
+  Eye,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  X,
+  Plus,
+} from "lucide-react";
 import {
   Button,
   Checkbox,
@@ -38,13 +49,38 @@ import {
 import { isEmpty, selBounds } from "../selection/selection";
 import { useEd } from "../store";
 import { docToCss } from "../tools/view";
-import type { Ctx } from "../actions";
+import { layerBox, type Ctx } from "../actions";
 import { blobGet } from "../storage";
-import { ACTIONS, ACTION_DEFS, type ActionId, type Sides } from "./actions";
-import { choicesFor, defaultChoice, effectKey, modelsFor, unavailable } from "./guide";
+import {
+  ACTIONS,
+  ACTION_DEFS,
+  ACTION_GROUPS,
+  GROUPS,
+  editStyle,
+  isCommand,
+  type ActionId,
+  type Sides,
+} from "./actions";
+import {
+  choicesFor,
+  defaultChoice,
+  effectKey,
+  modelsFor,
+  picksFor,
+  resolveChoice,
+  unavailable,
+  whyKey,
+} from "./guide";
 import { snapSize, sidesForAspect, type Rect } from "./region";
-import { cancelLocalRun, chooseVariant, estimate, priceInput, regionFor } from "./run";
-import { aiPrefs, setAiPrefs, useAiPrefs } from "./prefs";
+import {
+  cancelLocalRun,
+  chooseVariant,
+  estimate,
+  priceInput,
+  regionFor,
+  type RunSpec,
+} from "./run";
+import { aiPrefs, setAiPrefs, setLast, useAiPrefs } from "./prefs";
 import { LoraPick, loraInput, type PickedLora } from "./LoraPick";
 import { live } from "../../../data/store";
 import { editorSamples } from "./samples";
@@ -138,23 +174,48 @@ export function PromptBar({ c }: { c: Ctx }) {
     [action, catalog, intelReady],
   );
   const models = choices.map((x) => x.model);
-  const model =
-    models.find((m) => offerKey(m) === offers[action]) ??
-    defaultChoice(choices, prefs.last[action], offerKey);
+  // Picked in this session, or by a preset: also a local model that must be downloaded first.
+  const mine = choices.find((x) => offerKey(x.model) === offers[action]);
+  const resolved = mine
+    ? { choice: mine, auto: false }
+    : resolveChoice(choices, prefs.last[action], offerKey);
+  const model = resolved?.choice.model;
+  /** A model by hand, kept for this action; "" is Auto again. */
   const pickOffer = (v: string) => {
-    setOffers((o) => ({ ...o, [action]: v }));
-    setAiPrefs({ last: { ...aiPrefs().last, [action]: v } });
+    setOffers((o) => ({ ...o, [action]: v || undefined }));
+    setLast(action, v);
   };
-  // Recommended models, the chosen one and, with the switch on, every compatible model.
-  const listed = choices.filter((x) => prefs.showAll || x.recommended || x.model === model);
-  const options = modelChoices(
+  const best = resolveChoice(choices, undefined, offerKey)?.choice;
+  const priceOf = (m: CatalogModel) =>
+    estimate(
+      { action, model: m, prompt: "", count: 1, references: [], strength: 0.3 },
+      [1024, 1024],
+    );
+  const picks = useMemo(
+    () => picksFor(choices, priceOf),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the price depends on the action alone
+    [choices],
+  );
+  // Picks, recommended models, the chosen one and, with the switch on, every compatible model.
+  const listed = choices.filter(
+    (x) =>
+      prefs.showAll || x.recommended || x.model === model || picks.some((k) => k.model === x.model),
+  );
+  const plain = modelChoices(
     listed.map((x) => x.model),
     t,
     taskFor(action),
-  ).map((o) => {
-    const why = listed.find((x) => o.providers.some((p) => p.id === offerKey(x.model)))?.reason;
-    return { ...o, note: why && t(`editorAi.reason.${why}`) };
+  );
+  const optionOf = (m: CatalogModel) =>
+    plain.find((o) => o.providers.some((k) => k.id === offerKey(m)))?.id;
+  const pickNote = new Map(
+    [...picks].reverse().map((k) => [optionOf(k.model), t(`editorAi.picks.${k.kind}`)]),
+  );
+  const options = plain.map((o) => {
+    const why = listed.find((x) => o.providers.some((k) => k.id === offerKey(x.model)))?.reason;
+    return { ...o, note: pickNote.get(o.id) ?? (why && t(`editorAi.reason.${why}`)) };
   });
+  const pickIds = [...new Set(picks.flatMap((k) => optionOf(k.model) ?? []))];
   const recommendedIds = [
     ...new Set(
       listed
@@ -166,20 +227,28 @@ export function PromptBar({ c }: { c: Ctx }) {
         ),
     ),
   ];
-  const blocked = unavailable(action, catalog, hasSel);
+  const canHarmonize =
+    !!activeLayer && activeLayer.kind !== "adjustment" && doc.layers[0] !== activeLayer;
+  const blocked = unavailable(action, catalog, hasSel, canHarmonize);
   // Ratio-only endpoints cannot grow every side alike.
   const ratioOnly =
     model?.expand?.shape === "aspect_ratio" || model?.expand?.shape === "target_size";
   const shape: ExpandPreset = ratioOnly && preset === "grow" ? "1:1" : preset;
   const sides = action === "expand" ? expandSides(shape, doc.width, doc.height) : undefined;
-  const bounds = hasSel && sel ? selBounds(sel) : null;
+  const layerArea = action === "harmonize" && activeLayer ? layerBox(activeLayer, doc) : null;
+  const bounds = layerArea ?? (hasSel && sel ? selBounds(sel) : null);
   const target =
-    scoped && scope === "layer" && (action === "instruct" || action === "upscale")
+    action === "harmonize"
       ? (activeId ?? undefined)
-      : undefined;
+      : scoped && scope === "layer" && (action === "instruct" || action === "upscale")
+        ? (activeId ?? undefined)
+        : undefined;
   // The region the model will see: marked on the stage while the bar is open.
   const frame =
-    bounds && def.selection !== "none" && def.result !== "local" && action !== "bg_replace"
+    bounds &&
+    (def.onLayer || def.selection !== "none") &&
+    def.result !== "local" &&
+    action !== "bg_replace"
       ? regionFor(action, bounds, doc.width, doc.height)
       : null;
   const size = snapSize(frame?.w ?? doc.width, frame?.h ?? doc.height);
@@ -231,6 +300,14 @@ export function PromptBar({ c }: { c: Ctx }) {
   const remover = modelsFor("remove", catalog).find((m) => !isLocal(m) || m.installed);
   const slots = (model?.media.images ?? []).reduce((n, s) => n + s.max, 0);
   const needsPrompt = def.prompt === "required" && !prompt.trim();
+  const style = model && !def.tasks.some((k) => model.tasks.includes(k)) ? editStyle(model) : null;
+  // A command typed for a model that paints what it is told to show: offer one that follows it.
+  const follower =
+    style && style !== "instruct" && isCommand(prompt)
+      ? choices.find(
+          (x) => editStyle(x.model) === "instruct" && !(isLocal(x.model) && !x.model.installed),
+        )?.model
+      : undefined;
   const running = ai.phase !== null;
   const [elapsed, setElapsed] = useState(0);
   // Long local runs (the subject matte) count seconds so the bar never looks frozen.
@@ -293,11 +370,16 @@ export function PromptBar({ c }: { c: Ctx }) {
             aria-label={t("editorAi.action")}
             value={action}
             onValueChange={(v) => setAction(v as ActionId)}
-            options={ACTIONS.map((a) => ({
-              value: a,
-              label: actionLabel(t, a, hasSel),
-              disabled: unavailable(a, catalog, hasSel)?.reason === "selection",
-            }))}
+            options={GROUPS.flatMap((g) =>
+              ACTION_GROUPS[g].map((a) => ({
+                value: a,
+                label: actionLabel(t, a, hasSel),
+                group: t(`editorAi.groups.${g}`),
+                disabled: ["selection", "layer"].includes(
+                  unavailable(a, catalog, hasSel, canHarmonize)?.reason ?? "",
+                ),
+              })),
+            )}
           />
         </div>
         {def.prompt !== "none" && (
@@ -307,7 +389,9 @@ export function PromptBar({ c }: { c: Ctx }) {
             placeholder={t(
               (action === "instruct" && hasSel
                 ? "editorAi.placeholderSel.instruct"
-                : `editorAi.placeholder.${action}`) as TKey,
+                : action === "fill" && style === "instruct"
+                  ? "editorAi.placeholderInstruct.fill"
+                  : `editorAi.placeholder.${action}`) as TKey,
             )}
             value={prompt}
             onChange={(e) => setPrompts((p) => ({ ...p, [action]: e.target.value }))}
@@ -343,6 +427,11 @@ export function PromptBar({ c }: { c: Ctx }) {
           }}
         />
         <IconButton
+          label={t("editorAi.guide.open")}
+          icon={<CircleHelp />}
+          onClick={() => store.set({ dialog: "models" })}
+        />
+        <IconButton
           label={t("editorAi.close")}
           icon={<ChevronDown />}
           onClick={() => setOpen(false)}
@@ -359,9 +448,11 @@ export function PromptBar({ c }: { c: Ctx }) {
             {t("onboarding.setUpProvider")}
           </Button>
         </div>
-      ) : blocked?.reason === "selection" ? (
+      ) : blocked?.reason === "selection" || blocked?.reason === "layer" ? (
         <div className="edp-ai-row edp-ai-blocked">
-          <span className="t-meta fg-2">{t("editorAi.needSelection")}</span>
+          <span className="t-meta fg-2">
+            {t(blocked.reason === "layer" ? "editorAi.needLayer" : "editorAi.needSelection")}
+          </span>
         </div>
       ) : (
         <div className="edp-ai-row">
@@ -373,6 +464,12 @@ export function PromptBar({ c }: { c: Ctx }) {
                 models={options}
                 value={offerKey(model)}
                 onValueChange={pickOffer}
+                auto={{
+                  label: t("editorAi.auto", { model: best?.model.name ?? "" }),
+                  note: best && t(`editorAi.why.${whyKey(best)}` as TKey),
+                  on: !!resolved?.auto,
+                }}
+                picks={{ heading: t("editorAi.topPicks"), values: pickIds }}
                 pinned={{ heading: t("editorAi.recommended"), values: recommendedIds }}
                 header={
                   <Switch
@@ -519,7 +616,16 @@ export function PromptBar({ c }: { c: Ctx }) {
       )}
       {!blocked && (
         <p className="t-meta fg-2 edp-ai-effect">
-          {t(`editorAi.effect.${effectKey(action, hasSel, !!target)}` as TKey)}
+          {t(`editorAi.effect.${effectKey(action, hasSel, !!target)}` as TKey)}{" "}
+          {resolved?.auto && !local && t(`editorAi.autoWhy.${whyKey(resolved.choice)}` as TKey)}
+        </p>
+      )}
+      {!blocked && follower && (
+        <p className="t-meta edp-ai-effect edp-warn" role="status">
+          {t("editorAi.commandWarning")}{" "}
+          <Button size="sm" variant="ghost" onClick={() => pickOffer(offerKey(follower))}>
+            {t("editorAi.useModel", { model: follower.name })}
+          </Button>
         </p>
       )}
       <AssetPicker
@@ -652,6 +758,7 @@ export function VariantsStrip({ c }: { c: Ctx }) {
   const l = ai.strip ? findLayer(doc.layers, ai.strip) : null;
   if (!l || l.kind !== "generative") return null;
   const gen = l.gen;
+  const similar = similarSpec(l);
   const hide = (v: boolean) =>
     c.store.set({ doc: updateLayer(c.store.s.doc, l.id, (x) => ({ ...x, visible: !v })) });
   return (
@@ -694,6 +801,18 @@ export function VariantsStrip({ c }: { c: Ctx }) {
       >
         {t("editorAi.regenerateFor", { price: regenPrice(l, gen.prompt, t) })}
       </Button>
+      {similar && (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Copy />}
+          title={t("editorAi.similarHint", { model: similar.model.name })}
+          disabled={ai.phase !== null}
+          onClick={() => void startRun(c, similar)}
+        >
+          {t("editorAi.similarFor", { price: specPrice(similar, l, t) })}
+        </Button>
+      )}
       <IconButton
         label={t("editorAi.discard")}
         icon={<Trash2 />}
@@ -740,9 +859,34 @@ export function regenSpec(l: GenerativeLayer, prompt: string) {
   };
 }
 
+const SIMILAR = new Set<string>(["fill", "instruct", "bg_replace", "relight", "expand"]);
+
+/** One more variant like the chosen one: the layer's own model when it takes commands, else Auto's. */
+export function similarSpec(l: GenerativeLayer): RunSpec | null {
+  if (!SIMILAR.has(l.gen.action)) return null;
+  const own = modelOf(l);
+  const model =
+    own && editStyle(own) === "instruct"
+      ? own
+      : defaultChoice(choicesFor("instruct", editorCatalog()), aiPrefs().last.instruct, offerKey);
+  if (!model) return null;
+  return {
+    action: "instruct",
+    model,
+    prompt: l.gen.prompt,
+    count: 1,
+    references: [],
+    strength: 0,
+    layerId: l.id,
+    similar: true,
+  };
+}
+
 /** Price of one more variant, for the label next to Regenerate. */
-function regenPrice(l: GenerativeLayer, prompt: string, t: TFunction) {
-  const spec = regenSpec(l, prompt);
+const regenPrice = (l: GenerativeLayer, prompt: string, t: TFunction) =>
+  specPrice(regenSpec(l, prompt), l, t);
+
+function specPrice(spec: RunSpec | null, l: GenerativeLayer, t: TFunction) {
   if (spec && isLocal(spec.model)) return t("editorLocal.free");
   const usd = spec ? estimate(spec, snapSize(l.gen.region.w, l.gen.region.h)) : null;
   return usd !== null ? t("editorAi.price", { usd: formatUsd(usd) }) : t("editorAi.priceUnknown");

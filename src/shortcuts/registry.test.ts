@@ -96,13 +96,19 @@ describe("shortcut registry", () => {
     }
   });
 
-  it("has no duplicate key combos", () => {
-    // Typing on the editor canvas has its own keys; the field stops them before the app sees them.
-    for (const typing of [true, false]) {
-      const combos = Object.values(SHORTCUTS)
-        .filter((s) => (s.group === "editorText") === typing)
-        .map((s) => s.keys);
-      expect(new Set(combos).size).toBe(combos.length);
+  it("has no duplicate key combos where they are live together", () => {
+    // The editor and typing on its canvas have their own keys and stop them before the app sees
+    // them. Editor tools share letters on purpose (Shift cycles them).
+    const scope = (g: string) =>
+      g === "editorText" ? "text" : g.startsWith("editor") ? "editor" : "app";
+    for (const s of ["text", "editor", "app"]) {
+      const list = Object.values(SHORTCUTS).filter((x) => scope(x.group) === s);
+      const tools = new Set(list.filter((x) => x.group === "editorTools").map((x) => x.keys));
+      const combos = [
+        ...tools,
+        ...list.filter((x) => x.group !== "editorTools").map((x) => x.keys),
+      ];
+      expect(new Set(combos).size, s).toBe(combos.length);
     }
   });
 

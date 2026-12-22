@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, X } from "lucide-react";
+import { Check, ChevronRight, X } from "lucide-react";
 import { ContextMenu as CM, Dialog as D, DropdownMenu as DM, Popover as P } from "radix-ui";
 import type { ShortcutId } from "../shortcuts/registry";
 import { IconButton, Kbd, cx } from "./button";
@@ -66,8 +66,9 @@ export function MenuItem({
 export function MenuCheckboxItem({
   children,
   aux,
+  shortcut,
   ...rest
-}: ComponentProps<typeof DM.CheckboxItem> & { aux?: ReactNode }) {
+}: ComponentProps<typeof DM.CheckboxItem> & Pick<ItemExtras, "aux" | "shortcut">) {
   return (
     <DM.CheckboxItem className="menu-item" {...rest}>
       <span className="menu-check">
@@ -75,7 +76,7 @@ export function MenuCheckboxItem({
           <Check aria-hidden />
         </DM.ItemIndicator>
       </span>
-      {itemBody({ aux }, children)}
+      {itemBody({ aux, shortcut }, children)}
     </DM.CheckboxItem>
   );
 }
@@ -113,7 +114,54 @@ export function ContextMenuItem({
   );
 }
 
+export function ContextMenuCheckboxItem({
+  children,
+  aux,
+  shortcut,
+  ...rest
+}: ComponentProps<typeof CM.CheckboxItem> & Pick<ItemExtras, "aux" | "shortcut">) {
+  return (
+    <CM.CheckboxItem className="menu-item" {...rest}>
+      <span className="menu-check">
+        <CM.ItemIndicator>
+          <Check aria-hidden />
+        </CM.ItemIndicator>
+      </span>
+      {itemBody({ aux, shortcut }, children)}
+    </CM.CheckboxItem>
+  );
+}
+
 export const ContextMenuSeparator = () => <CM.Separator className="menu-sep" />;
+export const ContextMenuLabel = ({ children }: { children: ReactNode }) => (
+  <CM.Label className="menu-label t-label">{children}</CM.Label>
+);
+
+export function ContextMenuSub({
+  label,
+  disabled,
+  children,
+}: {
+  label: ReactNode;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <CM.Sub>
+      <CM.SubTrigger className="menu-item" disabled={disabled}>
+        <span className="menu-text">{label}</span>
+        <span className="menu-aux">
+          <ChevronRight aria-hidden />
+        </span>
+      </CM.SubTrigger>
+      <CM.Portal>
+        <CM.SubContent className="menu" collisionPadding={8}>
+          {children}
+        </CM.SubContent>
+      </CM.Portal>
+    </CM.Sub>
+  );
+}
 
 /* Dialog */
 interface DialogProps {
@@ -184,6 +232,8 @@ interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   align?: "start" | "center" | "end";
   className?: string;
+  /** Instead of giving the focus back to the trigger. */
+  onClosed?: () => void;
 }
 
 export function Popover({
@@ -193,6 +243,7 @@ export function Popover({
   onOpenChange,
   align = "start",
   className,
+  onClosed,
 }: PopoverProps) {
   return (
     <P.Root open={open} onOpenChange={onOpenChange}>
@@ -203,6 +254,13 @@ export function Popover({
           sideOffset={4}
           align={align}
           collisionPadding={8}
+          onCloseAutoFocus={
+            onClosed &&
+            ((e) => {
+              e.preventDefault();
+              onClosed();
+            })
+          }
         >
           {children}
         </P.Content>

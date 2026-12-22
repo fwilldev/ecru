@@ -22,6 +22,7 @@ import {
   type EditorDocument,
   type GenerativeLayer,
   type Generation,
+  type Layer,
   type PixelRef,
 } from "../document";
 import { ctx2d } from "../pixels";
@@ -88,6 +89,8 @@ export interface RunSpec {
   invert?: boolean;
   /** Instruct / Upscale: this layer alone instead of the whole image. */
   target?: string;
+  /** More variants like the chosen one of the layer `layerId`, made from it by an instruction model. */
+  similar?: boolean;
   /** LoRAs for models that take them. */
   loras?: { ref: string; scale: number }[];
 }
@@ -148,6 +151,21 @@ async function loadRef(docId: string, ref: PixelRef): Promise<ImageBitmap> {
   return (await loadSource(src, 8192)).bitmap;
 }
 
+/** Like the chosen variant, but not the same: the crop shows the variant in place. */
+const similarCommand = (m: CatalogModel, prompt: string) => {
+  const where = maskMode(m) === "composite" ? "the centre of the image" : "the masked area";
+  const what = prompt.trim() ? ` (${prompt.trim()})` : "";
+  return `Create a similar variation of the content in ${where}${what}: same subject, style and lighting, different details. Keep everything else unchanged.`;
+};
+
+/** The document up to and including the top-level layer that holds `id`. */
+function docUpTo(doc: EditorDocument, id: string): EditorDocument {
+  const holds = (l: Layer): boolean =>
+    l.id === id || (l.kind === "group" && l.children.some(holds));
+  const i = doc.layers.findIndex(holds);
+  return i < 0 ? doc : { ...doc, layers: doc.layers.slice(0, i + 1) };
+}
+
 /** The document as a model should see it under `layerId`: layers from that one up are left out. */
 function docBelow(doc: EditorDocument, layerId?: string): EditorDocument {
   if (!layerId) return doc;
@@ -202,7 +220,28 @@ async function plan(c: Ctx, spec: RunSpec): Promise<Plan> {
       bmp.close();
       cov = cov.map((_, i) => img.data[i * 4] ?? 0);
     }
-    return { region: r, cov, source: docBelow(s.doc, l.id) };
+    return { region: r, cov, source: (spec.similar ? docUpTo : docBelow)(s.doc, l.id) };
+  }
+  if (spec.action === "harmonize") {
+    // The layer's own shape is the area to change; the model sees it over what lies below.
+    const l = spec.target ? findLayer(s.doc.layers, spec.target) : null;
+    if (!l) throw new Error("layer");
+    const { width: W, height: H } = s.doc;
+    const px = ctx2d(
+      c.comp.exportCanvas({
+        ...s.doc,
+        layers: [{ ...l, opacity: 1, blend: "normal", clip: false, visible: true }],
+      }),
+    ).getImageData(0, 0, W, H).data;
+    const shape: Sel = {
+      w: W,
+      h: H,
+      data: new Uint8Array(W * H).map((_, i) => px[i * 4 + 3] ?? 0),
+    };
+    const b = selBounds(shape);
+    if (!b) throw new Error("layer");
+    const region = regionFor(spec.action, b, W, H);
+    return { region, cov: cropCoverage(shape, region), source: docUpTo(s.doc, l.id) };
   }
   if (spec.action === "expand" && spec.sides) {
     const { left, right, top, bottom } = spec.sides;
@@ -373,6 +412,7 @@ async function generate(
     sides,
     strength: spec.strength,
     loras: spec.loras,
+    ...(spec.similar ? { command: similarCommand(m, spec.prompt) } : {}),
   });
   onPhase("queue");
   const ids = await live.run(
@@ -555,9 +595,10 @@ export async function runAction(
     const after = c.pixels.rgba(existing.id);
     const gen: Generation = {
       ...existing.gen,
-      prompt: spec.prompt,
-      provider: spec.model.provider,
-      model: spec.model.model,
+      // "Similar" may run another model; Regenerate keeps the layer's own.
+      ...(spec.similar
+        ? {}
+        : { prompt: spec.prompt, provider: spec.model.provider, model: spec.model.model }),
       variants: [...existing.gen.variants, ...out.refs],
       chosen: existing.gen.variants.length,
       jobIds: [...existing.gen.jobIds, ...out.jobIds],
@@ -611,7 +652,7 @@ export async function runAction(
   c.store.set({ active: target ?? top });
   addLayer(c, layer, `ai-${spec.action}`);
   // The result stands in for the layer it was made from; the original stays, hidden.
-  if (target)
+  if (target && spec.action !== "harmonize")
     c.store.commit(
       updateLayer(c.store.s.doc, target, (l) => ({ ...l, visible: false })),
       `ai-${spec.action}`,

@@ -7,6 +7,11 @@ const GROUPS: ShortcutGroup[] = [
   "navigation",
   "studio",
   "timeline",
+  "editorTools",
+  "editorSelection",
+  "editorLayers",
+  "editorView",
+  "editorPainting",
   "editor",
   "editorText",
 ];

@@ -108,8 +108,13 @@ interface ModelMenuProps {
   onSelect: (value: string) => void;
   /** Rows shown first under their own heading (e.g. recommended models), in this order. */
   pinned?: { heading: string; values: string[] };
-  /** Extra first row, e.g. "None"; selecting it calls `onSelect(none.value)`. */
-  none?: { value: string; label: string };
+  /** Rows above everything else, favorites included (e.g. "Best quality"); same shape as `pinned`. */
+  picks?: { heading: string; values: string[] };
+  /**
+   * Extra first row, e.g. "None"; selecting it calls `onSelect(none.value)`. `on`: it is the current
+   * choice even though `selected` names the model it stands for ("Auto").
+   */
+  none?: { value: string; label: string; note?: string; on?: boolean };
   onEloSource?: () => void;
   /** Header of the price column; "From" when omitted. */
   priceHead?: { label: string; title?: string };
@@ -142,6 +147,7 @@ export function ModelMenu({
   selected,
   onSelect,
   pinned,
+  picks,
   none,
   onEloSource,
   priceHead,
@@ -172,12 +178,21 @@ export function ModelMenu({
         ? [...filtered].sort((a, b) => (a.cost ?? LAST) - (b.cost ?? LAST))
         : filtered;
   // Favorites and pinned rows lead only in the default order; a sorted list ranks everything together.
-  const favs = sort === "default" ? shown.filter((r) => isFavoriteRow(favorites, kind, r)) : [];
+  const best =
+    sort === "default"
+      ? (picks?.values ?? []).flatMap((v) => shown.filter((r) => r.value === v))
+      : [];
+  const favs =
+    sort === "default"
+      ? shown.filter((r) => isFavoriteRow(favorites, kind, r) && !best.includes(r))
+      : [];
   const pins =
     pinned && sort === "default"
-      ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v && !favs.includes(r)))
+      ? pinned.values.flatMap((v) =>
+          shown.filter((r) => r.value === v && !favs.includes(r) && !best.includes(r)),
+        )
       : ([] as ModelRow[]);
-  const rest = shown.filter((r) => !pins.includes(r) && !favs.includes(r));
+  const rest = shown.filter((r) => !pins.includes(r) && !favs.includes(r) && !best.includes(r));
   // A sorted list is one ranking: group headings would repeat for nearly every row.
   const flat = sort !== "default";
   const families = flat ? [] : [...new Set(rest.map((r) => makerName(r.family)))];
@@ -201,7 +216,11 @@ export function ModelMenu({
       className="menu-item model-row"
       onSelect={() => onSelect(r.value)}
     >
-      {marks && <span className="menu-check">{r.value === selected && <Check aria-hidden />}</span>}
+      {marks && (
+        <span className="menu-check">
+          {r.value === selected && !none?.on && <Check aria-hidden />}
+        </span>
+      )}
       <span className="mt-name">
         <span className="menu-text" title={r.name}>
           {r.name}
@@ -313,9 +332,17 @@ export function ModelMenu({
                 className="menu-item"
                 onSelect={() => onSelect(none.value)}
               >
-                <span className="menu-check">{!selected && <Check aria-hidden />}</span>
+                <span className="menu-check">
+                  {(none.on ?? !selected) && <Check aria-hidden />}
+                </span>
                 <span className="menu-text">{none.label}</span>
+                {none.note && <span className="mt-why">{none.note}</span>}
               </Command.Item>
+            )}
+            {picks && best.length > 0 && (
+              <Command.Group heading={picks.heading}>
+                {best.map((r) => item(r, undefined, true))}
+              </Command.Group>
             )}
             {favs.length > 0 && (
               <Command.Group heading={heading(t("picker.favorites"), favs)}>
@@ -539,8 +566,14 @@ interface ModelSelectProps {
   placeholder?: string;
   /** Adds a "none" row first; selecting it calls `onValueChange("")`. */
   noneLabel?: string;
-  /** Model ids shown first under `heading`. */
+  /**
+   * Adds an "Auto" row first; selecting it calls `onValueChange("")`. While `on`, `value` is the model
+   * Auto takes, and the closed field says so.
+   */
+  auto?: { label: string; note?: string; on: boolean };
+  /** Model ids shown first under `heading`; `picks` lead even over favorites. */
   pinned?: { heading: string; values: string[] };
+  picks?: { heading: string; values: string[] };
   onEloSource?: () => void;
   disabled?: boolean;
   className?: string;
@@ -570,7 +603,9 @@ export function ModelSelect({
   id,
   placeholder,
   noneLabel,
+  auto,
   pinned,
+  picks,
   onEloSource,
   disabled,
   className,
@@ -594,7 +629,7 @@ export function ModelSelect({
           {model && offer ? (
             <>
               <span className="model-select-name" title={model.name}>
-                {model.name}
+                {auto?.on ? auto.label : model.name}
               </span>
               <EloTag elo={model.elo} />
               <span className="model-select-meta fg-3 t-mono">
@@ -630,7 +665,14 @@ export function ModelSelect({
             }))}
             selected={model?.id}
             pinned={pinned}
-            none={noneLabel ? { value: NONE, label: noneLabel } : undefined}
+            picks={picks}
+            none={
+              auto
+                ? { value: NONE, ...auto }
+                : noneLabel
+                  ? { value: NONE, label: noneLabel }
+                  : undefined
+            }
             onSelect={(v) => {
               const m = models.find((x) => x.id === v);
               const next = m && offerFor(m, offer);

@@ -39,8 +39,9 @@ pub const SELECT_BY: [&str; 9] = [
     "depth",
     "text",
 ];
-pub const AI_ACTIONS: [&str; 12] = [
+pub const AI_ACTIONS: [&str; 13] = [
     "fill",
+    "harmonize",
     "remove",
     "expand",
     "bg_replace",
@@ -68,7 +69,7 @@ pub const ADJUSTMENTS: [&str; 10] = [
 ];
 const MODES: [&str; 4] = ["replace", "add", "subtract", "intersect"];
 const MOVES: [&str; 4] = ["top", "bottom", "up", "down"];
-const PROMPTED: [&str; 4] = ["fill", "bg_replace", "relight", "instruct"];
+const PROMPTED: [&str; 3] = ["bg_replace", "relight", "instruct"];
 
 fn text<'a>(o: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
     o.get(k).and_then(Value::as_str)
@@ -353,7 +354,7 @@ pub async fn preview(
 /// Shown to the LLM (propose_plan and edit_document).
 pub const OPS_DOC: &str = "editor: layered, non-destructive edits on `source` (asset id or `{{step:N}}`), saved as a new image whose layers the user can open in the Editor; give an earlier editor result as `source` to change its layers instead of stacking on the flat image (get_document shows them). Ops run in order: \
 select {by: all|none|invert|box (rect {x,y,w,h} fractions 0..1, shape rect|ellipse)|subject|background|part (part face|hair|skin|clothes|background)|depth (near, far, softness 0..1; 1 = nearest)|text (prompt, a provider model: paid), mode replace|add|subtract|intersect, grow px (negative shrinks), feather px}; subject/background/part/depth run locally and free when the model is downloaded; \
-ai {action: instruct|fill|remove|expand|bg_replace|bg_remove|relight|detail|face|upscale|extract|split, prompt (instruct, fill, bg_replace, relight need one), model (id from get_document › actions; default: the recommended one), variants 1..4, aspect (expand: grow or 16:9…), strength 5..80 (detail), fill_hole (extract)} or ai {layer: generated layer id/name, prompt} to re-run it with a changed prompt; with a selection every action changes only the selected area (instruct = \"Edit selection\", without one the whole image); instruct takes a command (\"remove these plants\") and runs instruction models (style instruct), fill takes a description of what should appear (inpaint models first); remove needs no prompt; fill and remove need a selection first; local models are free, provider models are paid and need the user's Run; \
+ai {action: instruct|fill|remove|expand|bg_replace|harmonize|bg_remove|relight|detail|face|upscale|extract|split, prompt (instruct, bg_replace, relight need one), model (id from get_document › actions; default: the one marked auto), variants 1..4, aspect (expand: grow or 16:9…), strength 5..80 (detail), fill_hole (extract)} or ai {layer: generated layer id/name, prompt} to re-run it with a changed prompt; with a selection every action changes only the selected area (instruct = \"Edit selection\", without one the whole image); instruct takes a command (\"remove these plants\") and runs instruction models (style instruct), fill takes a description of what should appear, or no prompt to continue the surroundings; harmonize {layer} matches a pasted layer to the light and colours below it; remove needs no prompt; fill and remove need a selection first; local models are free, provider models are paid and need the user's Run; \
 text / shape: the same fields as local_edit text and shape ops, as a new layer; text also takes point (true: lines break only at \\n) or box_w_pct, box_h_pct (a text box that wraps, % of the image) with valign top|middle|bottom, align justify, underline, strike, small_caps, h_scale % (width of the letters), baseline_shift em, paragraph_spacing em, outline_width em (0.04 = default; outline is the colour), runs [{match: words in the text, then weight, italic, color, size_pct, font, underline …}] for single words in another style; \
 adjustment {type: basic|curves|levels|hsl|color_balance|bw|lut|invert|posterize|threshold, values (basic: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation, clarity …), name}; \
 set_layer {layer: id|name|top|active, name, opacity 0..100, blend, visible, values (adjustment), set (text/shape fields)}; remove_layer {layer}; move_layer {layer, to top|bottom|up|down}.";
@@ -378,6 +379,8 @@ mod tests {
             { "op": "select", "by": "depth", "near": 1, "far": 0.6 },
             { "op": "select", "by": "text", "prompt": "the red car" },
             { "op": "ai", "action": "fill", "prompt": "a hot-air balloon", "variants": 2 },
+            { "op": "ai", "action": "fill" },
+            { "op": "ai", "action": "harmonize", "layer": "top" },
             { "op": "ai", "action": "remove" },
             { "op": "ai", "action": "expand", "aspect": "16:9" },
             { "op": "ai", "layer": "Fill", "prompt": "a blue balloon" },
@@ -402,8 +405,8 @@ mod tests {
             ),
             (json!([{ "op": "select", "by": "lasso" }]), "`by` is one of"),
             (
-                json!([{ "op": "ai", "action": "fill" }]),
-                "`fill` needs a `prompt`",
+                json!([{ "op": "ai", "action": "bg_replace" }]),
+                "`bg_replace` needs a `prompt`",
             ),
             (
                 json!([{ "op": "ai", "action": "remove", "variants": 9 }]),

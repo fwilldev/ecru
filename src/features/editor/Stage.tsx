@@ -52,7 +52,9 @@ import {
   type SelectMode,
 } from "./selection/selection";
 import { ctx2d } from "./pixels";
-import { useEd, type BrushOpts, type EdState, type PixelPatch } from "./store";
+import { toolOf, useEd, type BrushOpts, type EdState, type PixelPatch } from "./store";
+import { brushKey } from "./tools/keys";
+import { platform } from "../../shortcuts/registry";
 import {
   canvasOf,
   canvasSurface,
@@ -74,6 +76,8 @@ import { invert, layerMatrix } from "./compositor/transform";
 
 type Drag =
   | { kind: "pan"; from: Pt; pan: Pt }
+  /** Brush size (sideways) and hardness (up and down) by dragging. */
+  | { kind: "brush"; from: Pt; at: Pt; size: number; hardness: number }
   | {
       kind: "move";
       from: Pt;
@@ -116,6 +120,7 @@ type Drag =
 
 type CropHandle = "move" | "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 const HANDLE = 6;
+const mac = platform === "macos";
 /** Colour of painted selections (0xBBGGRR), the same as `hexOf(224, 86, 155)`. */
 const TINT = 0x9b56e0;
 /** Main-thread time per frame for building outline and tint blocks of a new selection. */
@@ -150,12 +155,16 @@ export function Stage({ c }: { c: Ctx }) {
   const [poly, setPoly] = useState<Pt[]>([]);
   const [guides, setGuides] = useState<{ axis: "x" | "y"; at: number }[]>([]);
   const drag = useRef<Drag | null>(null);
+  /** The press started a brush resize: no context menu for it. */
+  const noMenu = useRef(false);
   const frame = useRef(0);
   const phase = useRef(0);
 
   const doc = useEd(store, (s) => s.doc);
   const view = useEd(store, (s) => s.view);
-  const tool = useEd(store, (s) => s.tool);
+  /** The held key's tool while there is one. */
+  const tool = useEd(store, toolOf);
+  const hold = useEd(store, (s) => s.hold);
   const sel = useEd(store, (s) => s.sel);
   const selShow = useEd(store, (s) => s.selShow);
   const crop = useEd(store, (s) => s.crop);
@@ -237,7 +246,7 @@ export function Stage({ c }: { c: Ctx }) {
   useEffect(() => {
     overlaySoon();
     return () => cancelAnimationFrame(overlayFrame.current);
-  }, [poly, guides, space, dragging]);
+  }, [poly, guides, space, hold, dragging]);
 
   // The caret blinks, and stands still for a moment after every key.
   const blink = useRef(true);
@@ -544,7 +553,12 @@ export function Stage({ c }: { c: Ctx }) {
       g.lineTo(sx, sy + 7);
       g.stroke();
     }
-    if (at0 && rt.BRUSH_CURSOR.has(s.tool) && !(s.space && !d) && d?.kind !== "pan") {
+    if (
+      at0 &&
+      rt.BRUSH_CURSOR.has(d ? s.tool : toolOf(s)) &&
+      !(s.space && !d) &&
+      d?.kind !== "pan"
+    ) {
       const size = rt.brushSize(s) * s.view.zoom;
       const [cx, cy] = toCss(...at0);
       g.strokeStyle = "rgba(0,0,0,0.6)";
@@ -705,23 +719,34 @@ export function Stage({ c }: { c: Ctx }) {
   }
 
   function onDown(e: RPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 && e.button !== 1) return;
-    down(e);
+    const resize = brushKey(store.s.tool) && e.altKey && (mac ? e.ctrlKey : e.button === 2);
+    noMenu.current = !!resize;
+    // Ctrl + click on macOS is the right click.
+    if (!resize && ((mac && e.ctrlKey) || (e.button !== 0 && e.button !== 1))) return;
+    down(e, !!resize);
     const d = drag.current;
     store.painting = d?.kind === "stroke" || d?.kind === "retouch" || d?.kind === "liquify";
     setDragging(d && (d.kind === "pan" ? "pan" : "tool"));
   }
 
-  function down(e: RPointerEvent<HTMLDivElement>) {
+  function down(e: RPointerEvent<HTMLDivElement>, resize: boolean) {
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Synthetic pointers cannot be captured; dragging still works.
     }
-    const s = store.s;
+    const s = { ...store.s, tool: toolOf(store.s) };
     const css = local(e);
     const p = toDoc(css);
-    if (s.space || s.tool === "hand" || e.button === 1) {
+    const key = brushKey(store.s.tool);
+    if (resize && key) {
+      const b = store.s[key];
+      const hardness = "hardness" in b ? b.hardness : 0;
+      drag.current = { kind: "brush", from: css, at: p, size: b.size, hardness };
+      cursor.current = p;
+      return;
+    }
+    if ((s.space && s.tool !== "zoom") || s.tool === "hand" || e.button === 1) {
       drag.current = { kind: "pan", from: css, pan: [s.view.panX, s.view.panY] };
       return;
     }
@@ -731,7 +756,7 @@ export function Stage({ c }: { c: Ctx }) {
       return;
     }
     const toCss = (x: number, y: number) => docToCss(s.view, D, box, x, y);
-    const gi = s.tool === "move" ? guideAt(s, css, toCss) : -1;
+    const gi = s.tool === "move" && !s.hold ? guideAt(s, css, toCss) : -1;
     const hitGuide = gi >= 0 ? s.doc.guides?.[gi] : undefined;
     if (hitGuide) {
       drag.current = { kind: "guide", index: gi, axis: hitGuide.axis, at: hitGuide.at };
@@ -759,14 +784,14 @@ export function Stage({ c }: { c: Ctx }) {
     const l = findLayer(s.doc.layers, s.active);
     switch (s.tool) {
       case "zoom": {
-        const next = stepZoom(s.view.zoom, e.altKey ? -1 : 1);
+        const next = stepZoom(s.view.zoom, e.altKey || s.hold === "zoomOut" ? -1 : 1);
         store.set({ view: zoomAt(s.view, box, next, css) });
         return;
       }
       case "move": {
         if (!l || l.locked || l.kind === "adjustment") return;
         const pts = layerCorners(l).map(([x, y]) => docToCss(s.view, D, box, x, y));
-        if (l.kind !== "group" && pts.length) {
+        if (l.kind !== "group" && pts.length && !s.hold) {
           const [rx, ry] = rotateHandle(pts);
           if (Math.hypot(css[0] - rx, css[1] - ry) <= HANDLE + 3) {
             drag.current = { kind: "rotate", from: p, start: l.kind === "text" ? hugText(l) : l };
@@ -878,6 +903,7 @@ export function Stage({ c }: { c: Ctx }) {
         return;
       }
       case "spot":
+      case "remove":
         coverStroke(s.spot, "paint", null, true);
         return;
       case "liquify": {
@@ -945,7 +971,7 @@ export function Stage({ c }: { c: Ctx }) {
         return;
       case "eyedropper": {
         const [r, g, b] = c.comp.sample(s.doc, p[0], p[1]);
-        store.set(e.altKey ? { bg: hexOf(r, g, b) } : { fg: hexOf(r, g, b) });
+        store.set(e.altKey && !s.hold ? { bg: hexOf(r, g, b) } : { fg: hexOf(r, g, b) });
         drawRef.current();
         return;
       }
@@ -1064,9 +1090,24 @@ export function Stage({ c }: { c: Ctx }) {
       overlaySoon();
     }
     const d = drag.current;
+    if (d?.kind === "brush") cursor.current = d.at;
     if (!d && s.tool === "object") void obj.hover(c, p);
     if (!d) return;
     switch (d.kind) {
+      case "brush": {
+        const key = brushKey(s.tool);
+        if (!key) return;
+        const size = d.size + ((css[0] - d.from[0]) * 2) / s.view.zoom;
+        const hardness = d.hardness - (css[1] - d.from[1]) / 2;
+        const next = {
+          size: Math.round(Math.max(1, Math.min(1000, size))),
+          ...("hardness" in s[key]
+            ? { hardness: Math.round(Math.max(0, Math.min(100, hardness))) }
+            : {}),
+        };
+        store.set({ [key]: { ...s[key], ...next } });
+        return;
+      }
       case "pan":
         store.set({
           view: {
@@ -1253,7 +1294,8 @@ export function Stage({ c }: { c: Ctx }) {
           const next = { w: W, h: H, data: d.sel.data };
           deriveCaches(d.sel.base, next, d.sel.rects);
           drawRef.current();
-          if (d.spot) void rt.spotRemove(c, next);
+          if (d.spot && s.tool === "remove") rt.brushRemove(c, next);
+          else if (d.spot) void rt.spotRemove(c, next);
           else store.commitSel(next, "selbrush");
           return;
         }
@@ -1405,17 +1447,20 @@ export function Stage({ c }: { c: Ctx }) {
     return () => el.removeEventListener("wheel", wheel);
   });
 
-  const hand = dragging === "pan" || tool === "hand" || (space && !dragging);
+  const zooming = tool === "zoom";
+  const hand = dragging === "pan" || tool === "hand" || (space && !zooming && !dragging);
   const toolCursor =
-    tool === "zoom"
-      ? "zoom-in"
-      : tool === "move"
-        ? "move"
-        : tool === "text"
-          ? "text"
-          : rt.BRUSH_CURSOR.has(tool)
-            ? "none"
-            : "crosshair";
+    hold === "zoomOut"
+      ? "zoom-out"
+      : tool === "zoom"
+        ? "zoom-in"
+        : tool === "move"
+          ? "move"
+          : tool === "text"
+            ? "text"
+            : rt.BRUSH_CURSOR.has(tool)
+              ? "none"
+              : "crosshair";
 
   const blocked =
     mode === "full" &&
@@ -1452,6 +1497,9 @@ export function Stage({ c }: { c: Ctx }) {
         cursor.current = null;
         overlaySoon();
         void obj.hover(c, null);
+      }}
+      onContextMenu={(e) => {
+        if (noMenu.current || drag.current) e.preventDefault();
       }}
       onDoubleClick={(e) => onDouble(e)}
       data-active={active ?? ""}

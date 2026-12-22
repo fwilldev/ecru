@@ -11,22 +11,20 @@ import type { CatalogModel, ExpandSpec, MaskSpec, Task } from "../../../catalog/
 import { isLocal } from "../local/catalog";
 import type { Purpose } from "../local/models";
 
+/** The action list by use: what the bar, the guide and the chat show, in this order. */
+export const ACTION_GROUPS = {
+  create: ["fill", "remove", "expand", "bg_replace"],
+  edit: ["instruct", "harmonize", "relight"],
+  enhance: ["upscale", "detail", "face"],
+  select: ["select_subject", "select_text", "select_parts", "bg_remove", "extract", "split"],
+} as const;
+export type ActionGroup = keyof typeof ACTION_GROUPS;
+export const GROUPS = Object.keys(ACTION_GROUPS) as ActionGroup[];
 export const ACTIONS = [
-  "instruct",
-  "fill",
-  "remove",
-  "expand",
-  "bg_replace",
-  "bg_remove",
-  "relight",
-  "detail",
-  "face",
-  "upscale",
-  "select_text",
-  "select_subject",
-  "select_parts",
-  "extract",
-  "split",
+  ...ACTION_GROUPS.create,
+  ...ACTION_GROUPS.edit,
+  ...ACTION_GROUPS.enhance,
+  ...ACTION_GROUPS.select,
 ] as const;
 export type ActionId = (typeof ACTIONS)[number];
 
@@ -60,6 +58,11 @@ export interface ActionDef {
    * `masked` when the model gets a mask, `crop` when it sees only the crop (Ecru masks afterwards).
    */
   command?: { masked: string; crop: string };
+  /** The command without a description, and around a prompt that is a command itself (`{p}`). */
+  empty?: { masked: string; crop: string };
+  told?: { masked: string; crop: string };
+  /** Works on the active layer, placed over others. */
+  onLayer?: boolean;
   /** Local models of this purpose run it too (free, on this computer). */
   local?: Purpose;
 }
@@ -68,10 +71,20 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
   fill: {
     id: "fill",
     selection: "need",
-    prompt: "required",
+    prompt: "optional",
     tasks: [],
     editFallback: true,
     result: "layer",
+    autoPrompt: "Seamless natural continuation of the surrounding image.",
+    empty: {
+      masked:
+        "Fill the masked area so that it continues the surroundings naturally. Keep everything else unchanged.",
+      crop: "Fill the centre of the image so that it continues the surroundings naturally. Keep everything else unchanged.",
+    },
+    told: {
+      masked: "In the masked area: {p}. Keep everything else unchanged.",
+      crop: "In the centre of the image: {p}. Keep everything else unchanged.",
+    },
     command: {
       masked: "Fill the masked area with: {p}. Keep everything else unchanged.",
       crop: "In the centre of the image, show: {p}. Keep everything else unchanged.",
@@ -165,6 +178,20 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     tasks: [],
     editFallback: true,
     result: "layer",
+  },
+  harmonize: {
+    id: "harmonize",
+    selection: "none",
+    prompt: "none",
+    tasks: [],
+    editFallback: true,
+    result: "layer",
+    onLayer: true,
+    command: {
+      masked:
+        "Harmonize the object in the masked area with the rest of the image: match lighting, colours, contrast and shadows. Keep its shape, position and details, and everything else, unchanged.",
+      crop: "Harmonize the pasted object in the centre of the image with its surroundings: match lighting, colours, contrast and shadows. Keep its shape, position and details, and everything else, unchanged.",
+    },
   },
   select_text: {
     id: "select_text",
@@ -340,9 +367,17 @@ export interface JobParts {
   /** Improve detail: 0…1. */
   strength?: number;
   values?: Values;
+  /** The instruction to send as it is, instead of one made from the prompt. */
+  command?: string;
   /** LoRAs for models that take them (`{{lora:id}}` refs, resolved by the core). */
   loras?: { ref: string; scale: number }[];
 }
+
+const COMMAND =
+  /^(please |bitte )?(add|remove|replace|change|make|turn|put|delete|erase|give|insert|swap|convert|move|recolou?r|brighten|darken|entfern|ersetz|änder|aender|mach|lösch|loesch|füg|fueg|setz|verwandl|tausch|stell|gib)(e|en)?\b/i;
+
+/** The prompt tells the model what to do ("remove the plants") instead of what to show. */
+export const isCommand = (prompt: string) => COMMAND.test(prompt.trim());
 
 /**
  * The prompt an edit model standing in for `a` gets: instruction models a command built from the
@@ -352,8 +387,13 @@ export function standInPrompt(a: ActionId, m: CatalogModel, prompt: string): str
   const def = ACTION_DEFS[a];
   const p = prompt.trim();
   if (editStyle(m) !== "instruct" || !def.command) return p || (def.autoPrompt ?? "");
-  const cmd = maskMode(m) === "composite" ? def.command.crop : def.command.masked;
-  return def.prompt === "none" ? cmd : p ? cmd.replace("{p}", p) : "";
+  const how = maskMode(m) === "composite" ? "crop" : "masked";
+  if (def.prompt === "none") return def.command[how];
+  if (!p) return def.empty?.[how] ?? "";
+  // A function: "$&" in a prompt is no pattern.
+  return ((isCommand(p) && def.told) || def.command)[how].replace("{p}", () =>
+    p.replace(/\.$/, ""),
+  );
 }
 
 /** The job input for one model and action. */
@@ -361,7 +401,7 @@ export function jobInput(p: JobParts): Record<string, unknown> {
   const { model: m } = p;
   const def = ACTION_DEFS[p.action];
   const own = def.tasks.some((t) => m.tasks.includes(t));
-  const prompt = own ? p.prompt.trim() : standInPrompt(p.action, m, p.prompt);
+  const prompt = p.command ?? (own ? p.prompt.trim() : standInPrompt(p.action, m, p.prompt));
   const values: Values = { ...p.values };
   const refiner = p.action === "detail" ? refinerOf(m) : null;
   if (refiner) values[refiner.field] = denoiseValue(refiner, p.strength ?? 0.3);

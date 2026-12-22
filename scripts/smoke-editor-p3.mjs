@@ -51,7 +51,7 @@ const download = async (scope) => {
   await pause(300);
 };
 const pickModel = async (name) => {
-  await bar.getByRole("button", { name: "Model" }).click();
+  await bar.getByRole("button", { name: "Model", exact: true }).click();
   // The group heading carries the same text; the row comes after it.
   await p.locator(".model-pop").getByText(name, { exact: true }).last().click();
   await pause(300);
@@ -70,7 +70,7 @@ await tile.click();
 await p.keyboard.press("e");
 await p.locator(".edp-stage").waitFor({ timeout: 15000 });
 await pause(1200);
-await p.keyboard.press("Shift+W");
+await p.keyboard.press("w");
 await pause(300);
 const opts = p.locator(".edp-options");
 check((await opts.innerText()).includes("Object select needs SAM 2.1 tiny"), "SAM missing");
@@ -181,7 +181,7 @@ await p.locator(".edp-variants").getByRole("button", { name: "Accept" }).click()
 
 /* 8. Minimum window with the object tool */
 await p.setViewportSize({ width: 960, height: 600 });
-await p.keyboard.press("Shift+W");
+await p.keyboard.press("w");
 await pause(600);
 await shot("8-960x600");
 

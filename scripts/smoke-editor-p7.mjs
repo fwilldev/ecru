@@ -47,7 +47,7 @@ const pickAction = async (name) => {
   await p.getByRole("option", { name, exact: true }).click();
   await pause(200);
 };
-const modelButton = () => bar.getByRole("button", { name: "Model" });
+const modelButton = () => bar.getByRole("button", { name: "Model", exact: true });
 const modelRows = () => p.locator(".model-pop .model-row");
 const pickModel = async (name) => {
   await modelButton().click();
@@ -177,7 +177,7 @@ await accept();
 await shot("5-replace-background");
 
 /* 6. LoRA choice for an inpaint model that takes LoRAs */
-await pickAction("Fill selection");
+await pickAction("Generative fill");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a red balloon");
 await pickModel("Fill LoRA");
 check(await bar.getByRole("button", { name: "LoRAs" }).isVisible(), "LoRA picker for a LoRA model");
@@ -187,7 +187,7 @@ await shot("6-lora-pick");
 await p.keyboard.press("Escape");
 
 /* 8. Object select: "All layers" switch shared with the magic wand */
-await key("Shift+w");
+await key("w");
 const objAll = p.locator(".edp-options").getByRole("checkbox", { name: "All layers" });
 check(await objAll.isVisible(), "Object select shows the All layers switch");
 await objAll.click();
@@ -280,14 +280,16 @@ check(
   "last tool button visible at 960 × 600",
 );
 await key("j");
-check((await state()).tool === "heal", "J picks the healing brush");
+await key("Shift+j");
+await key("Shift+j");
+check((await state()).tool === "heal", "⇧J reaches the healing brush");
 await shot("11-960x600-retouch");
 await key("v");
 check((await state()).tool === "move", "V picks the move tool");
 await shot("12-960x600-move");
 check(digest("11-960x600-retouch") !== digest("12-960x600-move"), "the two shots differ");
 await select(0.3, 0.3, 0.6, 0.6);
-await pickAction("Fill selection");
+await pickAction("Generative fill");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a lighthouse");
 await run();
 const stageBox = await p.locator(".edp-stage").boundingBox();

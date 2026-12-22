@@ -29,6 +29,7 @@ import {
   Droplet,
   Triangle,
   Fingerprint,
+  SprayCan,
   Waves,
   AlignHorizontalJustifyStart,
   AlignHorizontalJustifyCenter,
@@ -45,13 +46,16 @@ import { SHORTCUTS, type ShortcutId } from "../../../shortcuts/registry";
 import { TOOL_SLOTS, useEd, type BrushOpts, type EdStore, type ToolId } from "../store";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
-import { CROP_ASPECTS, aspectValue } from "../aspects";
+import { CROP_ASPECTS } from "../aspects";
 import { TextOptions } from "../text/TextPanel";
 import { ObjectOptions } from "../local/ObjectOptions";
 import { DownloadButton } from "../local/ModelDownload";
 import { useLocalModels } from "../local/models";
 import { ALIGNS, type Align } from "../tools/layout";
-import { canLiquify, isRetouch, resetLiquify } from "../tools/retouchTools";
+import { canLiquify, isRetouch, removeModel, resetLiquify } from "../tools/retouchTools";
+import { useEditorCatalog } from "../ai/PromptBar";
+import { useAiPrefs } from "../ai/prefs";
+import { formatUsd } from "../../../catalog/price";
 
 export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "move", icon: <Move /> },
@@ -73,6 +77,7 @@ export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "clone", icon: <Stamp /> },
   { id: "heal", icon: <Bandage /> },
   { id: "spot", icon: <Target /> },
+  { id: "remove", icon: <SprayCan /> },
   { id: "dodge", icon: <Sun /> },
   { id: "burn", icon: <Flame /> },
   { id: "sponge", icon: <Droplets /> },
@@ -84,7 +89,7 @@ export const TOOLS: { id: ToolId; icon: ReactNode; mask?: boolean }[] = [
   { id: "zoom", icon: <ZoomIn />, mask: true },
 ];
 
-export const toolShortcut = (id: ToolId) => `editor.${id}` as ShortcutId;
+const toolShortcut = (id: ToolId) => `editor.${id}` as ShortcutId;
 const hasShortcut = (id: ToolId) => `editor.${id}` in SHORTCUTS;
 const slotOf = (id: ToolId) => TOOL_SLOTS.find((s) => s.includes(id)) ?? null;
 /** The tool each slot shows (the one last used in it). */
@@ -196,20 +201,26 @@ function Num({
   );
 }
 
-function BrushOptions({
+export function BrushOptions({
   store,
   which,
   paint = which === "brush" || which === "eraser",
   opacity = paint,
+  compact,
 }: {
   store: EdStore;
-  which: "brush" | "eraser" | "selbrush" | "spot" | "retouch";
+  which: "brush" | "eraser" | "selbrush" | "spot" | "retouch" | "liquify";
+  /** Size, hardness and opacity only (the popup at the pointer). */
+  compact?: boolean;
   /** Opacity and flow. */
   paint?: boolean;
   opacity?: boolean;
 }) {
   const { t } = useTranslation();
+  // Liquify has a size only.
   const o = useEd(store, (s) => s[which] as BrushOpts);
+  const tool = useEd(store, (s) => s.tool);
+  if (compact && (tool === "clone" || tool === "heal")) opacity = true;
   const set = (p: Partial<BrushOpts>) => store.set({ [which]: { ...store.s[which], ...p } });
   return (
     <>
@@ -221,14 +232,16 @@ function BrushOptions({
         unit=" px"
         onChange={(size) => set({ size })}
       />
-      <Num
-        label={t("editorPro.opt.hardness")}
-        value={o.hardness}
-        min={0}
-        max={100}
-        unit="%"
-        onChange={(hardness) => set({ hardness })}
-      />
+      {which !== "liquify" && (
+        <Num
+          label={t("editorPro.opt.hardness")}
+          value={o.hardness}
+          min={0}
+          max={100}
+          unit="%"
+          onChange={(hardness) => set({ hardness })}
+        />
+      )}
       {opacity && (
         <Num
           label={t("editorPro.opt.opacity")}
@@ -239,7 +252,7 @@ function BrushOptions({
           onChange={(v) => set({ opacity: v })}
         />
       )}
-      {paint && (
+      {paint && !compact && (
         <Num
           label={t("editorPro.opt.flow")}
           value={o.flow}
@@ -249,19 +262,23 @@ function BrushOptions({
           onChange={(flow) => set({ flow })}
         />
       )}
-      <Num
-        label={t("editorPro.opt.smoothing")}
-        value={o.smoothing}
-        min={0}
-        max={100}
-        unit="%"
-        onChange={(smoothing) => set({ smoothing })}
-      />
-      <Checkbox
-        label={t("editorPro.opt.pressure")}
-        checked={o.pressure}
-        onCheckedChange={(pressure) => set({ pressure })}
-      />
+      {!compact && (
+        <>
+          <Num
+            label={t("editorPro.opt.smoothing")}
+            value={o.smoothing}
+            min={0}
+            max={100}
+            unit="%"
+            onChange={(smoothing) => set({ smoothing })}
+          />
+          <Checkbox
+            label={t("editorPro.opt.pressure")}
+            checked={o.pressure}
+            onCheckedChange={(pressure) => set({ pressure })}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -410,16 +427,7 @@ export function ToolOptions({ c }: { c: Ctx }) {
               compact
               aria-label={t("editor.aspect")}
               value={aspect}
-              onValueChange={(v) => {
-                const ratio = aspectValue(v, doc.width, doc.height);
-                let next = r;
-                if (ratio) {
-                  const w = Math.min(r.w, r.h * ratio);
-                  const h = w / ratio;
-                  next = { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
-                }
-                store.set({ cropAspect: v, crop: next });
-              }}
+              onValueChange={(v) => act.setCropAspect(c, v)}
               options={CROP_ASPECTS.map((a) => ({
                 value: a,
                 label: t(`editor.aspects.${a.replace(":", "x")}` as TKey),
@@ -455,6 +463,7 @@ export function ToolOptions({ c }: { c: Ctx }) {
     case "clone":
     case "heal":
     case "spot":
+    case "remove":
     case "dodge":
     case "burn":
     case "sponge":
@@ -522,6 +531,36 @@ function SlotSwitch({ store }: { store: EdStore }) {
   );
 }
 
+/** The Remove brush: which model a stroke runs, and its price before the first one. */
+function RemoveOptions({ store }: { store: EdStore }) {
+  const { t } = useTranslation();
+  const catalog = useEditorCatalog();
+  useAiPrefs();
+  const plan = removeModel(catalog, [1024, 1024]);
+  return (
+    <>
+      <SlotSwitch store={store} />
+      <BrushOptions store={store} which="spot" paint={false} />
+      {plan ? (
+        <span className="t-meta fg-2" data-remove-model>
+          {t("editorRetouch.removeModel", {
+            model: plan.model.name,
+            price:
+              plan.usd === 0
+                ? t("editorAi.free")
+                : plan.usd === null
+                  ? t("editorAi.priceUnknown")
+                  : t("editorAi.price", { usd: formatUsd(plan.usd) }),
+          })}
+        </span>
+      ) : (
+        <span className="t-meta fg-2">{t("editorRetouch.removeNoModel")}</span>
+      )}
+      <span className="t-meta fg-3">{t("editorRetouch.removeHint")}</span>
+    </>
+  );
+}
+
 function RetouchOptions({ c }: { c: Ctx }) {
   const { t } = useTranslation();
   const store = c.store;
@@ -531,6 +570,7 @@ function RetouchOptions({ c }: { c: Ctx }) {
   const erase = useLocalModels((s) => s.list).filter((m) => m.purpose === "erase");
   const set = (p: Partial<typeof o>) => store.set({ retouch: { ...store.s.retouch, ...p } });
   const cloning = tool === "clone" || tool === "heal";
+  if (tool === "remove") return <RemoveOptions store={store} />;
   if (tool === "spot") {
     const missing = !erase.some((m) => m.installed);
     const def = erase.find((m) => m.default) ?? erase[0];

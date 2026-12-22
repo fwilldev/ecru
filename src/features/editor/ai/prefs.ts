@@ -86,6 +86,14 @@ export function setAiPrefs(patch: Partial<AiPrefs>) {
   else globalThis.localStorage?.setItem(AI_PREFS_KEY, json);
 }
 
+/** The model picked by hand for an action; "" goes back to Auto. */
+export function setLast(action: string, offer: string) {
+  const last = { ...prefs.last };
+  if (offer) last[action] = offer;
+  else Reflect.deleteProperty(last, action);
+  setAiPrefs({ last });
+}
+
 export const aiPrefs = () => prefs;
 
 export function useAiPrefs(): AiPrefs {

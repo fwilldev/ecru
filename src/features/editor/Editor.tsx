@@ -223,6 +223,9 @@ declare global {
       chat: () => Promise<typeof import("./chat")>;
       /** Leaves a task out of the editor's sample models (an action without a model). */
       hideSampleTask: (task: string) => void;
+      /** Set by the open workspace: the command table behind menus and keys. */
+      run?: (id: import("./commands").CommandId) => Promise<void>;
+      commands?: import("./commands").CommandId[];
       /** Set by the open workspace: the pixel-preservation check of the AI actions. */
       preserve?: () => Promise<import("./ai/preserve").PreserveRow[]>;
     };

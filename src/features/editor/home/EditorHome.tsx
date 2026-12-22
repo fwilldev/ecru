@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  CircleHelp,
   Copy,
   FileImage,
   FolderOpen,
@@ -42,6 +43,7 @@ import { blobGet, docCopy, docDelete, THUMB_FILE, type DocRow } from "../storage
 import { DOC_MAX } from "../document";
 import { AlphaBadge, AlphaLine } from "../AlphaNotice";
 import { INK, WHITE } from "../colors";
+import { ModelGuide } from "../ai/ModelGuide";
 import i18n from "../../../i18n";
 import "./home.css";
 
@@ -78,6 +80,7 @@ export function EditorPage() {
   const { t } = useTranslation();
   const docs = useEditorDocs();
   const [picking, setPicking] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const live = useStudio((s) => s.scenario === "live");
@@ -116,7 +119,13 @@ export function EditorPage() {
           </span>
         }
         meta={t("editorHome.meta")}
+        actions={
+          <Button size="sm" variant="ghost" icon={<CircleHelp />} onClick={() => setGuide(true)}>
+            {t("editorAi.guide.open")}
+          </Button>
+        }
       />
+      <ModelGuide open={guide} onClose={() => setGuide(false)} />
       <div className="edh-body">
         <AlphaLine />
         <div className="edh-start">

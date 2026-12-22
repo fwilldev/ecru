@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { Ctx } from "../actions";
 import { findLayer } from "../document";
 import { project } from "../compositor/perspective";
-import { SHORTCUTS, matches, shortcutIds } from "../../../shortcuts/registry";
+import { SHORTCUTS, combos, matches, shortcutIds } from "../../../shortcuts/registry";
 import { useEd, type TextEdit } from "../store";
 import { frameToCanvas, layoutOf } from "./layer";
 import { patchText, setCaret, stepSize, toggleChars, trackText, typeText } from "./session";
@@ -68,10 +68,9 @@ export function TextInput({
       else c.store.undo();
       return;
     }
-    const id = shortcutIds.find((k) => {
-      const s: { keys: string; alt?: string; group: string } = SHORTCUTS[k];
-      return s.group === "editorText" && (matches(e, s.keys) || (!!s.alt && matches(e, s.alt)));
-    });
+    const id = shortcutIds.find(
+      (k) => SHORTCUTS[k].group === "editorText" && combos(k).some((x) => matches(e, x)),
+    );
     // Layouts without a "<" on Shift+comma still have the two keys next to each other.
     const step = mod && e.shiftKey && !e.altKey && { Comma: -1, Period: 1 }[e.code];
     if (id || step) {
@@ -155,7 +154,12 @@ export function TextInput({
         from.current = null;
         read(null);
       }}
-      onSelect={() => {
+      onFocus={(e) =>
+        e.target.setSelectionRange(edit.start, edit.end, edit.back ? "backward" : "forward")
+      }
+      onSelect={(e) => {
+        // WebKit moves the field's selection on a right click anywhere: the text keeps its own.
+        if (e.nativeEvent.type === "contextmenu") return;
         const el = field.current;
         if (el && from.current === null && el.value === l.text.text)
           setCaret(c, el.selectionStart, el.selectionEnd, el.selectionDirection === "backward");

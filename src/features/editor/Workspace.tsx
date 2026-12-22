@@ -2,7 +2,7 @@
  * The editor workspace: loads the session into a document, owns the compositor, the pixel store and
  * the state store, and lays out header, tools, stage and panels. Autosaves the draft to app.db.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Columns2,
@@ -12,6 +12,7 @@ import {
   Redo2,
   Save,
   SlidersHorizontal,
+  Sparkles,
   Undo2,
   X,
   ZoomIn,
@@ -25,25 +26,20 @@ import {
   IconButton,
   Menu,
   MenuContent,
+  MenuCheckboxItem,
   MenuItem,
-  MenuLabel,
   MenuSeparator,
   MenuTrigger,
   Section,
+  Segmented,
   Skeleton,
   Slider,
   cx,
   markFinished,
   toast,
 } from "../../components";
-import type { TKey } from "../../i18n";
-import {
-  SHORTCUTS,
-  matches,
-  shortcutIds,
-  isEditable,
-  type ShortcutId,
-} from "../../shortcuts/registry";
+import i18n, { type TKey } from "../../i18n";
+import { SHORTCUTS, findShortcut, isEditable, shortcutIds } from "../../shortcuts/registry";
 import { actions, findAsset, getState } from "../../data/store";
 import { toAsset } from "../../data/live";
 import { AssetPicker, fullOf } from "../references/common";
@@ -62,13 +58,12 @@ import {
 } from "./document";
 import { fromLocalOps, fromRecipe } from "./legacy";
 import { Pixels } from "./pixels";
-import { EdStore, initialState, setEdStore, useEd, type ToolId } from "./store";
+import { EdStore, initialState, setEdStore, useEd, type DialogId, type ToolId } from "./store";
 import { AlphaBadge } from "./AlphaNotice";
-import { Stage, paintTarget } from "./Stage";
-import { Toolbar, ToolOptions, TOOLS, toolShortcut } from "./panels/Tools";
+import { Stage } from "./Stage";
+import { Toolbar, ToolOptions, TOOLS } from "./panels/Tools";
 import { LayersPanel } from "./panels/Layers";
 import { PropertiesPanel, QuickAdjust } from "./panels/Properties";
-import { ADJUSTMENT_TYPES } from "./adjustments";
 import { HistoryPanel } from "./panels/History";
 import { PromptBar, VariantsStrip } from "./ai/PromptBar";
 import { setAi } from "./ai/state";
@@ -82,12 +77,28 @@ import { saveEdit, exportType, type SaveFormat } from "./save";
 import { blobPut, docDelete, docGet, docPut, docSaved, THUMB, THUMB_FILE } from "./storage";
 import { combine, isEmpty } from "./selection/selection";
 import { encodeMask } from "./ai/mask";
-import { stepZoom, zoomAt } from "./tools/view";
+import { stepZoom } from "./tools/view";
 import { loadImage, measurer, type LocalOp } from "./localEdit";
 import { ensureFonts } from "./fonts";
 import type { Recipe } from "./recipe";
 import "./editor.css";
-import { BLACK, WHITE } from "./colors";
+import { BLACK, GREY, WHITE } from "./colors";
+import { COMMANDS, canRun, runCommand, zoomCentre, type CommandId } from "./commands";
+import { fillWith, pasteFile } from "./layerOps";
+import {
+  EDIT_MENU,
+  IMAGE_MENU,
+  LAYER_BAR_MENU,
+  MenuEntries,
+  SELECT_MENU,
+  StageMenu,
+  VIEW_MENU,
+  focusEditor,
+  type Entry,
+} from "./menus";
+import { HELD, applyPercent, digitOf, holdFor, letterOf, percentOf, toolFor } from "./tools/keys";
+import { ModelGuide } from "./ai/ModelGuide";
+import { RemovePrice } from "./tools/RemovePrice";
 
 export type OpenAs =
   | { kind: "new" }
@@ -239,11 +250,18 @@ export function Workspace({
   const root = useRef<HTMLDivElement>(null);
   const store = loaded.state === "ready" ? loaded.c.store : null;
 
-  // The temporary hand ends wherever the key comes up, and when the window or the page goes away.
+  // Held keys end wherever they come up, and when the window or the page goes away.
   useEffect(() => {
     if (!store) return;
-    const release = () => store.s.space && store.set({ space: false });
-    const up = (e: globalThis.KeyboardEvent) => e.key === " " && release();
+    const release = () => {
+      const { space, hold, compare } = store.s;
+      if (space || hold || compare) store.set({ space: false, hold: null, compare: false });
+    };
+    const up = (e: globalThis.KeyboardEvent) => {
+      // macOS reports no keyup for a key released while ⌘ is down: ⌘ up ends Space as well.
+      if (store.s.space && (e.key === " " || e.key === "Meta")) store.set({ space: false });
+      if (store.s.hold || e.key === " ") setHold(store, e);
+    };
     if (hidden) {
       release();
       store.text?.end();
@@ -358,8 +376,18 @@ export function Workspace({
         }
         handleKey(e, loaded.c, onClose);
       }}
-      onKeyUp={(e) => {
-        if (e.key === "\\" && loaded.state === "ready") loaded.c.store.set({ compare: false });
+      onPaste={(e) => {
+        if (loaded.state !== "ready" || isEditable(e.target) || s.mode !== "full") return;
+        const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+        window.clearTimeout(pasteTimer);
+        e.preventDefault();
+        if (!files.length) void runCommand("paste", loaded.c);
+        for (const f of files) void pasteFile(loaded.c, f).catch(importFailed);
+      }}
+      onKeyUp={() => {
+        // Any key coming up ends the comparison: "\\" takes two or three keys on some layouts.
+        if (loaded.state === "ready" && loaded.c.store.s.compare)
+          loaded.c.store.set({ compare: false });
       }}
     >
       {loaded.state === "ready" ? (
@@ -445,20 +473,11 @@ function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, close: () => void) 
   }
   if (e.key === " ") {
     if (!s.space) store.set({ space: true });
+    setHold(store, e);
     e.preventDefault();
     return;
   }
-  const mod = e.metaKey || e.ctrlKey;
-  if (mod && !e.shiftKey && e.key.toLowerCase() === "z") {
-    e.preventDefault();
-    store.undo();
-    return;
-  }
-  if (mod && e.key.toLowerCase() === "y") {
-    e.preventDefault();
-    store.redo();
-    return;
-  }
+  setHold(store, e);
   if (e.key === "Escape") {
     e.preventDefault();
     if (s.crop) store.set({ crop: null });
@@ -494,111 +513,73 @@ function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, close: () => void) 
     store.commit(updateLayer(s.doc, l.id, shift), "move", `nudge:${l.id}`);
     return;
   }
-  const hit = shortcutIds.find(
-    (id) =>
-      SHORTCUTS[id].group === "editor" &&
-      (matches(e, SHORTCUTS[id].keys) ||
-        ("alt" in SHORTCUTS[id] && matches(e, (SHORTCUTS[id] as { alt: string }).alt))),
-  );
-  if (!hit) return;
-  e.preventDefault();
-  if (
-    e.repeat &&
-    hit !== "editor.brushBigger" &&
-    hit !== "editor.brushSmaller" &&
-    !hit.startsWith("editor.zoom")
-  )
-    return;
-  runShortcut(hit, c);
-}
-
-function runShortcut(id: ShortcutId, c: Ctx) {
-  const store = c.store;
-  const s = store.s;
-  const tool = TOOLS.find((x) => toolShortcut(x.id) === id);
+  const inMode = (id: ToolId) => s.mode === "full" || !!TOOLS.find((x) => x.id === id)?.mask;
+  const letter = letterOf(e);
+  const tool = letter && toolFor(letter, e.shiftKey, s.tool, store.used, inMode);
   if (tool) {
-    if (s.mode === "full" || tool.mask)
-      store.set({ tool: tool.id, crop: tool.id === "crop" ? s.crop : null });
+    e.preventDefault();
+    if (!e.repeat) store.set({ tool, crop: tool === "crop" ? s.crop : null });
     return;
   }
-  const brushKey = (["brush", "eraser", "selbrush"] as ToolId[]).includes(s.tool)
-    ? (s.tool as "brush" | "eraser" | "selbrush")
-    : "brush";
-  const box = document.querySelector(".edp-stage")?.getBoundingClientRect();
-  const stage = { w: box?.width ?? 800, h: box?.height ?? 600 };
-  const zoomTo = (z: number) =>
-    store.set({ view: zoomAt(s.view, stage, z, [stage.w / 2, stage.h / 2]) });
-  switch (id) {
-    case "editor.brushSmaller":
-    case "editor.brushBigger": {
-      const b = s[brushKey];
-      const k = id === "editor.brushBigger" ? 1.15 : 1 / 1.15;
-      store.set({
-        [brushKey]: {
-          ...b,
-          size: Math.max(1, Math.min(1000, Math.round(b.size * k + (k > 1 ? 1 : 0)))),
-        },
-      });
-      return;
-    }
-    case "editor.swapColors":
-      return store.set({ fg: s.bg, bg: s.fg });
-    case "editor.defaultColors":
-      return store.set({ fg: BLACK, bg: WHITE });
-    case "editor.redo":
-      return store.redo();
-    case "editor.selectAll":
-      return act.selectAll(c);
-    case "editor.deselect":
-      return void act.deselect(c);
-    case "editor.invertSelection":
-      return act.invertSelection(c);
-    case "editor.zoomIn":
-      return zoomTo(stepZoom(s.view.zoom, 1));
-    case "editor.zoomOut":
-      return zoomTo(stepZoom(s.view.zoom, -1));
-    case "editor.fit":
-      return store.set({ view: { ...s.view, fit: true } });
-    case "editor.actualSize":
-      return zoomTo(1);
-    case "editor.compare":
-      return store.set({ compare: true });
+  const digit = digitOf(e);
+  if (digit !== null) {
+    e.preventDefault();
+    if (!e.repeat) applyPercent(store, percentOf(digit, e.shiftKey, e.timeStamp), e.shiftKey);
+    return;
   }
-  if (s.mode !== "full") return;
-  switch (id) {
-    case "editor.newLayer":
-      return act.addEmptyRaster(c);
-    case "editor.duplicate":
-      return act.duplicatePicked(c);
-    case "editor.mergeDown":
-      return act.mergeDown(c);
-    case "editor.group":
-      return act.addGroup(c);
-    case "editor.ungroup":
-      return act.ungroupActive(c);
-    case "editor.deleteLayer": {
-      const tg = paintTarget(c, s);
-      if (s.sel && tg && act.clearSelected(c, tg.key, tg.layer)) return;
-      return act.deletePicked(c);
-    }
-    case "editor.save":
-      document.querySelector<HTMLButtonElement>(".edp-save")?.click();
-      return;
-    case "editor.export":
-      window.dispatchEvent(new Event(EXPORT_EVENT));
-      return;
-    case "editor.rulers":
-      return store.set({ rulers: !s.rulers });
-    case "editor.grid":
-      return store.set({ grid: { ...s.grid, show: !s.grid.show } });
-    case "editor.guides":
-      return store.set({ guidesShown: !s.guidesShown });
-    case "editor.snap":
-      return store.set({ snap: !s.snap });
+  // Tab moves the focus inside the panels and the bar; on the canvas it hides the panels.
+  if (e.key === "Tab" && e.target !== e.currentTarget) return;
+  const id = findShortcut(e, EDITOR_KEYS);
+  if (!id) return;
+  if (id === "editor.paste") {
+    // The paste event brings the system's image; without one the editor's own copy is used.
+    window.clearTimeout(pasteTimer);
+    pasteTimer = window.setTimeout(() => void runCommand("paste", c), 120);
+    return;
   }
+  e.preventDefault();
+  if (id === "editor.liquify") {
+    if (inMode("liquify")) store.set({ tool: "liquify" });
+    return;
+  }
+  const name = id.slice(7) as CommandId;
+  if (e.repeat && !REPEAT.has(name)) return;
+  // With a selection the key clears its pixels, as in Photoshop; the menu entry deletes the layer.
+  void runCommand(name === "deleteLayer" && canRun("clear", c) ? "clear" : name, c);
 }
 
-const EXPORT_EVENT = "ecru-editor-export";
+const EDITOR_KEYS = shortcutIds.filter(
+  (id) =>
+    id.startsWith("editor.") &&
+    !HELD.includes(id) &&
+    (SHORTCUTS[id].group !== "editorTools" || id === "editor.liquify"),
+);
+/** Commands a held key repeats. */
+const REPEAT = new Set<CommandId>([
+  "brushSmaller",
+  "brushBigger",
+  "brushSofter",
+  "brushHarder",
+  "zoomIn",
+  "zoomOut",
+  "undo",
+  "redo",
+]);
+
+let pasteTimer = 0;
+
+const importFailed = (e: unknown) =>
+  toast({ tone: "err", title: i18n.t("editorPro.importFailed"), description: String(e) });
+
+function setHold(
+  store: EdStore,
+  e: { metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean },
+) {
+  // A running stroke keeps its tool.
+  const hold = store.painting ? null : holdFor(store.s, e);
+  if (hold !== store.s.hold) store.set({ hold });
+}
+
 const GRID_SIZES = [8, 16, 32, 64, 128, 256];
 
 function Ready({
@@ -625,20 +606,19 @@ function Ready({
   const split = useEd(store, (x) => x.split);
   // A text layer's settings come before the adjustments of the whole image.
   const typing = useEd(store, () => store.activeLayer()?.kind === "text");
-  const [panel, setPanel] = useState(true);
+  const panel = useEd(store, (x) => x.panels);
+  const dialog = useEd(store, (x) => x.dialog);
+  const show = (d: DialogId | null) => store.set({ dialog: d });
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [modify, setModify] = useState<null | ModifyOp>(null);
-  const [range, setRange] = useState(false);
-  const [refine, setRefine] = useState(false);
-  const [depthOpen, setDepthOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [batching, setBatching] = useState(false);
-  const rulers = useEd(store, (x) => x.rulers);
   const grid = useEd(store, (x) => x.grid);
-  const guidesShown = useEd(store, (x) => x.guidesShown);
-  const snap = useEd(store, (x) => x.snap);
+  useEffect(() => {
+    if (!dialog) return;
+    if (dialog === "export" || dialog === "batch") store.text?.end();
+    // The menu entry or key that opened the dialog keeps no focus: give it to the editor.
+    return () => void window.setTimeout(focusEditor);
+  }, [dialog, store]);
   useEffect(() => {
     if (!import.meta.env.DEV || !window.ecruEditor) return;
     window.ecruEditor.psd = async () => {
@@ -657,24 +637,14 @@ function Ready({
         }));
       return { bytes: bytes.byteLength, layers: brief(back.doc.layers), lost: [...lost] };
     };
+    window.ecruEditor.run = (id) => runCommand(id, c);
+    window.ecruEditor.commands = Object.keys(COMMANDS) as CommandId[];
     window.ecruEditor.preserve = () => import("./ai/preserve").then((m) => m.checkPreserve(c));
   }, [c, store]);
-  useEffect(() => {
-    const open = () => !mask && setExporting(true);
-    window.addEventListener(EXPORT_EVENT, open);
-    return () => window.removeEventListener(EXPORT_EVENT, open);
-  });
-  useEffect(() => {
-    if (exporting || batching) store.text?.end();
-  }, [exporting, batching, store]);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const importFile = (f: File) =>
-    act
-      .importImage(c, { file: f }, f.name.replace(/\.[^.]+$/, ""))
-      .catch((e: unknown) =>
-        toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
-      );
+    act.importImage(c, { file: f }, f.name.replace(/\.[^.]+$/, "")).catch(importFailed);
 
   const asset = findAsset(s.sourceId);
   const assetName = asset
@@ -762,90 +732,26 @@ function Ready({
         {!mask && (
           <>
             <span className="ed-sep" />
-            <Menu>
-              <MenuTrigger asChild>
-                <Button size="sm" variant="ghost" icon={<ChevronDown />}>
-                  {t("editorPro.menu.image")}
-                </Button>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuLabel>{t("editorPro.menu.adjustments")}</MenuLabel>
-                {ADJUSTMENT_TYPES.map((a) => (
-                  <MenuItem
-                    key={a}
-                    icon={<SlidersHorizontal />}
-                    onSelect={() => act.addAdjustment(c, a)}
-                  >
-                    {t(`editorPro.adjustment.${a}` as TKey)}
-                  </MenuItem>
-                ))}
-                <MenuSeparator />
-                <MenuItem onSelect={() => act.turnCanvas(c, "ccw")}>
-                  {t("editor.rotateLeft")}
-                </MenuItem>
-                <MenuItem onSelect={() => act.turnCanvas(c, "cw")}>
-                  {t("editor.rotateRight")}
-                </MenuItem>
-                <MenuItem onSelect={() => act.turnCanvas(c, "h")}>{t("editor.flipH")}</MenuItem>
-                <MenuItem onSelect={() => act.turnCanvas(c, "v")}>{t("editor.flipV")}</MenuItem>
-                <MenuSeparator />
-                <MenuItem onSelect={() => store.set({ tool: "crop" })}>
-                  {t("editorPro.tool.crop")}
-                </MenuItem>
-                <MenuItem onSelect={() => act.flattenAll(c)}>{t("editorPro.flatten")}</MenuItem>
-                <MenuSeparator />
-                <MenuItem onSelect={() => setExporting(true)}>{t("editorExport.menu")}</MenuItem>
-                <MenuItem onSelect={() => setBatching(true)}>{t("editorBatch.menu")}</MenuItem>
-              </MenuContent>
-            </Menu>
-            <Menu>
-              <MenuTrigger asChild>
-                <Button size="sm" variant="ghost" icon={<ChevronDown />}>
-                  {t("editorView.menu")}
-                </Button>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuItem onSelect={() => store.set({ rulers: !rulers })}>
-                  {t(rulers ? "editorView.hideRulers" : "editorView.showRulers")}
-                </MenuItem>
-                <MenuItem onSelect={() => store.set({ guidesShown: !guidesShown })}>
-                  {t(guidesShown ? "editorView.hideGuides" : "editorView.showGuides")}
-                </MenuItem>
-                <MenuItem onSelect={() => store.set({ grid: { ...grid, show: !grid.show } })}>
-                  {t(grid.show ? "editorView.hideGrid" : "editorView.showGrid")}
-                </MenuItem>
-                <MenuItem onSelect={() => store.set({ snap: !snap })}>
-                  {t(snap ? "editorView.snapOff" : "editorView.snapOn")}
-                </MenuItem>
-                <MenuSeparator />
-                {GRID_SIZES.map((n) => (
-                  <MenuItem key={n} onSelect={() => store.set({ grid: { show: true, size: n } })}>
-                    {t(grid.size === n ? "editorView.gridSizeOn" : "editorView.gridSize", { n })}
-                  </MenuItem>
-                ))}
-                <MenuSeparator />
-                <MenuItem
-                  disabled={!doc.guides?.length}
-                  onSelect={() => {
-                    const next = { ...store.s.doc };
-                    delete next.guides;
-                    store.commit(next, "guidesClear");
-                  }}
-                >
-                  {t("editorView.clearGuides")}
-                </MenuItem>
-              </MenuContent>
-            </Menu>
+            <BarMenu c={c} label={t("editorMenu.edit")} items={EDIT_MENU} />
+            <BarMenu c={c} label={t("editorPro.menu.image")} items={IMAGE_MENU} />
+            <BarMenu c={c} label={t("editorMenu.layer")} items={LAYER_BAR_MENU} />
           </>
         )}
-        <SelectMenu
-          c={c}
-          mask={mask}
-          onModify={setModify}
-          onRange={() => setRange(true)}
-          onRefine={() => setRefine(true)}
-          onDepth={() => setDepthOpen(true)}
-        />
+        <BarMenu c={c} label={t("editorPro.menu.select")} items={SELECT_MENU} />
+        {!mask && (
+          <BarMenu c={c} label={t("editorView.menu")} items={VIEW_MENU}>
+            <MenuSeparator />
+            {GRID_SIZES.map((n) => (
+              <MenuCheckboxItem
+                key={n}
+                checked={grid.size === n}
+                onSelect={() => store.set({ grid: { show: true, size: n } })}
+              >
+                {t("editorView.gridSize", { n })}
+              </MenuCheckboxItem>
+            ))}
+          </BarMenu>
+        )}
         <span className="ed-sep" />
         <UndoRedo c={c} />
         <span className="ed-sep" />
@@ -875,7 +781,7 @@ function Ready({
             label={t("editorPro.togglePanels")}
             icon={<PanelRight />}
             active={panel}
-            onClick={() => setPanel((p) => !p)}
+            onClick={() => void runCommand("panels", c)}
           />
         )}
         <Button variant="ghost" icon={<X />} onClick={close}>
@@ -890,7 +796,7 @@ function Ready({
             saving={saving}
             defaultFormat={defaultFormat}
             onSave={(f) => void save(f)}
-            onExport={() => setExporting(true)}
+            onExport={() => show("export")}
           />
         )}
       </div>
@@ -906,13 +812,10 @@ function Ready({
             for (const f of Array.from(e.dataTransfer.files))
               if (f.type.startsWith("image/")) void importFile(f);
           }}
-          onPaste={(e) => {
-            if (mask) return;
-            for (const f of Array.from(e.clipboardData.files))
-              if (f.type.startsWith("image/")) void importFile(f);
-          }}
         >
-          <Stage c={c} />
+          <StageMenu c={c}>
+            <Stage c={c} />
+          </StageMenu>
           {!mask && <VariantsStrip c={c} />}
           {!mask && <PromptBar c={c} />}
           {split !== null && !compare && <SplitHandle c={c} split={split} />}
@@ -983,48 +886,53 @@ function Ready({
           for (const id of ids)
             void act
               .importImage(c, { asset: id }, findAsset(id)?.modelName || t("editorPro.names.image"))
-              .catch((e: unknown) =>
-                toast({ tone: "err", title: t("editorPro.importFailed"), description: String(e) }),
-              );
+              .catch(importFailed);
         }}
       />
-      <ModifyDialog c={c} op={modify} onClose={() => setModify(null)} />
+      <ModifyDialog
+        c={c}
+        op={MODIFY.find((m) => m === dialog) ?? null}
+        onClose={() => show(null)}
+      />
       {!mask && (
-        <ExportDialog
-          key={exporting ? "export-open" : "export-shut"}
-          c={c}
-          open={exporting}
-          onClose={() => setExporting(false)}
-          name={assetName}
-          toLibrary={toLibrary}
-        />
-      )}
-      {!mask && (
-        <BatchDialog
-          key={batching ? "batch-open" : "batch-shut"}
-          c={c}
-          open={batching}
-          onClose={() => setBatching(false)}
-        />
+        <>
+          <ExportDialog
+            key={dialog === "export" ? "export-open" : "export-shut"}
+            c={c}
+            open={dialog === "export"}
+            onClose={() => show(null)}
+            name={assetName}
+            toLibrary={toLibrary}
+          />
+          <BatchDialog
+            key={dialog === "batch" ? "batch-open" : "batch-shut"}
+            c={c}
+            open={dialog === "batch"}
+            onClose={() => show(null)}
+          />
+          <FillDialog c={c} open={dialog === "fill"} onClose={() => show(null)} />
+          <ModelGuide open={dialog === "models"} onClose={() => show(null)} c={c} />
+          <RemovePrice c={c} />
+        </>
       )}
       <RefineEdgeDialog
-        key={refine ? "refine-open" : "refine-shut"}
+        key={dialog === "refine" ? "refine-open" : "refine-shut"}
         c={c}
-        open={refine}
+        open={dialog === "refine"}
         selectionOnly={mask}
-        onClose={() => setRefine(false)}
+        onClose={() => show(null)}
       />
       <DepthRangeDialog
-        key={depthOpen ? "depth-open" : "depth-shut"}
+        key={dialog === "depth" ? "depth-open" : "depth-shut"}
         c={c}
-        open={depthOpen}
-        onClose={() => setDepthOpen(false)}
+        open={dialog === "depth"}
+        onClose={() => show(null)}
       />
       <ColorRangeDialog
-        key={range ? "open" : "shut"}
+        key={dialog === "range" ? "open" : "shut"}
         c={c}
-        open={range}
-        onClose={() => setRange(false)}
+        open={dialog === "range"}
+        onClose={() => show(null)}
       />
       <Dialog
         open={confirm}
@@ -1063,99 +971,81 @@ function Ready({
   );
 }
 
-type ModifyOp = "grow" | "shrink" | "feather" | "smooth";
+const MODIFY: act.ModifyOp[] = ["grow", "shrink", "border", "feather", "smooth"];
 
-function SelectMenu({
+function BarMenu({
   c,
-  mask,
-  onModify,
-  onRange,
-  onRefine,
-  onDepth,
+  label,
+  items,
+  children,
 }: {
   c: Ctx;
-  mask: boolean;
-  onModify: (op: ModifyOp) => void;
-  onRange: () => void;
-  onRefine: () => void;
-  onDepth: () => void;
+  label: string;
+  items: Entry[];
+  children?: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const store = c.store;
-  const sel = useEd(store, (x) => !!x.sel);
-  const selShow = useEd(store, (x) => x.selShow);
-  // The layer entries read the active layer.
-  useEd(store, (x) => x.doc);
-  useEd(store, (x) => x.active);
   return (
     <Menu>
       <MenuTrigger asChild>
-        <Button size="sm" variant="ghost" icon={<ChevronDown />}>
-          {t("editorPro.menu.select")}
+        <Button size="sm" variant="ghost">
+          {label}
         </Button>
       </MenuTrigger>
       <MenuContent>
-        <MenuItem onSelect={() => act.selectAll(c)}>{t("editorPro.selectAll")}</MenuItem>
-        <MenuItem disabled={!sel} onSelect={() => act.deselect(c)}>
-          {t("editorPro.deselect")}
-        </MenuItem>
-        <MenuItem onSelect={() => act.invertSelection(c)}>
-          {t("editorPro.invertSelection")}
-        </MenuItem>
-        <MenuSeparator />
-        {(["grow", "shrink", "feather", "smooth"] as const).map((m) => (
-          <MenuItem key={m} disabled={!sel} onSelect={() => onModify(m)}>
-            {t(`editorPro.modify.${m}`)}
-          </MenuItem>
-        ))}
-        <MenuItem onSelect={onRange}>{t("editorPro.colorRange")}</MenuItem>
-        <MenuItem disabled={!sel} onSelect={onRefine}>
-          {t("editorLocal.refineEdgeMenu")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={() => store.set({ tool: "object" })}>
-          {t("editorPro.tool.object")}
-        </MenuItem>
-        {!mask && (
-          <>
-            <MenuItem onSelect={() => setAi({ pick: "select_subject", open: true })}>
-              {t("editorLocal.subjectMenu")}
-            </MenuItem>
-            <MenuItem onSelect={() => setAi({ pick: "select_parts", open: true })}>
-              {t("editorLocal.partsMenu")}
-            </MenuItem>
-          </>
-        )}
-        <MenuItem onSelect={onDepth}>{t("editorLocal.depthRangeMenu")}</MenuItem>
-        {!mask && (
-          <>
-            <MenuSeparator />
-            <MenuItem
-              disabled={!sel || !store.activeLayer() || !!store.activeLayer()?.mask}
-              onSelect={() => act.addMask(c)}
-            >
-              {t("editorPro.saveAsMask")}
-            </MenuItem>
-            <MenuItem
-              disabled={!store.activeLayer()?.mask}
-              onSelect={() => act.selectionFrom(c, "mask")}
-            >
-              {t("editorPro.selectionFromMask")}
-            </MenuItem>
-            <MenuItem
-              disabled={!store.activeLayer() || store.activeLayer()?.kind === "adjustment"}
-              onSelect={() => act.selectionFrom(c, "alpha")}
-            >
-              {t("editorPro.selectionFromAlpha")}
-            </MenuItem>
-          </>
-        )}
-        <MenuSeparator />
-        <MenuItem onSelect={() => store.set({ selShow: selShow === "ants" ? "tint" : "ants" })}>
-          {t(selShow === "ants" ? "editorPro.showTint" : "editorPro.showAnts")}
-        </MenuItem>
+        <MenuEntries c={c} items={items} kit="bar" />
+        {children}
       </MenuContent>
     </Menu>
+  );
+}
+
+const FILLS = ["fg", "bg", "black", "white", "grey"] as const;
+
+/** ⇧⌫: fill with a colour, or let a model fill the selection. */
+function FillDialog({ c, open, onClose }: { c: Ctx; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [with_, setWith] = useState<(typeof FILLS)[number]>("fg");
+  const { fg, bg } = c.store.s;
+  const colors = { fg, bg, black: BLACK, white: WHITE, grey: GREY };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={t("editorCmd.fillDialog")}
+      description={t("editorMenu.fillHint")}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            icon={<Sparkles />}
+            disabled={!canRun("generativeFill", c)}
+            onClick={() => {
+              onClose();
+              void runCommand("generativeFill", c);
+            }}
+          >
+            {t("editorCmd.generativeFill")}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!canRun("fillFg", c)}
+            onClick={() => {
+              fillWith(c, colors[with_]);
+              onClose();
+            }}
+          >
+            {t("editorPro.apply")}
+          </Button>
+        </>
+      }
+    >
+      <Segmented
+        aria-label={t("editorMenu.fillWith")}
+        value={with_}
+        onValueChange={(v) => setWith(v as typeof with_)}
+        options={FILLS.map((k) => ({ value: k, label: t(`editorMenu.fills.${k}`) }))}
+      />
+    </Dialog>
   );
 }
 
@@ -1239,12 +1129,6 @@ function ZoomControls({ c }: { c: Ctx }) {
   );
 }
 
-function zoomCentre(c: Ctx, z: number) {
-  const box = document.querySelector(".edp-stage")?.getBoundingClientRect();
-  const stage = { w: box?.width ?? 800, h: box?.height ?? 600 };
-  c.store.set({ view: zoomAt(c.store.s.view, stage, z, [stage.w / 2, stage.h / 2]) });
-}
-
 function SaveButton({
   saving,
   defaultFormat,
@@ -1316,7 +1200,15 @@ function SplitHandle({ c, split }: { c: Ctx; split: number }) {
   );
 }
 
-function ModifyDialog({ c, op, onClose }: { c: Ctx; op: ModifyOp | null; onClose: () => void }) {
+function ModifyDialog({
+  c,
+  op,
+  onClose,
+}: {
+  c: Ctx;
+  op: act.ModifyOp | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [px, setPx] = useState(8);
   return (

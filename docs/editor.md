@@ -36,28 +36,49 @@ Feature overview and later phases (AI actions, local models, video): `docs/edito
 
 ## Workspace
 
-Header (Image, View and Select menus, undo/redo, zoom, before/after, save), the tool options bar, the tool
+Header (Edit, Image, Layer, Select and View menus, undo/redo, zoom, before/after, save), the tool options bar, the tool
 column on the left, the stage, and on the right the Layers panel, the Properties of the active layer
 and the History. The panel column can be hidden; at 960 × 600 everything still fits.
 
 - **Zoom and pan:** wheel or pinch zooms around the cursor, two-finger scroll pans, Space or the Hand
-  tool drags, ⌘= / ⌘− / ⌘0 (fit) / ⌘⌥0 (100 %). The maths is in `tools/view.ts`.
+  tool drags, ⌘= / ⌘− / ⌘0 (fit) / ⌘1 (100 %). The maths is in `tools/view.ts`.
 - **Hand:** holding Space (or the middle button) shows the hand at once and hides the brush circle;
   releasing it, leaving the window or the page brings the tool back.
 - **Alpha:** a badge next to the title explains that the editor is an early version; the Editor page
   has one line about it that can be dismissed (`AlphaNotice.tsx`, setting `editor.ai`).
 - **Before/after:** hold the eye button or `\` to see the opened image; the split button shows both.
-- **Shortcuts:** `src/shortcuts/registry.ts`, group `editor`, listed in the shortcut overview (`?`).
-  Photoshop's letters where they do not clash with the app's: V move, M / ⇧M marquee, ⇧L lasso, ⌥L
-  polygon lasso, W wand, Q selection brush, C crop, ⇧I eyedropper, B brush, ⇧E eraser, G fill, ⇧G
-  gradient, T text, U shape, H hand, Z zoom, ⌥[ / ⌥] brush size, X swap, D default colours, ⌘A / ⌘D /
-  ⌘⇧I select all / deselect / invert, ⌘⇧N new layer, ⌘J duplicate, ⌘E merge down, ⌘G / ⌘⇧G group /
-  ungroup, Delete (clears the selected pixels when there is a selection), ⌘S save, ⌘Z / ⌘⇧Z undo /
-  redo; S clone stamp, J healing brush, ⇧O dodge / burn / sponge, ⇧R blur / sharpen / smudge, ⌘⇧X
-  liquify, ⌘R rulers, ⌘' grid, ⌘; guides, ⌘⌥; snapping, ⌘⌥⇧W export.
+- **Shortcuts:** see "Keys and menus".
 - **View menu:** rulers, guides, grid (8 to 256 px), snapping on or off, clear guides. Drag out of a
   ruler to add a guide; drag a guide (move tool) to move it, back into the ruler or off the canvas
   to remove it. Guides are saved with the document; rulers, grid and snapping are view settings.
+
+## Keys and menus
+
+The keys are Photoshop's defaults wherever Ecru has the function. They live in
+`src/shortcuts/registry.ts` and are listed in the overview (`?`) as Tools, Selection, Layers, View and
+Painting. One command table (`commands.ts`: label, key, enabled, run) feeds the menu bar, the context
+menus (`menus.tsx`) and the keys.
+
+- **Tools:** V move, M marquees, L lassos, W object select / magic wand, Q selection brush (Quick Mask in
+  Photoshop), C crop, I eyedropper, J spot removal / Remove brush / healing brush, B brush, S clone stamp,
+  E eraser, G gradient / fill, O dodge / burn / sponge, T text, U shape, H hand, Z zoom, ⌘⇧X liquify. A
+  letter takes the tool of its group used last, ⇧ + letter the next one. Blur, sharpen and smudge have no
+  key, as in Photoshop.
+- **Held keys:** ⌘ Move, ⌥ with a painting tool Eyedropper, Space Hand, ⌘Space / ⌥Space zoom in / out.
+  Releasing the key or leaving the window brings the tool back.
+- **Painting:** `[` `]` size, ⇧ with them hardness, digits opacity (1 = 10 %, 0 = 100 %, two quick digits
+  are exact; without a brush: the layer's opacity), ⇧ + digits flow, X and D colours, ⌥⌫ / ⌘⌫ fill with
+  foreground / background, ⇧⌫ the Fill dialog. Ctrl+⌥-drag (Windows: Alt + right drag) resizes the brush.
+- **German keyboard:** brackets work however they are typed (⌥5 / ⌥6, AltGr+8 / 9); Ö and # change the
+  size, ⇧Ö and ⇧# the hardness, ⌘Ö and ⌘# the layer order. Guides (⌘; on US keys) are in the View menu.
+- **Adjustments:** ⌘L, ⌘M, ⌘U, ⌘B, ⌘I and ⌘⇧U add an adjustment layer instead of changing the pixels; a
+  selection becomes its mask. On a mask ⌘I inverts the mask.
+- **Tab** hides the panels while the canvas has the focus; ⇧Tab moves the focus to the toolbar.
+- **Right click** (Ctrl-click on macOS) opens a menu for what is under it: selection, canvas, layer, text,
+  crop, a row or empty area of the Layers panel, a mask thumbnail. Brushes open a small popup with size,
+  hardness and opacity. What cannot run now is greyed out. A right click never paints or deselects.
+- **⌘C / ⌘X / ⌘V** copy pixels of the active layer (⌘⇧C of the whole picture) as an image other apps can
+  read; an image from another app pastes as a layer.
 
 ## Document
 
@@ -139,11 +160,12 @@ Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 | Text                                                                  | click for a line, drag for a box, click a text to edit it; see "Text"                                                                                               |
 | Shape                                                                 | adds a shape layer (local-edit drawing); edit it in Properties                                                                                                      |
 | Rectangle, ellipse, lasso, polygon lasso, selection brush, magic wand | Shift adds, Alt subtracts, Shift+Alt intersects; the options bar sets the default mode                                                                              |
-| Object select (⇧W)                                                    | local SAM 2.1: click adds, Alt-click removes, drag a box; the hover shows what a click would pick; Enter or Esc finishes; see "Local models"                        |
-| Clone stamp, healing brush (S, J)                                     | Alt-click sets the source; Aligned keeps the offset across strokes; healing blends the patch into its surroundings when you let go                                  |
+| Object select (W)                                                     | local SAM 2.1: click adds, Alt-click removes, drag a box; the hover shows what a click would pick; Enter or Esc finishes; see "Local models"                        |
+| Clone stamp (S), healing brush (J)                                    | Alt-click sets the source; Aligned keeps the offset across strokes; healing blends the patch into its surroundings when you let go                                  |
 | Spot removal                                                          | paint over a spot; it is removed on this computer (the local Remove model) as a "Spot removal" layer                                                                |
-| Dodge, burn, sponge (⇧O)                                              | exposure and tonal range (shadows, midtones, highlights); sponge saturates or desaturates                                                                           |
-| Blur, sharpen, smudge (⇧R)                                            | strength per dab; smudge drags colour along the stroke                                                                                                              |
+| Remove brush (J)                                                      | paint over something; it goes when you let go. Uses the Remove model of the AI bar; a paid one asks once per session, again if it costs more                        |
+| Dodge, burn, sponge (O)                                               | exposure and tonal range (shadows, midtones, highlights); sponge saturates or desaturates                                                                           |
+| Blur, sharpen, smudge                                                 | strength per dab; smudge drags colour along the stroke                                                                                                              |
 | Liquify (⌘⇧X)                                                         | push, bloat, pucker, reconstruct on pixel, text and shape layers; non-destructive (a displacement field), Remove liquify in the options bar                         |
 | Move: distort, perspective                                            | the options bar switches the corner handles from Scale to Distort or Perspective; Remove distortion resets; align and distribute buttons for the picked layers      |
 
@@ -245,13 +267,31 @@ byte-identical, whatever the model returns. Without a selection an action works 
 (Edit image and Upscale can also take the active layer alone). There is no way to run an edit on the
 whole image while a selection exists: deselect first (**⌘D**).
 
-| Action                                                                          | Prompt                                                  | Models                                                                                                                                    |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Edit selection** / **Edit image**                                             | A command: "Remove these plants", "Make the jacket red" | Instruction models only                                                                                                                   |
-| **Fill selection**                                                              | A description of what should appear: "a wooden bench"   | Inpaint models first, then instruction models (Ecru turns the description into "Fill the masked area with: …")                            |
-| **Remove**                                                                      | None                                                    | Local Remove (MI-GAN, LaMa), erasers, then instruction models with a fixed command; never inpaint models                                  |
-| Expand, Replace background, Relight                                             | Optional / description                                  | The action's own models first, then the best instruction models (inpaint models only behind the switch for Expand and Replace background) |
-| Remove background, Improve detail, Restore face, Upscale, Select by text, Split | As before                                               | The action's own models (and local ones)                                                                                                  |
+The action list is grouped: **Generate and remove**, **Edit with words**, **Enhance**, **Select and cut
+out**. "Which model for what?" (the question mark in the bar, or on the Editor page) lists every function
+with one sentence, its model, the reason, the price and whether it is ready.
+
+| Action                                                       | Prompt                                                                 | Models                                                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Generative fill**                                          | Optional: a command or a description; empty continues the surroundings | Best instruction models by edit Elo, then inpaint models                                                 |
+| **Remove**                                                   | None                                                                   | Local Remove (MI-GAN, LaMa), erasers, then instruction models with a fixed command; never inpaint models |
+| **Generative expand**, **Replace background**, Relight       | Optional / description                                                 | The action's own models first, then the best instruction models                                          |
+| **Edit selection** / **Edit image**                          | A command: "Make the jacket red"                                       | Instruction models only                                                                                  |
+| **Harmonize**                                                | None                                                                   | Instruction models; the active layer gets a matched copy above it                                        |
+| Upscale, Improve detail, Restore face, the selection actions | As before                                                              | The action's own models (and local ones)                                                                 |
+
+**Auto.** The model field starts with "Auto · _model_": the best recommended model among your providers and
+downloaded models, with the reason. A model picked by hand stays for that action until you choose Auto
+again. The list starts with up to three picks: **Best quality** (highest Arena edit Elo), **Best value**
+(the cheapest model at most 100 Elo points below it that costs at most 60 % of its price; left out when
+there is none) and **Free, on this computer**.
+
+**Prompt help.** The example in the prompt field fits the model: a command for instruction models, a
+description for inpaint models. A command typed for a model that needs a description shows a warning
+with a button to a fitting model.
+
+**Generate similar** in the variants strip makes one more variant like the one shown, with the layer's own
+model if it takes commands, else with Auto's; its price is on the button.
 
 **Edit styles**, derived from data, never from a hand-kept list of offers
 (`ai/actions.ts › editStyle`):
@@ -265,16 +305,12 @@ whole image while a selection exists: deselect first (**⌘D**).
 - **img2img**: any other edit model (repaints the crop from a description, no mask). Listed only for
   Fill, behind the switch.
 
-**Recommended models.** Each model list shows a **Recommended** group first: for Edit, models ranked
-by their Arena edit Elo (then price; at most six, filled up to three with unranked instruction
-models); for Fill, up to four inpaint models (catalog order) and the three best instruction models;
-for Remove, installed local models, erasers, the three best instruction models and the local models
-still to download. **Show all compatible models** at the top of the list (off by default, remembered
-in the app setting `editor.ai`) shows the rest; a model that cannot do the action is never listed.
-Each row has a reason chip: _Follows instructions_, _Needs a description_, _No prompt_, _Local, free_,
-_Made for this_ (a model made for the action's task), _Repaints from a description_. An action starts
-with the model you picked for it last (remembered per action) while it can still run it, otherwise
-with the best recommended usable model. The chat's editor steps use the same lists and defaults.
+**Recommended models.** After the picks comes the rest of the **Recommended** group: for Edit, Fill and
+Harmonize the six best models by Arena edit Elo (then price; Edit fills a short list up to three with
+unranked instruction models), for Fill also three inpaint models; for Remove, installed local models,
+erasers, the three best instruction models and local models still to download. **Show all compatible
+models** (off by default, remembered in `editor.ai`) shows the rest; a model that cannot do the action
+is never listed. The chat's editor steps use the same lists and the same Auto model.
 
 A result becomes a **generative layer** above everything, transparent outside the blend mask. The
 variants strip shows every variant (click to switch, hold the eye to compare, **Regenerate** for one
@@ -294,7 +330,7 @@ first use; where one is missing, the editor shows **Download _name_ (size)** in 
 Settings › Local › Editor models lists them with size and licence, shows the folder and deletes
 them.
 
-- **Object select** (tool ⇧W or Select menu): click the object, Alt-click what should not belong,
+- **Object select** (tool W or Select menu): click the object, Alt-click what should not belong,
   or drag a box around it. The first use analyses the image (about half a second), later clicks
   answer at once. The options bar's mode (new / add / subtract / intersect) applies to the result.
 - **Select subject / background** and **Select person parts** (face, hair, skin, clothes,
@@ -334,3 +370,6 @@ clients get the same through `edit_document`.
   `scripts/smoke-editor-p9.mjs` compares painted strokes with the plain algorithm
   (`tools/paintCheck.ts`, dev builds only) and checks undo, autosave, the hand cursor, the AI bar and
   model list at five window sizes and the alpha notice. Unit: `p9.test.ts`.
+  `scripts/smoke-editor-p11.mjs` checks keys, held keys, context menus, runs every command on a real
+  document, and Auto, picks, Harmonize, Generate similar and the Remove brush. Unit: `keymap.test.ts`
+  (US and German keys on macOS and Windows), `commands.test.ts`, `p11.test.ts`.

@@ -162,11 +162,13 @@ await shot("4-clone");
 
 /* 5. Healing brush, dodge, sponge, blur, smudge */
 await tool("j");
-check((await state()).tool === "heal", "J picks the healing brush");
+await tool("Shift+j");
+await tool("Shift+j");
+check((await state()).tool === "heal", "⇧J reaches the healing brush");
 await drag(s.at(0.55, 0.6), s.at(0.65, 0.62));
 check((await lastLabel()) === "heal", "heal stroke");
-await tool("Shift+o");
-check((await state()).tool === "dodge", "Shift+O picks dodge");
+await tool("o");
+check((await state()).tool === "dodge", "O picks dodge");
 const beforeDodge = await probe(0.4, 0.4, 0.04, 0.04);
 await opts.getByRole("radio", { name: "Highlights" }).click();
 await opts.getByRole("radio", { name: "Midtones" }).click();
@@ -180,8 +182,8 @@ await slot("Sponge");
 check((await state()).tool === "sponge", "slot switch to sponge");
 await drag(s.at(0.3, 0.7), s.at(0.4, 0.72));
 await shot("5-dodge-sponge");
-await tool("Shift+r");
-check((await state()).tool === "blur", "Shift+R picks the blur brush");
+await p.locator(".edp-tools").getByRole("button", { name: "Blur brush" }).click();
+check((await state()).tool === "blur", "the slot has the blur brush (no key, as in Photoshop)");
 await drag(s.at(0.6, 0.3), s.at(0.7, 0.32));
 await slot("Smudge");
 await drag(s.at(0.6, 0.4), s.at(0.7, 0.45));
@@ -192,7 +194,7 @@ check(
 );
 
 /* 6. Spot removal: offers the local model, then removes the spot as its own layer */
-await tool("s");
+await tool("j");
 await slot("Spot removal");
 check(
   (await opts.innerText()).includes("Spot removal uses the local Remove model"),
@@ -272,9 +274,9 @@ await opts.getByRole("radio", { name: "Scale" }).click();
 
 /* 10. Rulers, guides and grid */
 await p.getByRole("button", { name: "View", exact: true }).click();
-await p.getByRole("menuitem", { name: "Show rulers" }).click();
+await p.getByRole("menuitemcheckbox", { name: "Rulers" }).click();
 await p.getByRole("button", { name: "View", exact: true }).click();
-await p.getByRole("menuitem", { name: "Grid 64 px" }).click();
+await p.getByRole("menuitemcheckbox", { name: "Grid 64 px" }).click();
 const el = await p.locator(".edp-stage").boundingBox();
 await drag([el.x + 200, el.y + 8], [el.x + 200, el.y + el.height * 0.5], 10);
 check((await state()).doc.guides?.length === 1, "dragging from the ruler adds a guide");
@@ -395,7 +397,9 @@ for (let i = 0; i < 3 && (await p.locator(".edp-batch").count()); i++) {
 await p.setViewportSize({ width: 960, height: 600 });
 await pause(600);
 await tool("j");
-check((await state()).tool === "heal", "J picks the healing brush at 960 × 600");
+await tool("Shift+j");
+await tool("Shift+j");
+check((await state()).tool === "heal", "⇧J reaches the healing brush at 960 × 600");
 await shot("17-960x600-retouch");
 const tb = await p.locator(".edp-tools").boundingBox();
 check(tb.y + tb.height <= 600, "toolbar fits at 960 × 600");

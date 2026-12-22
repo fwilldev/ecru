@@ -455,3 +455,24 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
    paragraph spacing belong to the layer, not to single paragraphs.
 6. **Shadow = the existing layer effect; outline = the text's own `outline` plus `outline_width`.** The
    stroke effect would follow the background box instead of the letters.
+
+## D13 Photoshop keys, one command table, Auto model (P11)
+
+1. **One command table** (`commands.ts`) for menu bar, context menus and keys. Tests require a label, a
+   key that leads somewhere and a `run` for every entry.
+2. **The typed character wins over the key's place**, then the place on a US keyboard counts. So ⌘+ on a
+   German keyboard zooms although it sits where US keys have `]`.
+3. **Adjustment keys add adjustment layers**, where Photoshop changes pixels in a dialog. The editor stays
+   non-destructive; a selection becomes the mask.
+4. **⌘M is Curves.** From wry's source the page should see the key before the macOS menu. Not verified in
+   the app; Curves is also in the Image menu.
+5. **Tab hides panels only while the canvas has the focus**, so keyboard users can still walk through the
+   controls (⇧Tab gets there from the canvas).
+6. **Auto is a state, not a stored model**: only manual choices are saved, so Auto follows new providers,
+   prices and rankings.
+7. **Best value**: at most 100 Elo points below the best and at most 60 % of its price, cheapest first.
+   Left out rather than stretched.
+8. **Fill leads with instruction models.** The blend mask still keeps everything outside the selection.
+   Remove keeps its order (local, erasers, instruction models): those need no prompt and cost less.
+9. **The Remove brush asks once per model and session**, again when a stroke costs more, every time when
+   the price is unknown.

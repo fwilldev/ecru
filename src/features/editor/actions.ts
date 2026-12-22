@@ -36,6 +36,7 @@ import { defaultAdjust, type Adjust } from "./recipe";
 import { ctx2d, maskId, type Pixels } from "./pixels";
 import {
   allSel,
+  borderSel,
   colorRangeSel,
   featherSel,
   fromChannel,
@@ -54,6 +55,7 @@ import { fullOf } from "../references/common";
 import { DOC_MAX } from "./document";
 import { BLACK, WHITE } from "./colors";
 import { layerQuad } from "./text/layer";
+import { aspectValue } from "./aspects";
 
 export interface Ctx {
   store: EdStore;
@@ -75,7 +77,7 @@ export interface Ctx {
   ) => string;
 }
 
-const canvasOf = (w: number, h: number) => {
+export const canvasOf = (w: number, h: number) => {
   const c = document.createElement("canvas");
   c.width = Math.max(1, w);
   c.height = Math.max(1, h);
@@ -90,7 +92,7 @@ export function renderLayers(c: Ctx, layers: Layer[]): HTMLCanvasElement {
 }
 
 /** A canvas-size raster layer holding `canvas`, placed at identity. */
-function rasterFrom(c: Ctx, name: string, canvas: HTMLCanvasElement): RasterLayer {
+export function rasterFrom(c: Ctx, name: string, canvas: HTMLCanvasElement): RasterLayer {
   const id = newId();
   c.pixels.put(id, canvas);
   return { ...rasterLayer(name, { file: id }, canvas.width, canvas.height), id };
@@ -109,7 +111,19 @@ export function addEmptyRaster(c: Ctx) {
 
 export function addAdjustment(c: Ctx, type: AdjustmentType) {
   const { width, height } = docOf(c);
-  addLayer(c, adjustmentLayer(c.name("adjustment", type), defaultAdjustment(type), width, height));
+  addAdjustmentOf(
+    c,
+    adjustmentLayer(c.name("adjustment", type), defaultAdjustment(type), width, height),
+  );
+}
+
+/** Adds an adjustment layer; a selection becomes its mask, as in Photoshop. */
+export function addAdjustmentOf(c: Ctx, l: Layer) {
+  const sel = c.store.s.sel;
+  if (!sel || isEmpty(sel)) return addLayer(c, l);
+  const masked = withMask(c, l, false);
+  c.store.set({ sel: null });
+  addLayer(c, masked);
 }
 
 /**
@@ -303,11 +317,9 @@ export function rasterizeActive(c: Ctx) {
   c.store.commit(doc, "rasterize", null, { picked: [r.id], active: r.id });
 }
 
-/** Adds a mask: from the selection when there is one, otherwise revealing all (or hiding all). */
-export function addMask(c: Ctx, hide = false) {
+/** `l` with a mask from the selection when there is one, otherwise revealing all (or hiding all). */
+function withMask(c: Ctx, l: Layer, hide: boolean): Layer {
   const s = c.store.s;
-  const l = c.store.activeLayer();
-  if (!l || l.mask) return;
   const { width: W, height: H } = s.doc;
   const canvas = canvasOf(W, H);
   const ctx = ctx2d(canvas);
@@ -324,8 +336,8 @@ export function addMask(c: Ctx, hide = false) {
     ctx.fillRect(0, 0, W, H);
   }
   c.pixels.put(maskId(l.id), canvas);
-  const doc = updateLayer(s.doc, l.id, (x) => ({
-    ...x,
+  return {
+    ...l,
     mask: {
       ref: { file: maskId(l.id).replace(":", ".") },
       x: 0,
@@ -338,7 +350,15 @@ export function addMask(c: Ctx, hide = false) {
       density: 1,
       linked: true,
     },
-  }));
+  };
+}
+
+/** Adds a mask to the active layer: from the selection when there is one. */
+export function addMask(c: Ctx, hide = false) {
+  const s = c.store.s;
+  const l = c.store.activeLayer();
+  if (!l || l.mask) return;
+  const doc = updateLayer(s.doc, l.id, (x) => withMask(c, x, hide));
   c.store.commit(doc, "addMask", null, {
     target: "mask",
     sel: s.sel && !isEmpty(s.sel) ? null : s.sel,
@@ -397,10 +417,18 @@ export function invertSelection(c: Ctx) {
   c.store.commitSel(sel ? invertSel(sel) : allSel(doc.width, doc.height), "invert");
 }
 
-export function modifySelection(c: Ctx, op: "grow" | "shrink" | "feather" | "smooth", px: number) {
+export type ModifyOp = "grow" | "shrink" | "border" | "feather" | "smooth";
+
+export function modifySelection(c: Ctx, op: ModifyOp, px: number) {
   const sel = c.store.s.sel;
   if (!sel) return;
-  const fn = { grow: growSel, shrink: shrinkSel, feather: featherSel, smooth: smoothSel }[op];
+  const fn = {
+    grow: growSel,
+    shrink: shrinkSel,
+    border: borderSel,
+    feather: featherSel,
+    smooth: smoothSel,
+  }[op];
   c.store.commitSel(fn(sel, px), op);
 }
 
@@ -456,11 +484,11 @@ export function colorRange(c: Ctx, color: [number, number, number], fuzziness: n
   return colorRangeSel(sampleRgba(c, true), W, H, color, fuzziness);
 }
 
-/** Delete with a selection: clears the selected pixels of the active raster layer (or mask). */
-export function clearSelected(c: Ctx, key: string, l: Layer): boolean {
+/** Clears the selected pixels of a raster layer (or hides them on its mask); the undo patch. */
+export function clearPatch(c: Ctx, key: string, l: Layer): Patch | null {
   const s = c.store.s;
   const canvas = c.pixels.canvas(key);
-  if (!s.sel || !canvas) return false;
+  if (!s.sel || !canvas) return null;
   const onMask = key.endsWith(":mask");
   const { toTarget } = targetMaps(c, l, onMask ? "mask" : "content");
   const patch = paintWhole(key, canvas, null, toTarget, () => undefined);
@@ -480,8 +508,27 @@ export function clearSelected(c: Ctx, key: string, l: Layer): boolean {
   const after = ctx.getImageData(0, 0, canvas.width, canvas.height);
   c.pixels.touched(key);
   if (onMask && l.mask) c.pixels.upload(key, l.mask.feather);
-  c.store.commitPixels("clear", [{ ...patch, after }]);
-  return true;
+  return { ...patch, after };
+}
+
+/** Delete with a selection: clears the selected pixels of the active raster layer (or mask). */
+export function clearSelected(c: Ctx, key: string, l: Layer, label = "clear"): boolean {
+  const patch = clearPatch(c, key, l);
+  if (patch) c.store.commitPixels(label, [patch]);
+  return !!patch;
+}
+
+/** Crop ratio: the crop box shrinks to it around its middle. */
+export function setCropAspect(c: Ctx, aspect: string) {
+  const { doc, crop } = c.store.s;
+  const r = crop ?? { x: 0, y: 0, w: doc.width, h: doc.height };
+  const ratio = aspectValue(aspect, doc.width, doc.height);
+  const w = ratio ? Math.min(r.w, r.h * ratio) : r.w;
+  const h = ratio ? w / ratio : r.h;
+  c.store.set({
+    cropAspect: aspect,
+    crop: { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h },
+  });
 }
 
 export function applyCrop(c: Ctx, r: { x: number; y: number; w: number; h: number }) {

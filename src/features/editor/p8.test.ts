@@ -71,7 +71,7 @@ describe("models per action", () => {
     const inpaint = "flux-lora/inpainting";
     expect(modelsFor("instruct", nano).map((m) => m.model)).not.toContain(inpaint);
     expect(modelsFor("remove", nano).map((m) => m.model)).not.toContain(inpaint);
-    expect(modelsFor("fill", nano)[0]?.model).toBe(inpaint);
+    expect(modelsFor("fill", nano).map((m) => m.model)).toContain(inpaint);
     for (const a of ["instruct", "remove", "relight", "expand"] as ActionId[])
       for (const m of modelsFor(a, all))
         if (m.tasks.includes("edit") && !ACTION_DEFS[a].tasks.some((t) => m.tasks.includes(t)))
@@ -91,11 +91,14 @@ describe("models per action", () => {
     expect(rec.every((c) => c.reason === "instruct")).toBe(true);
   });
 
-  it("orders Fill: inpaint models, then the best instruction models", () => {
+  it("orders Fill: the best instruction models, then inpaint models", () => {
     const rec = choicesFor("fill", all).filter((c) => c.recommended);
-    const first = rec.findIndex((c) => c.reason === "instruct");
-    expect(rec.slice(0, first).every((c) => c.reason === "describe")).toBe(true);
+    const first = rec.findIndex((c) => c.reason === "describe");
     expect(first).toBeGreaterThan(0);
+    expect(rec.slice(0, first).every((c) => c.reason === "instruct")).toBe(true);
+    expect(rec.slice(first).every((c) => c.reason === "describe")).toBe(true);
+    const elos = rec.slice(0, first).map((c) => editElo(c.model) ?? 0);
+    expect(elos).toEqual([...elos].sort((a, b) => b - a));
   });
 
   it("orders Remove: local erase, erasers, instruction models; no prompt for any", () => {
@@ -169,7 +172,15 @@ describe("prompts and effects", () => {
   });
 
   it("restricts every pixel-changing action to the selection", () => {
-    const free = new Set(["expand", "bg_remove", "split", "select_text", "select_subject"]);
+    // Harmonize changes its layer's own shape.
+    const free = new Set([
+      "harmonize",
+      "expand",
+      "bg_remove",
+      "split",
+      "select_text",
+      "select_subject",
+    ]);
     for (const a of ACTIONS)
       if (!free.has(a) && ACTION_DEFS[a].result !== "selection")
         expect(ACTION_DEFS[a].selection, a).not.toBe("none");

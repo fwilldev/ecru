@@ -643,7 +643,7 @@
   }
 }
 
-@media (max-height: 760px) {
+@media (max-height: 980px) {
   .edp-tool {
     height: 24px;
   }
@@ -661,7 +661,7 @@
 }
 
 /* Short windows: the tool column becomes two columns so nothing is cut off at the bottom. */
-@media (max-height: 680px) {
+@media (max-height: 780px) {
   .edp {
     --edp-toolcol: 74px;
   }
@@ -676,6 +676,9 @@
     grid-column: 1 / -1;
     justify-self: center;
   }
+}
+
+@media (max-height: 680px) {
   /* Compact AI bar and variants strip: one line each where possible, never most of the canvas. */
   .edp-ai {
     gap: var(--sp-1);
@@ -965,4 +968,51 @@
 }
 .edp-text-shadow {
   border-bottom: 0;
+}
+
+/* Context menus and the brush popup */
+.edp-stage-host {
+  display: contents;
+}
+.edp-popup-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+.edp-brush-popup > div {
+  display: grid;
+  gap: var(--sp-2);
+  width: 260px;
+}
+.edp-brush-popup .edp-opt {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+}
+
+/* "Which model for what?" */
+.edp-guide section + section {
+  margin-top: var(--sp-4);
+}
+.edp-guide ul {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.edp-guide-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) 130px;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+}
+.edp-guide-end {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: end;
+  align-content: start;
+}
+
+/* Editor menus mix checked and plain entries: every text starts on one line. */
+.menu:has(> [data-command][role="menuitemcheckbox"]) > [role="menuitem"] {
+  padding-left: calc(var(--sp-2) + var(--icon-sm) + var(--sp-2));
 }

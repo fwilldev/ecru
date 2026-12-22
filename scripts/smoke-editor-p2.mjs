@@ -73,7 +73,7 @@ check(
   (await bar.getByRole("combobox", { name: "AI action" }).innerText()).includes("Edit selection"),
   "a selection suggests Edit selection",
 );
-await pickAction("Fill selection");
+await pickAction("Generative fill");
 await bar.getByRole("textbox", { name: "Prompt" }).fill("a bunch of yellow tulips");
 await bar.getByRole("combobox", { name: "Variants" }).click();
 await p.getByRole("option", { name: "3 variants" }).click();
@@ -151,7 +151,7 @@ await shot("7-cutout");
 
 /* 9. Expand: canvas grows, the new area becomes a generative layer */
 const sizeBefore = await p.locator(".ed-size").innerText();
-await pickAction("Expand");
+await pickAction("Generative expand");
 await bar.getByRole("combobox", { name: "Expand to" }).click();
 await p.getByRole("option", { name: "1:1" }).click();
 await run();

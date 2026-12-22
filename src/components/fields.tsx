@@ -104,6 +104,8 @@ export interface Option {
   value: string;
   label: ReactNode;
   disabled?: boolean;
+  /** Heading over this and the following options of the same group. */
+  group?: string;
 }
 
 interface SelectProps {
@@ -118,6 +120,17 @@ interface SelectProps {
   compact?: boolean;
   open?: boolean;
   "aria-label"?: string;
+}
+
+/** Neighbouring options with the same `group`. */
+function optionGroups(options: Option[]): [string, Option[]][] {
+  const out: [string, Option[]][] = [];
+  for (const o of options) {
+    const last = out[out.length - 1];
+    if (last && last[0] === (o.group ?? "")) last[1].push(o);
+    else out.push([o.group ?? "", [o]]);
+  }
+  return out;
 }
 
 export function Select({ options, placeholder, invalid, compact, id, open, ...rest }: SelectProps) {
@@ -137,20 +150,25 @@ export function Select({ options, placeholder, invalid, compact, id, open, ...re
       <RSelect.Portal>
         <RSelect.Content className="menu select-content" position="popper" sideOffset={4}>
           <RSelect.Viewport>
-            {options.map((o) => (
-              <RSelect.Item
-                key={o.value}
-                value={o.value}
-                disabled={o.disabled}
-                className="menu-item"
-              >
-                <span className="menu-check">
-                  <RSelect.ItemIndicator>
-                    <Check aria-hidden />
-                  </RSelect.ItemIndicator>
-                </span>
-                <RSelect.ItemText>{o.label}</RSelect.ItemText>
-              </RSelect.Item>
+            {optionGroups(options).map(([group, list]) => (
+              <RSelect.Group key={group}>
+                {group && <RSelect.Label className="menu-label t-label">{group}</RSelect.Label>}
+                {list.map((o) => (
+                  <RSelect.Item
+                    key={o.value}
+                    value={o.value}
+                    disabled={o.disabled}
+                    className="menu-item"
+                  >
+                    <span className="menu-check">
+                      <RSelect.ItemIndicator>
+                        <Check aria-hidden />
+                      </RSelect.ItemIndicator>
+                    </span>
+                    <RSelect.ItemText>{o.label}</RSelect.ItemText>
+                  </RSelect.Item>
+                ))}
+              </RSelect.Group>
             ))}
           </RSelect.Viewport>
         </RSelect.Content>

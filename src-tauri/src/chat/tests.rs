@@ -1603,14 +1603,14 @@ async fn the_chat_drives_the_editor_with_layers_prices_and_follow_ups() {
     assert_eq!(steps[0].input["source"], "doc-of-a1");
 
     // Bad ops are refused before anything runs, naming the op.
-    let bad = json!({ "title": "x", "steps": [{ "action": "editor", "source": "a1", "ops": [{ "op": "ai", "action": "fill" }] }] });
+    let bad = json!({ "title": "x", "steps": [{ "action": "editor", "source": "a1", "ops": [{ "op": "ai", "action": "bg_replace" }] }] });
     let e = session
         .run_tool(&s, None, "propose_plan", bad)
         .await
         .err()
         .unwrap_or_default();
     assert!(
-        e.contains("step 1: op 1 (ai): `fill` needs a `prompt`"),
+        e.contains("step 1: op 1 (ai): `bg_replace` needs a `prompt`"),
         "{e}"
     );
 }

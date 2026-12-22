@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { EditorDocument, Layer } from "./document";
 import { findLayer, removeLayers } from "./document";
 import type { Sel, SelectMode } from "./selection/selection";
+import type { CatalogModel } from "../../catalog/types";
 import { BLACK, WHITE } from "./colors";
 
 export type ToolId =
@@ -30,6 +31,7 @@ export type ToolId =
   | "clone"
   | "heal"
   | "spot"
+  | "remove"
   | "dodge"
   | "burn"
   | "sponge"
@@ -40,7 +42,7 @@ export type ToolId =
 
 /** Tools that share a toolbar slot (the options bar switches between them). */
 export const TOOL_SLOTS: ToolId[][] = [
-  ["clone", "heal", "spot"],
+  ["spot", "remove", "heal"],
   ["dodge", "burn", "sponge"],
   ["blur", "sharpen", "smudge"],
 ];
@@ -108,6 +110,21 @@ export interface View {
   fit: boolean;
 }
 
+/** Dialogs any menu, context menu or key can open (`Dialogs.tsx`). */
+export type DialogId =
+  | "grow"
+  | "shrink"
+  | "border"
+  | "feather"
+  | "smooth"
+  | "range"
+  | "refine"
+  | "depth"
+  | "fill"
+  | "export"
+  | "batch"
+  | "models";
+
 /** The text being typed on the canvas: its layer, the selection and what an input method composes. */
 export interface TextEdit {
   id: string;
@@ -152,6 +169,17 @@ export interface EdState {
   mode: "full" | "mask";
   /** The space bar is held: temporary hand. */
   space: boolean;
+  /** A held modifier's temporary tool (with Space: the zoom); see `toolOf`. */
+  hold: "move" | "eyedropper" | "zoom" | "zoomOut" | null;
+  dialog: DialogId | null;
+  /** The Remove brush waits for an OK to its price; `sel` is what was painted. */
+  removeAsk: { sel: Sel; model: CatalogModel; usd: number | null } | null;
+  /** The side panels are shown. */
+  panels: boolean;
+  /** The layer whose name is being edited in the Layers panel. */
+  renaming: string | null;
+  /** The selection before the last deselect, for Reselect. */
+  lastSel: Sel | null;
   /** Bumped when pixels change without a document change (forces a redraw). */
   pixelTick: number;
   retouch: RetouchOpts;
@@ -218,6 +246,12 @@ export function initialState(
     split: null,
     mode,
     space: false,
+    hold: null,
+    dialog: null,
+    removeAsk: null,
+    panels: true,
+    renaming: null,
+    lastSel: null,
     pixelTick: 0,
     retouch: {
       ...brush(60),
@@ -238,6 +272,10 @@ export function initialState(
     textSize: null,
   };
 }
+
+/** The tool the pointer works with: a held key's temporary one, else the chosen one. */
+export const toolOf = (s: Pick<EdState, "tool" | "hold">): ToolId =>
+  s.hold === "zoomOut" ? "zoom" : (s.hold ?? s.tool);
 
 const entryBytes = (e: Entry) =>
   (e.sel?.data.length ?? 0) + (e.patches ?? []).reduce((n, p) => n + patchBytes(p), 0);
@@ -265,6 +303,8 @@ export class EdStore {
   onChange: () => void = () => undefined;
   /** A stroke is running: autosave and other background work wait. */
   painting = false;
+  /** Tools, the last used first: a key shared by several tools picks the first of its own. */
+  used: ToolId[] = [];
   /**
    * The running text session (`text/session.ts`). While it runs, `doc` shows the text as typed but
    * the history does not know it yet; every other step ends the session first.
@@ -290,7 +330,9 @@ export class EdStore {
       ((p.tool && p.tool !== "text") || (p.active !== undefined && p.active !== typing))
     )
       this.text.end();
-    this.s = { ...this.s, ...p };
+    if (p.tool) this.used = [p.tool, ...this.used.filter((x) => x !== p.tool)];
+    const lastSel = p.sel !== undefined && this.s.sel && !p.sel ? { lastSel: this.s.sel } : null;
+    this.s = { ...this.s, ...p, ...lastSel };
     for (const l of this.listeners) l();
   }
 

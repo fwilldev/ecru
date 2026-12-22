@@ -34,8 +34,10 @@ export const editElo = (m: CatalogModel): number | undefined =>
 const TOP = 6;
 /** Instruction models recommended after an action's own models. */
 const BACKUP = 3;
-/** Inpaint models recommended for Fill. */
-const INPAINT_TOP = 4;
+/** "Best value": at most this far below the best edit Elo … */
+export const VALUE_ELO = 100;
+/** … at no more than this share of the best model's price. */
+export const VALUE_PRICE = 0.6;
 
 /** The first `n` models of `list` with every offer of them (a model offered by five providers counts once). */
 function top(list: CatalogModel[], n: number): CatalogModel[] {
@@ -127,9 +129,11 @@ function computeChoices(a: ActionId, catalog: CatalogModel[]): Choice[] {
       return pack([...ranked, ...top(fillUp, Math.max(0, BACKUP - models))], instruct);
     }
     case "fill":
+      // Fill endpoints follow a prompt far less well than the ranked editors; the blend mask keeps
+      // everything outside the selection either way.
       return pack(
-        [...top(inpaint, INPAINT_TOP), ...top(instruct, BACKUP)],
-        [...inpaint, ...instruct, ...img2img],
+        [...top(instruct, TOP), ...top(inpaint, BACKUP)],
+        [...instruct, ...inpaint, ...img2img],
       );
     case "remove":
       return pack([...ready, ...own, ...top(instruct, BACKUP), ...later], instruct);
@@ -140,6 +144,8 @@ function computeChoices(a: ActionId, catalog: CatalogModel[]): Choice[] {
       );
     case "bg_replace":
       return pack([...own, ...top(instruct, BACKUP)], [...instruct, ...inpaint]);
+    case "harmonize":
+      return pack(top(instruct, TOP), instruct);
     case "relight":
       return pack([...own, ...top(instruct, BACKUP)], instruct);
     case "detail":
@@ -157,15 +163,20 @@ export const modelsFor = (a: ActionId, catalog: CatalogModel[]): CatalogModel[] 
   choicesFor(a, catalog).map((c) => c.model);
 
 export type Unavailable =
-  { reason: "local" } | { reason: "selection" } | { reason: "noModel"; tasks: string[] };
+  | { reason: "local" }
+  | { reason: "selection" }
+  | { reason: "layer" }
+  | { reason: "noModel"; tasks: string[] };
 
 /** Why `a` cannot run now, or null. `extract` is local and only needs a selection. */
 export function unavailable(
   a: ActionId,
   catalog: CatalogModel[],
   hasSelection: boolean,
+  hasLayer = true,
 ): Unavailable | null {
   const def = ACTION_DEFS[a];
+  if (def.onLayer && !hasLayer) return { reason: "layer" };
   if (def.selection === "need" && !hasSelection) return { reason: "selection" };
   if (def.result === "local") return null;
   if (modelsFor(a, catalog).length) return null;
@@ -195,10 +206,70 @@ export function defaultChoice(
   );
 }
 
+/** Why Auto takes a model, as an i18n key under `editorAi.why`. */
+export function whyKey(c: Choice): string {
+  if (isLocal(c.model)) return "local";
+  if (c.reason === "task" || (c.reason === "noPrompt" && editStyle(c.model) === null))
+    return "task";
+  if (editStyle(c.model) === "instruct")
+    return editElo(c.model) === undefined ? "instruct" : "instructBest";
+  return c.reason === "describe" ? "describe" : "img2img";
+}
+
+export type PickKind = "quality" | "value" | "local";
+export interface Pick {
+  kind: PickKind;
+  model: CatalogModel;
+}
+
+/**
+ * At most three picks for the top of the model list:
+ * - `quality`: the highest Arena edit Elo that can run the action.
+ * - `value`: the cheapest model with an Elo within `VALUE_ELO` of it, at `VALUE_PRICE` of its price or
+ *   less (left out when there is none, or when a price is unknown).
+ * - `local`: free on this computer, an installed model first.
+ */
+export function picksFor(
+  choices: Choice[],
+  price: (m: CatalogModel) => number | null = (m) =>
+    m.priceHint?.unit === "image" ? m.priceHint.usd : null,
+): Pick[] {
+  const out: Pick[] = [];
+  const ranked = choices
+    .filter((c) => !isLocal(c.model) && editElo(c.model) !== undefined)
+    .map((c) => ({ m: c.model, elo: editElo(c.model) ?? 0, usd: price(c.model) }))
+    .sort((a, b) => b.elo - a.elo || (a.usd ?? Infinity) - (b.usd ?? Infinity));
+  const best = ranked[0];
+  if (best) {
+    out.push({ kind: "quality", model: best.m });
+    const limit = best.usd === null ? 0 : best.usd * VALUE_PRICE;
+    const value = ranked
+      .filter((r) => r.elo >= best.elo - VALUE_ELO && r.usd !== null && r.usd > 0 && r.usd <= limit)
+      .sort((a, b) => (a.usd ?? 0) - (b.usd ?? 0) || b.elo - a.elo)[0];
+    if (value) out.push({ kind: "value", model: value.m });
+  }
+  const locals = choices.map((c) => c.model).filter(isLocal);
+  const local = locals.find((m) => m.installed) ?? locals[0];
+  if (local) out.push({ kind: "local", model: local });
+  return out;
+}
+
+/** The model an action runs with, and whether Auto took it (no manual choice that still fits). */
+export function resolveChoice(
+  choices: Choice[],
+  last: string | undefined,
+  key: (m: CatalogModel) => string,
+): { choice: Choice; auto: boolean } | null {
+  const model = defaultChoice(choices, last, key);
+  const choice = choices.find((c) => c.model === model);
+  return choice ? { choice, auto: !last || key(choice.model) !== last } : null;
+}
+
 /** What a run of `a` will change, as an i18n key under `editorAi.effect`. */
 export function effectKey(a: ActionId, hasSel: boolean, layer: boolean): string {
   const def = ACTION_DEFS[a];
   if (def.result === "selection") return "select";
+  if (a === "harmonize") return "harmonize";
   if (a === "extract") return "extract";
   if (a === "split") return "split";
   if (a === "expand") return "expand";

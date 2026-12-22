@@ -358,6 +358,13 @@ export function shrinkSel(s: Sel, r: number): Sel {
   return { ...s, data: out };
 }
 
+/** A band of `r` pixels along the edge of the selection, half of it on each side. */
+export function borderSel(s: Sel, r: number): Sel {
+  const inner = shrinkSel(s, Math.floor(r / 2));
+  const outer = growSel(s, Math.ceil(r / 2));
+  return { ...s, data: outer.data.map((v, i) => Math.max(0, v - (inner.data[i] ?? 0))) };
+}
+
 /** One horizontal + vertical box blur pass of radius `r` (running sums, edges clamped). */
 function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Array {
   const tmp = new Float32Array(src.length);

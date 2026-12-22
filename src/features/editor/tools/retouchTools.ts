@@ -14,11 +14,17 @@ import { contentToCanvas, inv, project } from "../compositor/perspective";
 import { liqFile } from "../pixels";
 import type { EdState, FieldPatch } from "../store";
 import type { Sel } from "../selection/selection";
-import { isEmpty } from "../selection/selection";
+import { isEmpty, selBounds } from "../selection/selection";
 import { dab, newField, type Field } from "./liquify";
 import { dabsAlong, type Pt } from "./paint";
 import { RetouchStroke, type RetouchTool } from "./retouchStroke";
-import { localOffers } from "../local/catalog";
+import { isLocal, localOffers } from "../local/catalog";
+import type { CatalogModel } from "../../../catalog/types";
+import { offerKey } from "../../../data/catalog";
+import { choicesFor, resolveChoice } from "../ai/guide";
+import { aiPrefs } from "../ai/prefs";
+import { editorCatalog } from "../ai/PromptBar";
+import { estimate, regionFor, type RunSpec } from "../ai/run";
 import { modelsState } from "../local/models";
 import { startRun } from "../ai/state";
 
@@ -40,13 +46,14 @@ export const BRUSH_CURSOR = new Set<string>([
   "eraser",
   "selbrush",
   "spot",
+  "remove",
   "liquify",
   ...RETOUCH,
 ]);
 
 export function brushSize(s: EdState): number {
   if (s.tool === "brush" || s.tool === "eraser" || s.tool === "selbrush") return s[s.tool].size;
-  if (s.tool === "spot") return s.spot.size;
+  if (s.tool === "spot" || s.tool === "remove") return s.spot.size;
   if (s.tool === "liquify") return s.liquify.size;
   return s.retouch.size;
 }
@@ -214,19 +221,62 @@ export async function spotRemove(c: Ctx, spot: Sel) {
     toast({ tone: "info", title: i18n.t("editorRetouch.spotNeedsModel") });
     return;
   }
-  const prev = c.store.s.sel;
+  await removeSpot(c, spot, model, i18n.t("editorRetouch.spotName"));
+}
+
+async function removeSpot(c: Ctx, spot: Sel, model: CatalogModel, name: string) {
+  const { sel, lastSel } = c.store.s;
   c.store.set({ sel: spot });
   try {
-    await startRun(c, {
-      action: "remove",
-      model,
-      prompt: "",
-      count: 1,
-      references: [],
-      strength: 0,
-      name: i18n.t("editorRetouch.spotName"),
-    });
+    await startRun(c, { ...REMOVE, model, name });
   } finally {
-    c.store.set({ sel: prev });
+    // The painted spot was never the user's selection: Reselect must not bring it back.
+    c.store.set({ sel });
+    c.store.set({ lastSel });
   }
+}
+
+const REMOVE = {
+  action: "remove",
+  prompt: "",
+  count: 1,
+  references: [],
+  strength: 0,
+} as const satisfies Partial<RunSpec>;
+
+/** The model the Remove brush runs (the AI bar's choice for Remove) and what `area` costs. */
+export function removeModel(catalog: CatalogModel[], area: [number, number]) {
+  const model = resolveChoice(choicesFor("remove", catalog), aiPrefs().last.remove, offerKey)
+    ?.choice.model;
+  if (!model) return null;
+  return { model, usd: isLocal(model) ? 0 : estimate({ ...REMOVE, model }, area) };
+}
+
+/** Prices the user said yes to in this session, per model: up to them the brush runs at once. */
+const agreed = new Map<string, number>();
+
+/** Remove brush: what was painted goes when the pointer comes up, after an OK to the price once. */
+export function brushRemove(c: Ctx, sel: Sel) {
+  const { width: W, height: H } = c.store.s.doc;
+  const b = selBounds(sel);
+  if (!b) return;
+  const r = regionFor("remove", b, W, H);
+  const plan = removeModel(editorCatalog(), [r.w, r.h]);
+  if (!plan || (isLocal(plan.model) && !plan.model.installed)) {
+    toast({ tone: "info", title: i18n.t("editorRetouch.removeNoModel") });
+    return;
+  }
+  const { model, usd } = plan;
+  if (usd === 0 || (usd !== null && usd <= (agreed.get(offerKey(model)) ?? 0)))
+    void removeSpot(c, sel, model, i18n.t("editorPro.tool.remove"));
+  else c.store.set({ removeAsk: { sel, model, usd } });
+}
+
+/** The answer to the price question; an unknown price is asked every time. */
+export function answerRemove(c: Ctx, yes: boolean) {
+  const ask = c.store.s.removeAsk;
+  c.store.set({ removeAsk: null });
+  if (!ask || !yes) return;
+  if (ask.usd !== null) agreed.set(offerKey(ask.model), ask.usd);
+  void removeSpot(c, ask.sel, ask.model, i18n.t("editorPro.tool.remove"));
 }
