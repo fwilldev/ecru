@@ -1,17 +1,3 @@
-<!--
-  Ecru README: landing-page draft.
-  TODO before publishing:
-  - Screenshots: add the chat (plan card in English), templates and LoRA training once there are good ones
-  - GitHub repo settings: description + topics (below), social preview = docs/assets/readme/banner.jpg
-
-  Repo description (About):
-    Free, open-source desktop studio for AI images and videos. Use Flux, Kling, Seedream, Veo and more from 40+ providers with your own API keys.
-  Topics:
-    ai-image-generation, ai-video-generation, text-to-image, image-to-video, lora-training,
-    ai-art, comfyui, openrouter, fal-ai, replicate, flux, kling, desktop-app, tauri, byok,
-    open-generative-ai-alternative, muapi-alternative, midjourney-alternative, krea-alternative, higgsfield-alternative, leonardo-ai-alternative
--->
-
 <p align="center">
   <img src="docs/assets/readme/banner.jpg" alt="Ecru: open-source AI image and video studio" width="100%">
 </p>
@@ -125,31 +111,6 @@ Ecru has its own layer editor, so you can fix a result without opening another p
   </tr>
 </table>
 
-## How Ecru compares
-
-|                           | **Ecru**                         | Online AI studios<br><sub>Krea, Higgsfield, Freepik, Leonardo, OpenArt</sub> | Single-vendor apps<br><sub>Midjourney, Runway, Pika</sub> | Local tools<br><sub>ComfyUI, Forge, Fooocus, InvokeAI, Draw Things</sub> |
-| ------------------------- | -------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Cost                      | Free; you pay providers directly | Monthly plan or credits                                                      | Monthly plan or credits                                   | Free                                                                     |
-| Models                    | 40+ providers, cloud and local   | The platform's selection                                                     | Mostly the vendor's own                                   | Whatever your GPU can run                                                |
-| Needs a strong GPU        | No                               | No                                                                           | No                                                        | Yes                                                                      |
-| Where your images live    | On your computer                 | In their cloud                                                               | In their cloud                                            | On your computer                                                         |
-| Getting started           | Add a key and type a prompt      | Easy                                                                         | Easy                                                      | Takes a while to learn                                                   |
-| Layer editor with AI      | Built in (alpha)                 | Depends on the platform                                                      | Limited                                                   | Some, e.g. InvokeAI                                                      |
-| Characters, LoRA training | Built in                         | Depends on the plan                                                          | Limited                                                   | Through extra tools or workflows                                         |
-| Open source               | Yes (MIT)                        | No                                                                           | No                                                        | Mostly yes                                                               |
-
-Ecru tries to be as easy to use as the online studios while letting you pick any model and pay API prices.
-
-### Looking for an alternative?
-
-- **Open Generative AI:** also a free, open-source studio, but every cloud model in it goes through one paid gateway, MuAPI, so you need a MuAPI key and pay MuAPI's prices. Ecru talks to 40+ providers directly, so you can pick the one that is cheapest or allows what you need, and switch at any time.
-- **Midjourney:** Midjourney runs its own models on a monthly plan. Ecru doesn't include Midjourney's models, but it gives you Flux, Seedream, Nano Banana, GPT Image, Ideogram and Recraft, and you pay per image instead of per month.
-- **Krea, Higgsfield, Freepik, Leonardo, OpenArt:** these also put many models in one place, but they sell access through plans and credits and keep your images in their cloud. Ecru does the same job with your own keys and a local library.
-- **Runway, Kling, Luma Dream Machine:** Ecru can use Runway, Kling and Luma video models through their APIs, next to Veo, Wan, Seedance and others, all on one timeline.
-- **ComfyUI, Automatic1111, Forge, Fooocus, InvokeAI, SwarmUI:** great if you have a strong GPU and like building workflows. Ecru needs neither, and it can still send jobs to your local ComfyUI.
-- **Draw Things, DiffusionBee:** these run models on your Mac. Ecru also runs on Windows and Linux and adds cloud models that are too big for a laptop.
-- **Civitai, Tensor.Art, SeaArt:** web generators with their own credit systems. Civitai is one of Ecru's providers, so you can generate there with your own key.
-
 ## FAQ
 
 **Is Ecru free?**
@@ -166,9 +127,6 @@ Macs with Apple Silicon, Windows (x64) and Linux (x64, as AppImage or .deb; Ubun
 
 **Do I need a powerful computer?**
 No. The providers do the generating in the cloud, so a normal Mac, Windows or Linux computer is enough. You only need a strong GPU to run image and video models or train LoRAs locally.
-
-**Is Ecru a good alternative to Open Generative AI, Midjourney, Krea or Higgsfield?**
-If you want many models in one app and would rather pay per generation than per month, yes. Unlike Open Generative AI, Ecru isn't tied to a single API gateway: you add keys for the providers you like. Ecru doesn't run Midjourney's own models, though.
 
 **Is my data private?**
 Your images, prompts and API keys are stored on your computer. Ecru has no account system and no tracking. A prompt goes only to the provider you send it to.
