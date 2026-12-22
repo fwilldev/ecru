@@ -329,6 +329,62 @@ check(
   "undo gives the box back",
 );
 
+/* 5b. Mouse and arrow keys inside a box, ⌘↵, sliders of the panel */
+await p.mouse.dblclick(...(await spot(0.5, 0.9)));
+await pause(600);
+await p.mouse.click(...(await spot(0.3, 0.9)));
+await pause();
+const low = (await st()).edit.start;
+await key("ArrowUp");
+const up = (await st()).edit.start;
+await key("ArrowDown");
+check(
+  up < low && (await st()).edit.start === low,
+  `up and down keep the column (${low} → ${up} → ${low})`,
+);
+await pause(500);
+await drag(await spot(0.1, 0.9), await spot(0.35, 0.9));
+s = await st();
+check(s.edit.end - s.edit.start > 3 && !s.edit.back, "dragging selects characters");
+await pause(500);
+await p.mouse.click(...(await spot(0.3, 0.9)), { clickCount: 3 });
+await pause();
+s = await st();
+check(
+  s.edit.start === 0 && s.edit.end === s.layer.text.text.length,
+  "triple click selects the paragraph",
+);
+const slide = async (label) => {
+  const thumb = props.getByRole("slider", { name: label, exact: true });
+  await thumb.focus();
+  await p.keyboard.press("ArrowRight");
+  await pause(80);
+};
+await props.getByRole("checkbox", { name: "Automatic line height" }).click();
+for (const l of [
+  "Tracking",
+  "Line height",
+  "Baseline shift",
+  "Horizontal scale",
+  "Space after paragraph",
+])
+  await slide(l);
+o = await text();
+check(
+  o.letter_spacing > 0 &&
+    o.line_height > 1.2 &&
+    o.baseline_shift > 0 &&
+    o.h_scale === 101 &&
+    o.paragraph_spacing > 0,
+  "tracking, line height, baseline shift, width and paragraph spacing sliders",
+);
+await p.locator("[data-canvas-text]").focus();
+await key("Meta+Enter");
+check((await st()).edit === null, "⌘↵ commits");
+await key("Meta+z");
+check((await text()).line_height === undefined, "all of it was one undo step");
+await key("v");
+
 /* 6. Point text with the Move tool: box hugs, corner scales the size, double click edits */
 await p.mouse.click(...(await spot(0.5, 0.5)));
 await p.locator(".edp-layer-name", { hasText: "Hello" }).click();
@@ -345,6 +401,12 @@ check(
   `corner drag changes the font size (× ${(s.layer.text.size_pct / size0).toFixed(2)})`,
 );
 await shot("7-move-scale");
+await p.keyboard.down("Shift");
+const [ex, ey] = await spot(1, 1);
+await drag([ex, ey], [ex + 60, ey]);
+await p.keyboard.up("Shift");
+check((await text()).h_scale > 105, "Shift with a corner stretches the letters");
+await key("Meta+z");
 // Turn it, then type in the turned text.
 await p.evaluate(() => {
   const store = window.ecruEditor.store();
