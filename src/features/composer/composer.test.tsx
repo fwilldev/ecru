@@ -3,7 +3,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import { TooltipProvider } from "../../components";
-import { actions, getState } from "../../data/store";
+import type { Asset } from "../../data/assets";
+import { actions, composedInput, currentModel, getState } from "../../data/store";
+import { presetImage } from "../../presets/PresetImage";
+import { STARTER } from "../../presets/presets";
 import { CommandPalette } from "../../shell/command-palette";
 import { Composer } from "./Composer";
 
@@ -78,5 +81,67 @@ describe("merged models", () => {
     // The timeline fixture still picks by an offer's name.
     act(() => actions.setModel("Flux Kontext Pro"));
     expect(getState().composer.modelKey).toBe("image:flux kontext pro");
+  });
+});
+
+describe("references", () => {
+  const image = (id: string) => ({
+    ...(getState().assets.find((a) => a.kind === "image" && a.status === "done") as Asset),
+    id,
+  });
+
+  it("sorts the gaps away, moves mentions along and names the images in the request", () => {
+    act(() => actions.setScenario("sample"));
+    act(() => actions.setModality("image"));
+    act(() => actions.setTask("edit"));
+    act(() => actions.setModel("image:seedream 4"));
+    getState().assets.push(image("ref-a"), image("ref-c"));
+    act(() => actions.composer({ slots: ["ref-a", null, "ref-c", null], prompt: "" }));
+    render(
+      <TooltipProvider>
+        <Composer onCollapse={() => undefined} />
+      </TooltipProvider>,
+    );
+    // "@" offers the filled slots with their slot numbers.
+    const prompt = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Prompt" });
+    fireEvent.change(prompt, { target: { value: "wear @", selectionStart: 6 } });
+    fireEvent.click(screen.getByRole("option", { name: "Image 3" }));
+    expect(getState().composer.prompt).toBe("wear Image 3 ");
+
+    fireEvent.click(screen.getByRole("button", { name: "Auto Sort" }));
+    expect(getState().composer.slots).toEqual(["ref-a", "ref-c", null, null]);
+    expect(getState().composer.prompt).toBe("wear Image 2 ");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Auto Sort" }).disabled).toBe(
+      true,
+    );
+
+    act(() => actions.setRefUse("ref-a", "person"));
+    const model = currentModel(getState());
+    if (!model) throw new Error("no model");
+    expect(composedInput(getState(), model).prompt).toMatch(
+      /^Reference images: .*1.* = the person\. wear .*2/i,
+    );
+    act(() => actions.setAutoRefs(false));
+    expect(composedInput(getState(), model).prompt).toMatch(/^wear /);
+    act(() => actions.setAutoRefs(true));
+  });
+});
+
+describe("presets", () => {
+  it("has a picture for every starter and combines categories in one gallery", () => {
+    for (const p of STARTER) expect(presetImage(p.name), p.name).toBeTruthy();
+    act(() => actions.composer({ shot: undefined, filter: undefined, style: undefined }));
+    render(
+      <TooltipProvider>
+        <Composer onCollapse={() => undefined} />
+      </TooltipProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Shot: None" }));
+    fireEvent.click(screen.getByRole("button", { name: "Full body" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search presets" }), {
+      target: { value: "vhs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "VHS" }));
+    expect(getState().composer).toMatchObject({ shot: "shot_full_body", filter: "filter_vhs" });
   });
 });

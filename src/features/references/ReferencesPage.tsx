@@ -24,6 +24,7 @@ import {
   type Reference,
   type ReferenceKind,
 } from "../../core";
+import { PresetImage } from "../../presets/PresetImage";
 import { actions, live, presetsOf, useStudio } from "../../data/store";
 import type { TKey } from "../../i18n";
 import {
@@ -423,30 +424,32 @@ function PresetsTab({ onEdit }: { onEdit: (p: Preset | "new") => void }) {
           {groups[c].length === 0 ? (
             <p className="fg-3 t-meta">{t("presets.noneInGroup")}</p>
           ) : (
-            <ul className="ref-list">
+            <ul className="preset-cards">
               {groups[c].map((p) => (
-                <li key={p.name} className="ref-row preset-row">
-                  <div className="ref-info">
-                    <p className="t-strong">{p.label}</p>
-                    <p className="t-mono fg-3 t-meta">{p.name}</p>
-                    <p className="fg-2 t-meta">{p.text}</p>
-                  </div>
-                  <div className="ref-actions">
-                    <IconButton
-                      size="sm"
-                      label={t("presets.edit")}
-                      icon={<Pencil />}
-                      onClick={() => onEdit(p)}
-                    />
-                    <DeleteButton
-                      label={t("presets.delete")}
-                      confirm={t("presets.deleteConfirm", { name: p.label })}
-                      onConfirm={() =>
-                        snippetDelete(p.name)
-                          .then(() => live.loadPresets())
-                          .catch(fail(t("presets.saveFailed")))
-                      }
-                    />
+                <li key={p.name} className="preset-card preset-play">
+                  <PresetImage preset={p} />
+                  <div className="preset-card-body">
+                    <div className="preset-card-head">
+                      <span className="t-strong">{p.label}</span>
+                      <IconButton
+                        size="sm"
+                        label={t("presets.edit")}
+                        icon={<Pencil />}
+                        onClick={() => onEdit(p)}
+                      />
+                      <DeleteButton
+                        label={t("presets.delete")}
+                        confirm={t("presets.deleteConfirm", { name: p.label })}
+                        onConfirm={() =>
+                          snippetDelete(p.name)
+                            .then(() => live.loadPresets())
+                            .catch(fail(t("presets.saveFailed")))
+                        }
+                      />
+                    </div>
+                    <p className="fg-2 t-meta" title={p.text}>
+                      {p.text}
+                    </p>
                   </div>
                 </li>
               ))}

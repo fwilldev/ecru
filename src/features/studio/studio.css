@@ -165,6 +165,102 @@
   color: var(--fg-2);
 }
 
+.slot-no {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 20px;
+  padding: 0 5px;
+  background: var(--bg-0-a70);
+  color: var(--fg);
+  font-size: var(--text-label);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.slot-no:hover {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.slot-no svg {
+  width: 10px;
+  height: 10px;
+}
+.slot-use {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-stretch: var(--stretch-ui);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.slot-use span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot-use svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.slot-use.is-set,
+.slot-use:hover {
+  color: var(--fg);
+}
+.mentions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  padding: var(--sp-1);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-0);
+  animation: ecru-rise-in var(--dur-fast) var(--ease-out);
+}
+.mention {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2) 2px 2px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.mention[aria-selected="true"] {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+.mention img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+}
+.ref-line .phrase-text {
+  flex-basis: 100%;
+  overflow: visible;
+  white-space: normal;
+}
+.ref-lost {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  color: var(--warn);
+}
+.ref-lost svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
 .lora-pick {
   display: flex;
   flex-direction: column;
@@ -256,12 +352,6 @@
   color: var(--fg-2);
 }
 
-.preset-group + .preset-group {
-  margin-top: var(--sp-3);
-}
-.preset-group .field-head {
-  margin-bottom: var(--sp-1);
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1802,227 +1892,6 @@ span.chip {
   margin-top: 2px;
   font-size: 10px;
   color: var(--warn);
-}
-
-/* Tools page (Phase 9). */
-.tool-nav svg {
-  flex: none;
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  color: var(--fg-3);
-}
-.tool-nav span:first-of-type {
-  flex: 1;
-}
-.tool-hint {
-  margin-top: var(--sp-2);
-}
-.tool-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-.tool-head {
-  align-items: flex-start;
-  white-space: normal;
-}
-.tool-body {
-  flex: 1;
-  min-height: 0;
-}
-.tool-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  max-width: 640px;
-  padding: var(--sp-4) var(--sp-6);
-}
-.tool-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--sp-3);
-}
-.tool-row > .field {
-  flex: 1;
-  min-width: 160px;
-}
-.tool-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding-top: var(--sp-2);
-  border-top: 1px solid var(--line);
-}
-.tool-warn {
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--warn);
-  color: var(--warn);
-}
-.tool-result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  max-width: 640px;
-  padding: 0 var(--sp-6) var(--sp-6);
-}
-.tool-thumb {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  overflow: hidden;
-  background: var(--bg-0);
-  border: 1px solid var(--line);
-}
-.tool-thumb img,
-.tool-thumb video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.tool-thumb svg {
-  width: var(--icon);
-  height: var(--icon);
-  color: var(--fg-3);
-}
-.tool-thumb.is-large {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-}
-.tool-thumb.is-running {
-  width: 100%;
-  height: 160px;
-  border-style: dashed;
-}
-.asset-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 64px;
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px dashed var(--line-strong);
-}
-.asset-pick > .t-meta {
-  flex: 1;
-}
-.asset-pick-name {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.asset-pick-name span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.asset-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  align-items: flex-start;
-}
-.asset-list .asset-pick {
-  align-self: stretch;
-}
-.picker-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: var(--sp-2);
-  max-height: 52vh;
-  overflow-y: auto;
-  margin-top: var(--sp-3);
-}
-.picker-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  cursor: pointer;
-  text-align: left;
-}
-.picker-cell .tool-thumb {
-  width: 100%;
-  height: 96px;
-}
-.picker-cell:hover .tool-thumb {
-  border-color: var(--fg);
-}
-.picker-cell .t-mono {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
-}
-.trim {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-.trim video {
-  width: 100%;
-  max-height: 280px;
-  background: var(--bg-0);
-}
-.chain-step,
-.chain-run {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-3);
-  border: 1px solid var(--line);
-}
-.chain-run {
-  margin: 0 var(--sp-6) var(--sp-3) 0;
-}
-.chain-step-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.chain-list {
-  display: flex;
-  flex-direction: column;
-}
-.chain-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.chain-row .facet {
-  flex: 1;
-}
-.chain-states {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.chain-states li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 28px;
-}
-.chain-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chain-error {
-  flex-basis: 100%;
-  color: var(--err);
 }
 
 /* "Blur all results" (Settings › Content): a CSS filter on the already decoded thumbnail. */

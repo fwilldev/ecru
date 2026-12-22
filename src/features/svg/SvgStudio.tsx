@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   useEffect,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
   FileUp,
   PenTool,
   Save,
+  Shapes,
   Sparkles,
   Trash2,
   Undo2,
@@ -26,7 +28,6 @@ import {
   Field,
   IconButton,
   Input,
-  ScrollArea,
   Segmented,
   Select,
   Slider,
@@ -39,11 +40,13 @@ import {
 } from "../../components";
 import { assetImport, llmCancel, llmChat, type LlmMessage } from "../../core";
 import { formatUsd } from "../../catalog/price";
+import type { Asset } from "../../data/assets";
 import { actions, useStudio } from "../../data/store";
 import { TaskChoice } from "../prompt-ai/TaskChoice";
 import { aiState, choiceFor, loadAi, useAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { inspect } from "../tools/inspect";
+import { ToolShell } from "../tools/stage";
 import {
   svgApply,
   svgApplyAnswer,
@@ -148,7 +151,8 @@ export function SvgStudio({
 }: {
   prefill: { ids: string[]; tool: string } | null;
   pickImage: (id: string | null, onChange: (id: string | null) => void) => ReactNode;
-  modelTool: ReactNode;
+  /** The catalog form for vector models; hands over each finished result. */
+  modelTool: (onResult: (a: Asset) => void) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>(prefill?.tool === "vectorize" ? "vectorize" : "create");
@@ -187,58 +191,63 @@ export function SvgStudio({
   const startNew = (doc: SvgDoc, source: Work["source"], prompt: string) =>
     setWork({ doc, original: doc, history: [], parentId: null, source, prompt });
 
+  const editor = useEditor(work, setWork);
+  const modes = [
+    { value: "create", icon: <Sparkles /> },
+    { value: "model", icon: <Shapes /> },
+    { value: "vectorize", icon: <Wand2 /> },
+    { value: "import", icon: <FileUp /> },
+  ] as const;
+
   return (
-    <div className="tool-page">
-      <div className="lib-head tool-head">
-        <div>
-          <h1 className="t-page">{t("svg.title")}</h1>
-          <p className="t-meta fg-3">{t("svg.body")}</p>
-        </div>
+    <ToolShell
+      title={t("svg.title")}
+      body={t("svg.body")}
+      stage={
+        editor?.stage ?? (
+          <EmptyState
+            icon={<PenTool />}
+            title={t(loading ? "svg.loading" : "svg.emptyTitle")}
+            body={t("svg.emptyBody")}
+            compact
+          />
+        )
+      }
+      side={editor?.side}
+    >
+      <div className="mode-grid" role="radiogroup" aria-label={t("svg.start")}>
+        {modes.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.value}
+            className="mode-tile"
+            onClick={() => setMode(m.value)}
+          >
+            {m.icon}
+            <span className="t-strong">{t(`svg.mode.${m.value}`)}</span>
+            <span className="t-meta fg-3">{t(`svg.modeBody.${m.value}`)}</span>
+          </button>
+        ))}
       </div>
-      <ScrollArea className="tool-body">
-        <div className="svg-studio">
-          <div className="tool-form svg-source">
-            <Segmented
-              value={mode}
-              onValueChange={(v) => setMode(v as Mode)}
-              options={(["create", "model", "vectorize", "import"] as const).map((m) => ({
-                value: m,
-                label: t(`svg.mode.${m}`),
-              }))}
-            />
-            {mode === "create" && (
-              <CreatePanel onResult={(doc, prompt) => startNew(doc, "llm", prompt)} />
-            )}
-            {mode === "model" && (
-              <div className="svg-model">
-                <p className="t-meta fg-3">{t("svg.modelHint")}</p>
-                {modelTool}
-              </div>
-            )}
-            {mode === "vectorize" && (
-              <VectorizePanel
-                initial={prefill?.tool === "vectorize" ? (prefill.ids[0] ?? null) : null}
-                pickImage={pickImage}
-                onDone={openAsset}
-              />
-            )}
-            {mode === "import" && <ImportPanel onDone={openAsset} />}
-          </div>
-          {work ? (
-            <Editor work={work} setWork={setWork} />
-          ) : (
-            <div className="svg-empty">
-              <EmptyState
-                icon={<PenTool />}
-                title={t(loading ? "svg.loading" : "svg.emptyTitle")}
-                body={t("svg.emptyBody")}
-                compact
-              />
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-    </div>
+      {mode === "create" && (
+        <CreatePanel onResult={(doc, prompt) => startNew(doc, "llm", prompt)} />
+      )}
+      {mode === "model" &&
+        modelTool((a) => {
+          if (a.kind === "svg") openAsset(a.id);
+          else toast({ tone: "warn", title: t("svg.notVector") });
+        })}
+      {mode === "vectorize" && (
+        <VectorizePanel
+          initial={prefill?.tool === "vectorize" ? (prefill.ids[0] ?? null) : null}
+          pickImage={pickImage}
+          onDone={openAsset}
+        />
+      )}
+      {mode === "import" && <ImportPanel onDone={openAsset} />}
+    </ToolShell>
   );
 }
 
@@ -296,9 +305,23 @@ function CreatePanel({ onResult }: { onResult: (doc: SvgDoc, prompt: string) => 
           />
         )}
       </Field>
+      <div className="chips">
+        {(["boat", "badge", "pattern"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            className="chip"
+            onClick={() => setIdea(t(`svg.ideas.${k}.text`))}
+          >
+            {t(`svg.ideas.${k}.label`)}
+          </button>
+        ))}
+      </div>
       <Field label={t("svg.style")}>
-        {() => (
-          <Segmented
+        {(id) => (
+          <Select
+            id={id}
+            aria-label={t("svg.style")}
             value={style}
             onValueChange={(v) => setStyle(v as Style)}
             options={STYLES.map((s) => ({ value: s, label: t(`svg.styles.${s}`) }))}
@@ -486,13 +509,19 @@ function ImportPanel({ onDone }: { onDone: (assetId: string) => void }) {
   );
 }
 
-function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => void }) {
+type Backdrop = "checker" | "light" | "dark";
+
+/** Stage and side panel of the open document, or null while nothing is open. */
+function useEditor(work: Work | null, setWork: (w: Work | null) => void) {
   const { t } = useTranslation();
   const project = useStudio((s) => s.project);
-  const { doc } = work;
   const [selected, setSelected] = useState<string[]>([]);
   const [view, setView] = useState<"after" | "before">("after");
+  const [tab, setTab] = useState("palette");
+  const [backdrop, setBackdrop] = useState<Backdrop>("checker");
   const [busy, setBusy] = useState(false);
+  if (!work) return null;
+  const { doc } = work;
   const changed = work.history.length > 0;
 
   const push = (next: SvgDoc) => {
@@ -536,7 +565,11 @@ function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => vo
   const pick = (e: MouseEvent<HTMLImageElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     void svgHit(doc.code, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height).then(
-      (key) => setSelected(key ? (e.shiftKey ? [...new Set([...selected, key])] : [key]) : []),
+      (key) => {
+        setSelected(key ? (e.shiftKey ? [...new Set([...selected, key])] : [key]) : []);
+        // AI edit works on the selection too, so a pick leaves that tab open.
+        if (key && tab !== "ai") setTab("elements");
+      },
       () => undefined,
     );
   };
@@ -544,19 +577,9 @@ function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => vo
   const shown = view === "before" ? work.original : doc;
   const root = doc.elements[0]?.key ?? "@0";
 
-  return (
-    <div className="svg-editor">
-      <div className="svg-bar">
-        <span className="t-mono fg-2">
-          {t("svg.info", {
-            w: Math.round(doc.info.width),
-            h: Math.round(doc.info.height),
-            n: doc.info.elements,
-            kb: (doc.info.bytes / 1024).toFixed(1),
-          })}
-        </span>
-        {doc.cleaned && <Badge tone="warn">{t("svg.cleanedShort")}</Badge>}
-        <span className="spacer" />
+  const stage = (
+    <>
+      <div className="stage-bar">
         {changed && (
           <Segmented
             value={view}
@@ -567,6 +590,16 @@ function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => vo
             ]}
           />
         )}
+        <Segmented
+          aria-label={t("svg.backdrop")}
+          value={backdrop}
+          onValueChange={(v) => setBackdrop(v as Backdrop)}
+          options={(["checker", "light", "dark"] as const).map((v) => ({
+            value: v,
+            label: t(`svg.backdrops.${v}`),
+          }))}
+        />
+        <span className="spacer" />
         <IconButton label={t("svg.undo")} icon={<Undo2 />} disabled={!changed} onClick={undo} />
         <Button
           variant="primary"
@@ -583,18 +616,37 @@ function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => vo
           </Button>
         )}
       </div>
-      <div className="svg-stage" key={shown.preview.length}>
-        <img
-          src={shown.preview}
-          alt={t("svg.previewAlt")}
-          draggable={false}
-          onClick={view === "after" ? pick : undefined}
-          style={{ aspectRatio: `${doc.info.width} / ${doc.info.height}` }}
-        />
+      <div className="stage-view">
+        <div className={cx("svg-stage", `is-${backdrop}`)} key={shown.preview.length}>
+          <img
+            src={shown.preview}
+            alt={t("svg.previewAlt")}
+            draggable={false}
+            onClick={view === "after" ? pick : undefined}
+            style={{ "--ar": doc.info.width / doc.info.height } as CSSProperties}
+          />
+        </div>
       </div>
-      <p className="t-meta fg-3">{t("svg.pickHint")}</p>
+      <div className="stage-foot t-meta fg-3">
+        <span className="t-mono fg-2">
+          {t("svg.info", {
+            w: Math.round(doc.info.width),
+            h: Math.round(doc.info.height),
+            n: doc.info.elements,
+            kb: (doc.info.bytes / 1024).toFixed(1),
+          })}
+        </span>
+        {doc.cleaned && <Badge tone="warn">{t("svg.cleanedShort")}</Badge>}
+        <span className="spacer" />
+        <span>{t("svg.pickHint")}</span>
+      </div>
+    </>
+  );
+  const side = (
+    <div className="svg-side">
       <Tabs
-        defaultValue="palette"
+        value={tab}
+        onValueChange={setTab}
         tabs={[
           {
             value: "palette",
@@ -629,6 +681,7 @@ function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => vo
       />
     </div>
   );
+  return { stage, side };
 }
 
 function PalettePanel({ doc, apply }: { doc: SvgDoc; apply: (ops: SvgOp[]) => Promise<void> }) {

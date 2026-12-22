@@ -53,6 +53,8 @@ interface XUi {
   accept?: string[];
   step?: number;
   affects_price?: boolean;
+  /** On the prompt: per media field, how the model addresses item `{index}`. */
+  reference_tokens?: Record<string, string>;
 }
 
 export interface RawTier {
@@ -472,6 +474,10 @@ export function toCatalogModel(
   let safetyField: string | undefined;
   let lora: LoraSupport | undefined;
 
+  const tokens = Object.assign(
+    {},
+    ...props.map(([, p]) => p["x-ui"]?.reference_tokens ?? {}),
+  ) as Record<string, string>;
   const fixed: Record<string, unknown> = {};
   for (const [name, p] of props) {
     const ui = p["x-ui"] ?? {};
@@ -513,6 +519,7 @@ export function toCatalogModel(
       if (list) slot.list = true;
       if (required.includes(name)) slot.required = true;
       if (kind === "image") slot.roles = [imageRole(name, entry.modality)];
+      if (tokens[name]?.includes("{index}")) slot.token = tokens[name];
       Object.assign(slot, p["x-ecru"]);
       const key = kind === "image" ? "images" : kind === "video" ? "videos" : "audio";
       (media[key] ??= []).push(slot);

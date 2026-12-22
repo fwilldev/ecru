@@ -38,22 +38,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The collapsible Advanced section already ends with a rule. */
-.hires-form .tool-actions {
-  border-top: 0;
-}
-.hires-drop {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-.hires-drop[data-over] {
-  outline: 1px dashed var(--line-strong);
-  outline-offset: 4px;
-}
 .hires-popover {
   width: min(440px, 92vw);
   max-height: 70vh;
   overflow: auto;
   padding: var(--sp-4);
+}
+.hires-height .seg {
+  flex-wrap: nowrap;
+}
+.hires-height .seg-item {
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+.hires-form .section {
+  padding-inline: 0;
+}
+/* Credits read before the actions, which stay last (and stick to a tool panel's bottom). */
+.hires-form .tool-actions {
+  order: 1;
 }

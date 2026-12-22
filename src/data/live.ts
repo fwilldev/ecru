@@ -2,6 +2,7 @@
  * Router data → the UI's `Asset` records. The Rust core merges router jobs, assets and the thread roles
  * from app.db (`LibraryItem`); this adds what the catalog knows (display name, content level, task).
  */
+import { withoutRefLine } from "./refs";
 import type { CatalogModel, ContentLevel, ImageRole, Task } from "../catalog/types";
 import { mediaUrl, type LibraryItem, type RouterJob } from "../core";
 import type { Asset, AssetRef, Ratio } from "./assets";
@@ -75,7 +76,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     a?.prompt ??
     "";
   const presets = [...String(rawPrompt).matchAll(SNIPPET)].map((m) => m[1] ?? "");
-  const prompt = String(rawPrompt).replace(SNIPPET, "").replace(/\s+/g, " ").trim();
+  const prompt = withoutRefLine(String(rawPrompt).replace(SNIPPET, "").replace(/\s+/g, " ").trim());
   const negative = model?.controls.find((c) => c.kind === "negative")?.field;
   const width = a?.width ?? 0;
   const height = a?.height ?? 0;

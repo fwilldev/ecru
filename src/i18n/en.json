@@ -389,8 +389,8 @@
     "tagsPlaceholder": "hero shot, night, keep"
   },
   "tools": {
-    "local": "Local · ffmpeg",
-    "provider": "Provider tools",
+    "local": "Local",
+    "provider": "AI models",
     "providerBody": "A catalog model for this task; the result lands in the current project with a thread to its input.",
     "inputKind": "Input media",
     "kind": {
@@ -401,7 +401,7 @@
     "noProviderTools": "No provider with a key offers a tool task (upscale, background removal, lip sync).",
     "noProviderTool": "No provider offers {{task}} yet.",
     "noModels": "No model for this tool",
-    "addClip": "Add clip",
+    "addClip": "Add a clip",
     "aspect": "Aspect ratio",
     "choose": "Choose",
     "clear": "Remove",
@@ -425,27 +425,36 @@
     },
     "start": "Start",
     "end": "End",
-    "trimPick": "Pick a video to trim.",
     "overlay": {
       "x": "Left",
       "y": "Top",
-      "width": "Width"
+      "width": "Width",
+      "position": "Position",
+      "hint": "Drag the overlay on the picture to place it, drag its corner to size it.",
+      "drag": "Drag to move",
+      "resize": "Drag to resize",
+      "anchor": "{{v}}, {{h}}",
+      "h0": "left",
+      "h1": "centre",
+      "h2": "right",
+      "v0": "Top",
+      "v1": "Middle",
+      "v2": "Bottom"
     },
     "free": "Runs locally, free.",
     "run": "Run",
     "model": "Model",
-    "inputField": "Input · {{field}}",
     "inspect": "Open in Inspector",
     "result": "Result",
     "priceQuote": "{{price}} (quote)",
     "priceEstimate": "≈ {{price}}",
     "priceUnknown": "Price unknown",
     "pick": {
-      "image": "An image",
-      "video": "A video",
-      "visual": "An image or a video",
-      "sound": "A video whose sound is used",
-      "audio": "An audio file"
+      "image": "Drop or choose an image",
+      "video": "Drop or choose a video",
+      "visual": "Drop or choose an image or a video",
+      "sound": "Drop or choose a video whose sound is used",
+      "audio": "Drop or choose an audio file"
     },
     "param": {
       "asset_id": "Input",
@@ -458,31 +467,89 @@
     "op": {
       "extract_frame": {
         "title": "Extract frame",
-        "body": "Takes the first, last or any frame of a video as an image."
+        "body": "Takes the first, last or any frame of a video as an image.",
+        "run": "Extract frame"
       },
       "reframe": {
         "title": "Reframe",
-        "body": "Changes the aspect ratio by cropping (centered) or padding with black bars."
+        "body": "Changes the aspect ratio by cropping (centered) or padding with black bars.",
+        "run": "Reframe"
       },
       "trim": {
         "title": "Trim",
-        "body": "Cuts a clip to the part between start and end."
+        "body": "Cuts a clip to the part between start and end.",
+        "run": "Trim clip"
       },
       "concat": {
-        "title": "Concat clips",
-        "body": "Joins two or more clips; the first clip's size wins, the others are letterboxed."
+        "title": "Join clips",
+        "body": "Joins two or more clips; the first clip's size wins, the others are letterboxed.",
+        "run": "Join clips"
       },
       "overlay": {
         "title": "Overlay",
-        "body": "Draws an image (a logo or packshot, PNG transparency kept) onto an image or video."
+        "body": "Draws an image (a logo or packshot, PNG transparency kept) onto an image or video.",
+        "run": "Add overlay"
       },
       "mux_audio": {
-        "title": "Mux audio",
-        "body": "Puts the sound of another clip under a video, cut or padded to its length."
+        "title": "Replace sound",
+        "body": "Puts the sound of another clip under a video, cut or padded to its length.",
+        "run": "Replace sound"
       }
     },
-    "vector": "Vector",
-    "vectorNav": "Vector studio"
+    "vectorNav": "Vector studio",
+    "freeTag": "Free",
+    "studios": "Studios",
+    "size": "{{w}} × {{h}}",
+    "fromLibrary": "From library",
+    "fromComputer": "From this computer…",
+    "down": "Down",
+    "optional": "optional",
+    "slotN": "{{name}} {{n}}",
+    "compare": "Compare before and after",
+    "before": "Before",
+    "after": "After",
+    "view": "View",
+    "preview": "Input",
+    "reuse": "Use as input",
+    "play": "Play",
+    "pause": "Pause",
+    "position": "Position",
+    "timeOf": "{{at}} / {{end}} s",
+    "totalSeconds": "{{n}} s in total",
+    "keeps": "The part that stays",
+    "startHere": "Start here",
+    "endHere": "End here",
+    "frameHint": "Or move the time line under the video to any frame.",
+    "dropHint": "Drop it here, paste it, or choose one.",
+    "drop": {
+      "image": "Start with an image",
+      "video": "Start with a video",
+      "visual": "Start with an image or a video",
+      "sound": "Start with a video that has sound",
+      "audio": "Start with an audio file"
+    },
+    "modeHint": {
+      "crop": "Cuts off what does not fit, centred.",
+      "pad": "Keeps the whole picture and adds black bars."
+    },
+    "task": {
+      "upscale": {
+        "title": "Upscale",
+        "body": "Makes an image or a video larger and sharper."
+      },
+      "bg_remove": {
+        "title": "Cutout",
+        "body": "Removes the background and keeps the subject."
+      },
+      "lipsync": {
+        "title": "Lipsync",
+        "body": "Makes a face speak the sound of another clip."
+      },
+      "interpolate": {
+        "title": "Interpolate",
+        "body": "Adds frames in between for smoother motion."
+      }
+    }
   },
   "references": {
     "emptyTitle": "No references yet",
@@ -927,7 +994,6 @@
     "shot": "Shot",
     "filter": "Filter",
     "style": "Style",
-    "cameraField": "model field",
     "manage": "Manage presets",
     "new": "New preset",
     "edit": "Edit preset",
@@ -977,7 +1043,16 @@
       "style_anime": "Anime",
       "style_watercolor": "Watercolor",
       "style_product": "Product"
-    }
+    },
+    "choose": "{{category}}: {{name}}",
+    "none": "None",
+    "clear": "Remove {{name}}",
+    "clearAll": "Clear all",
+    "search": "Search presets",
+    "noMatch": "No preset matches",
+    "addsText": "Adds: {{text}}",
+    "fieldHint": "Sets this model's camera field to “{{value}}”.",
+    "galleryHint": "Pick one per category; they combine. Click again to remove."
   },
   "subscriptions": {
     "loadFailed": "Could not read the sign-in state",
@@ -1267,7 +1342,16 @@
     "outfitAny": "Any clothing",
     "outfitWear": "Outfit",
     "outfitWearing": "+ wearing {{text}}",
-    "useCharacterLora": "Use {{name}} LoRA"
+    "useCharacterLora": "Use {{name}} LoRA",
+    "autoSort": "Auto Sort",
+    "autoSortHint": "Close the gaps between references. Mentions in the prompt follow their image.",
+    "promptMention": "Describe what to generate. Type @ to mention an image.",
+    "mention": "Mention a reference image",
+    "mentionInsert": "Insert “{{name}}” into the prompt",
+    "mentionLost": "The prompt mentions an image that is not there: {{names}}",
+    "autoRefs": "Name images",
+    "refUse": "What is this image for?",
+    "slotNo": "Image {{n}}"
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",
@@ -2229,19 +2313,18 @@
     "title": "Chains",
     "nav": "Chain builder",
     "body": "Steps run one after another; each uses an earlier result. Every result lands in the project with threads.",
-    "name": "Chain name",
+    "name": "Name",
     "untitled": "Untitled chain",
-    "starter": "Start from template",
     "step": "Step {{n}}",
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps",
-    "addStep": "Add generation",
-    "addConcat": "Add concat",
+    "addStep": "Add step",
+    "addConcat": "Join clips",
     "removeStep": "Remove step",
-    "input": "Input",
+    "input": "Starts from",
     "join": "Clips to join",
     "fromText": "Text only",
-    "fromStep": "Result of step {{n}}",
+    "fromStep": "Image of step {{n}}",
     "fromLastFrame": "Last frame of step {{n}}",
     "pickModel": "Pick a model",
     "run": "Run chain",
@@ -2278,6 +2361,36 @@
       "prompt": "Step {{n}} needs a prompt.",
       "concatTwo": "Step {{n}}: pick at least two clips.",
       "concatVideos": "Step {{n}}: only earlier video steps can be joined."
+    },
+    "templates": "Templates",
+    "noSaved": "Saved chains appear here.",
+    "insert": "Insert a step here",
+    "up": "Move up",
+    "down": "Move down",
+    "copy": "Duplicate step",
+    "settings": "Settings",
+    "free": "free",
+    "progress": "Progress",
+    "joinHint": "Joined in the order of the steps.",
+    "promptMove": "Describe what happens with the image",
+    "kind": {
+      "image": "Image",
+      "video": "Video",
+      "concat": "Join clips"
+    },
+    "template": {
+      "clip": {
+        "title": "Image to clip",
+        "body": "Make an image, then animate it."
+      },
+      "retouch": {
+        "title": "Image, edit, clip",
+        "body": "Make an image, change it, then animate the result."
+      },
+      "story": {
+        "title": "Long clip",
+        "body": "An image, two clips that continue each other, joined."
+      }
     }
   },
   "partner": {
@@ -2488,18 +2601,17 @@
   },
   "svg": {
     "title": "Vector studio",
-    "body": "Draw SVGs with a text model or a vector model, vectorize images, import files, then edit colours, texts and elements. Every SVG is sanitized before it is stored or shown.",
+    "body": "Draw, vectorize or open an SVG, then edit colours, texts and shapes. Unsafe parts are always removed.",
     "mode": {
-      "create": "Text model",
+      "create": "Describe it",
       "model": "Vector model",
       "vectorize": "Vectorize",
-      "import": "Import"
+      "import": "Open a file"
     },
-    "modelHint": "Image models that return SVG (Recraft Vector, Ideogram Vector). The result lands in the library as a vector asset; open it with Edit vector.",
     "openFailed": "Could not open the SVG",
     "loading": "Opening…",
-    "emptyTitle": "No vector open",
-    "emptyBody": "Create, vectorize or import an SVG, or open one from the Inspector with Edit vector.",
+    "emptyTitle": "Nothing open yet",
+    "emptyBody": "Pick a way to start on the left. The drawing appears here, ready to edit.",
     "cleaned": "Unsafe parts were removed (scripts, handlers, external links or unsupported elements).",
     "cleanedShort": "Sanitized",
     "invalid": "The answer is not a usable SVG",
@@ -2528,9 +2640,9 @@
       "lineart": "Black and white. For line art, scans and sketches."
     },
     "presets": {
-      "logo": "Logo / flat colour",
+      "logo": "Logo",
       "illustration": "Illustration",
-      "lineart": "B&W / line art"
+      "lineart": "Line art"
     },
     "colors": "Colours",
     "speckle": "Filter speckle",
@@ -2608,7 +2720,35 @@
     "exportHint": "Saved to the Downloads folder.",
     "exportName": "ecru-vector",
     "exported": "Exported",
-    "exportFailed": "Export failed"
+    "exportFailed": "Export failed",
+    "modeBody": {
+      "create": "A text model writes the SVG",
+      "model": "Recraft, Ideogram and others",
+      "vectorize": "Turn an image into shapes",
+      "import": "Edit an SVG you have"
+    },
+    "start": "How to start",
+    "notVector": "The model returned a pixel image, not a vector. It is in the library.",
+    "backdrop": "Background",
+    "backdrops": {
+      "checker": "Grid",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "ideas": {
+      "boat": {
+        "label": "Icon",
+        "text": "A minimal paper boat icon in navy and cream"
+      },
+      "badge": {
+        "label": "Badge",
+        "text": "A round badge with a mountain, a rising sun and the text SUMMIT below"
+      },
+      "pattern": {
+        "label": "Pattern",
+        "text": "A seamless pattern of overlapping quarter circles in three colours"
+      }
+    }
   },
   "trash": {
     "title": "Trash",
@@ -5184,5 +5324,14 @@
     "replaceBackground": "Replace background…",
     "harmonize": "Harmonize…",
     "modelGuide": "Which model for what?"
+  },
+  "refUses": {
+    "any": "Reference",
+    "person": "Person",
+    "outfit": "Outfit",
+    "pose": "Pose",
+    "object": "Object",
+    "background": "Background",
+    "style": "Style"
   }
 }

@@ -1,3 +1,15 @@
+import {
+  autoRefsOn,
+  compactSlots,
+  numberedSlots,
+  readReferences,
+  setAutoRefs,
+  sortMentions,
+  tokenOf,
+  withReferences,
+  type RefPrompt,
+  type RefUse,
+} from "./refs";
 import { useSyncExternalStore } from "react";
 import { buildInput, carryValues, defaultValues, type Values } from "../catalog/input";
 import {
@@ -221,6 +233,10 @@ export interface ComposerState {
    * chosen outfit's clothing, appended as "wearing …" when `wearOn`.
    */
   phrase?: { text: string; on: boolean; wear?: string; wearOn: boolean };
+  /** What a reference image is for, by asset id (`refs.ts`). */
+  refUses?: Record<string, RefUse | undefined>;
+  /** Name the reference images in the sent prompt; absent = the remembered choice. */
+  autoRefs?: boolean;
 }
 
 /** The prompt as sent: with the character phrase and the outfit's clothing appended when on. */
@@ -594,6 +610,25 @@ export type Blocker =
 export const currentModel = (s: State) =>
   catalogOf(s).find((m) => offerKey(m) === s.composer.offer);
 
+/** Everything `refs.ts` needs about the current references. */
+export function refPrompt(
+  s: Pick<State, "composer" | "characters">,
+  model: CatalogModel | undefined,
+): RefPrompt {
+  const c = s.composer;
+  const slots = slotsOf(model, c.task);
+  // A character's own pictures show the person unless told otherwise.
+  const own = s.characters.find((x) => x.id === c.character)?.images ?? [];
+  const uses: RefPrompt["uses"] = Object.fromEntries(own.map((x) => [x.assetId, "person"]));
+  return {
+    slots,
+    filled: c.slots,
+    uses: { ...uses, ...c.refUses },
+    auto: c.autoRefs ?? autoRefsOn(),
+    token: tokenOf(model, slots),
+  };
+}
+
 /** Job input of the current Composer state for one model. */
 export function composedInput(s: State, model: CatalogModel): Record<string, unknown> {
   const c = s.composer;
@@ -609,7 +644,7 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
     else images.push({ assetId: id, role: slot.role, field: slot.field });
   });
   return buildInput(model, {
-    prompt: sentPrompt(c),
+    prompt: withReferences(sentPrompt(c), refPrompt(s, model)),
     values: c.values,
     camera: c.modality === "video" ? c.camera : undefined,
     snippets: [c.shot, c.filter, c.style].filter((x): x is string => !!x),
@@ -1166,6 +1201,25 @@ export const actions = {
     actions.composer({ slots });
   },
 
+  /** Auto Sort: closes the gaps between references; mentions in the prompt follow their image. */
+  sortSlots() {
+    const c = state.composer;
+    const slots = slotsOf(currentModel(state), c.task);
+    actions.composer({
+      slots: compactSlots(slots, c.slots),
+      prompt: sortMentions(c.prompt, slots, c.slots),
+    });
+  },
+
+  setRefUse(assetId: string, use: RefUse | undefined) {
+    actions.composer({ refUses: { ...state.composer.refUses, [assetId]: use } });
+  },
+
+  setAutoRefs(on: boolean) {
+    setAutoRefs(on);
+    actions.composer({ autoRefs: on });
+  },
+
   /** Imports a dropped file as a local asset so it can be referenced and threaded. */
   importFile(name: string, index: number) {
     const rnd = rng(Date.now());
@@ -1214,7 +1268,7 @@ export const actions = {
         model,
         task: c.task,
         request: {
-          prompt: sentPrompt(c),
+          prompt: withReferences(sentPrompt(c), refPrompt(state, model)),
           values: c.values,
           camera: c.modality === "video" ? c.camera : undefined,
           snippets: [c.shot, c.filter, c.style].filter((x): x is string => !!x),
@@ -1972,7 +2026,13 @@ export const actions = {
 function recreateAsset(a: Asset & { task: Task }, prompt?: string) {
   const modality = a.kind === "video" ? "video" : "image";
   const { model, exact } = findModel(catalog(), offersFor(catalog(), modality, a.task), a);
-  const { text, character, outfit, phrase } = recreateParts(a);
+  const parts = recreateParts(a);
+  const { character, outfit, phrase } = parts;
+  // The prompt in plain "Image 2" form, and what each reference was for.
+  const token = model && tokenOf(model, slotsOf(model, a.task));
+  const text = readReferences(parts.text, token).prompt;
+  const sent = model?.promptField === null ? undefined : a.input[model?.promptField ?? "prompt"];
+  const { uses } = readReferences(typeof sent === "string" ? sent : "", token);
   const base: ComposerState = {
     ...state.composer,
     modality,
@@ -2005,6 +2065,12 @@ function recreateAsset(a: Asset & { task: Task }, prompt?: string) {
         c.slots[i] = r.assetId;
       }
     }
+    const refUses: NonNullable<ComposerState["refUses"]> = {};
+    numberedSlots(slots).forEach((i, k) => {
+      const id = c.slots[i];
+      if (id && uses[k]) refUses[id] = uses[k];
+    });
+    c = { ...c, refUses };
     const values = recreateValues(model, a.input, a.seed);
     c = { ...c, values: { ...c.values, ...values } };
     const seedField = model.controls.find((x) => x.kind === "seed")?.field;

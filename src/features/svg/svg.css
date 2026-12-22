@@ -1,60 +1,47 @@
-.svg-studio {
-  display: grid;
-  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--sp-6);
-  padding-right: var(--sp-6);
+.svg-side {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--sp-4) var(--sp-4);
+  overflow-y: auto;
 }
-.svg-source {
-  padding-right: 0;
+.svg-side .tabs-list {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  margin: 0 calc(var(--sp-4) * -1);
+  padding: 0 var(--sp-2);
+  background: var(--bg-1);
 }
-.svg-model {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-/* The catalog tool is embedded without its own page head and padding. */
-.svg-model .tool-head {
-  display: none;
-}
-.svg-model .tool-form,
-.svg-model .tool-result {
-  padding: 0;
-}
-.svg-empty {
-  padding: var(--sp-6) 0;
-}
-.svg-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  min-width: 0;
-  padding: var(--sp-4) 0 var(--sp-6);
-  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized) both;
-}
-.svg-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
+.svg-side .tabs-trigger {
+  height: 48px;
+  padding: 0 8px;
+  font-stretch: var(--stretch-ui);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 .svg-stage {
   display: grid;
   place-items: center;
-  min-height: 240px;
-  padding: var(--sp-4);
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-6);
+  container-type: size;
   border: 1px solid var(--line);
   /* Checkerboard so transparent areas read as transparent. */
   background:
     repeating-conic-gradient(var(--fg-a08) 0 25%, transparent 0 50%) 0 0 / 16px 16px,
     var(--bg-0);
 }
+.svg-stage.is-light {
+  background: white;
+}
+.svg-stage.is-dark {
+  background: black;
+}
 .svg-stage img {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 56vh;
+  width: min(100cqw, calc(100cqh * var(--ar)));
+  aspect-ratio: var(--ar);
   cursor: crosshair;
   animation: ecru-fade-in var(--dur-slow) var(--ease-out) both;
 }
@@ -106,7 +93,6 @@
 .svg-tree {
   display: flex;
   flex-direction: column;
-  max-height: 320px;
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -175,13 +161,4 @@
   border-left: 2px solid var(--ok);
   background: var(--fg-a04);
   animation: ecru-rise-in var(--dur-base) var(--ease-emphasized) both;
-}
-@media (max-width: 1100px) {
-  .svg-studio {
-    grid-template-columns: minmax(0, 1fr);
-    padding-left: var(--sp-6);
-  }
-  .svg-source {
-    padding-left: 0;
-  }
 }

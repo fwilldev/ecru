@@ -3,9 +3,10 @@
  * A generation step takes its image from an earlier step (its output or, for a video, its last frame);
  * a concat step joins earlier video steps. Placeholders are `{{step:N}}` / `{{step:N:last_frame}}`.
  */
-import { buildInput, type Values } from "../../catalog/input";
+import { buildInput, defaultValues, fieldOf, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
 import type { CatalogModel, ImageRole, Task } from "../../catalog/types";
+import { readWorkflow } from "../../catalog/workflow";
 import type { ChainStep } from "../../core";
 import { offerKey } from "../../data/catalog";
 
@@ -120,6 +121,58 @@ export function buildSteps(builder: BuilderStep[], catalog: CatalogModel[]): Bui
   return { steps, total };
 }
 
+/** What each step produces, or null while its model is not chosen. */
+export function stepKinds(steps: BuilderStep[], catalog: CatalogModel[]) {
+  return steps.map((s): "image" | "video" | null => {
+    if (s.kind === "concat") return "video";
+    const m = catalog.find((x) => offerKey(x) === s.offer);
+    return m ? (m.modality === "video" ? "video" : "image") : null;
+  });
+}
+
+/** Rewrites every step number (`from`, `join`); `to` returns 0 for a step that is gone. */
+const renumber = (steps: BuilderStep[], to: (n: number) => number): BuilderStep[] =>
+  steps.map((s) => ({
+    ...s,
+    from: s.from && to(s.from),
+    join: s.join
+      .map(to)
+      .filter(Boolean)
+      .sort((a, b) => a - b),
+  }));
+
+/** Inserts a step so that it becomes index `at`; later steps keep their sources. */
+export function insertStep(steps: BuilderStep[], at: number, step: BuilderStep): BuilderStep[] {
+  const next = renumber(steps, (n) => (n > at ? n + 1 : n));
+  return [...next.slice(0, at), step, ...next.slice(at)];
+}
+
+/** Removes a step; steps that used its result take its own source instead. */
+export function removeStep(steps: BuilderStep[], index: number): BuilderStep[] {
+  const gone = steps[index];
+  if (!gone) return steps;
+  const n = index + 1;
+  const rewired = steps
+    .filter((_, k) => k !== index)
+    .map((s) => (s.from === n ? { ...s, from: gone.from, lastFrame: gone.lastFrame } : s));
+  return renumber(rewired, (k) => (k === n ? 0 : k > n ? k - 1 : k));
+}
+
+const uses = (s: BuilderStep | undefined, n: number) =>
+  !!s && (s.kind === "concat" ? s.join.includes(n) : s.from === n);
+
+/** Neighbours can swap unless the later one works on the earlier one's result. */
+export const canSwap = (steps: BuilderStep[], upper: number) =>
+  upper >= 0 && upper + 1 < steps.length && !uses(steps[upper + 1], upper + 1);
+
+export function swapSteps(steps: BuilderStep[], upper: number): BuilderStep[] {
+  const [a, b] = [steps[upper], steps[upper + 1]];
+  if (!a || !b || !canSwap(steps, upper)) return steps;
+  const [x, y] = [upper + 1, upper + 2];
+  const next = steps.map((s, k) => (k === upper ? b : k === upper + 1 ? a : s));
+  return renumber(next, (n) => (n === x ? y : n === y ? x : n));
+}
+
 const cheapest = (list: CatalogModel[]) => cheapestFirst(list)[0];
 
 /** The starter chain: text to image → image to video → image to video from its last frame → concat. */
@@ -136,7 +189,44 @@ export function starterChain(catalog: CatalogModel[], prompt = ""): BuilderStep[
   ];
 }
 
-/** Builder steps back from saved chain steps (best effort: prompt, model, source). */
+/** Starting points; models are the cheapest that fit, so the price is a floor to change from. */
+export const TEMPLATES = ["clip", "retouch", "story"] as const;
+export type ChainTemplate = (typeof TEMPLATES)[number];
+
+export function chainFrom(
+  template: ChainTemplate,
+  catalog: CatalogModel[],
+  prompt = "",
+): BuilderStep[] {
+  const story = starterChain(catalog, prompt);
+  if (template === "story") return story;
+  const clip = story.slice(0, 2);
+  if (template === "clip") return clip;
+  const edit = cheapest(
+    stepModels(catalog, true).filter((m) => m.modality === "image" && m.tasks.includes("edit")),
+  );
+  return insertStep(clip, 1, emptyStep({ offer: edit ? offerKey(edit) : "", from: 1 })).map(
+    (s, k) => (k === 2 ? { ...s, from: 2 } : s),
+  );
+}
+
+/** Changed settings of a saved step; values equal to the model's defaults stay out. */
+function savedValues(m: CatalogModel, input: Record<string, unknown>): Values {
+  const defaults = defaultValues(m);
+  const fields = [
+    ...m.controls.flatMap((c) => (c.field && c.kind !== "camera" ? [c.field] : [])),
+    ...Object.keys(m.extra),
+  ];
+  const out: Values = {};
+  for (const k of fields) {
+    const v = fieldOf(input, k);
+    if (typeof v !== "string" && typeof v !== "number" && typeof v !== "boolean") continue;
+    if (v !== defaults[k] && v !== m.extra[k]?.default) out[k] = v;
+  }
+  return out;
+}
+
+/** Builder steps back from saved chain steps (best effort: prompt, model, source, settings). */
 export function fromSteps(steps: ChainStep[], catalog: CatalogModel[]): BuilderStep[] {
   return steps.map((s) => {
     if (s.kind === "edit") {
@@ -150,9 +240,12 @@ export function fromSteps(steps: ChainStep[], catalog: CatalogModel[]): BuilderS
     const text = JSON.stringify(s.input);
     const src = /\{\{step:(\d+)(:last_frame)?\}\}/.exec(text);
     const field = m?.promptField === undefined ? "prompt" : m.promptField;
+    const input = m?.workflow ? readWorkflow(m.workflow, s.input) : s.input;
+    const prompt = field ? fieldOf(input, field) : "";
     return emptyStep({
       offer: m ? offerKey(m) : `${s.provider}:${s.model}`,
-      prompt: field && typeof s.input[field] === "string" ? (s.input[field] as string) : "",
+      prompt: typeof prompt === "string" ? prompt : "",
+      values: m ? savedValues(m, input) : {},
       from: src ? Number(src[1]) : 0,
       lastFrame: !!src?.[2],
     });

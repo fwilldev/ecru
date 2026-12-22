@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { HiresToggle } from "../hires/HiresToggle";
 import { openOnboarding } from "../onboarding/state";
 import {
+  ArrowDownNarrowWide,
+  AtSign,
   Brush,
   CircleAlert,
   Check,
+  ChevronDown,
   ExternalLink,
   Clapperboard,
   Image as ImageIcon,
@@ -35,7 +38,10 @@ import {
   IconButton,
   Menu,
   MenuContent,
+  MenuCheckboxItem,
   MenuItem,
+  MenuLabel,
+  MenuSeparator,
   MenuTrigger,
   ModelPicker,
   PanelHeader,
@@ -51,7 +57,7 @@ import {
 import { ASSET_MIME, mediaOf } from "../../data/assets";
 import { autoTagOn, setAutoTag } from "../../prompt-ai/autotag";
 import { PROVIDERS, offerKey } from "../../data/catalog";
-import { cameraValue, groupPresets, type Preset } from "../../presets/presets";
+import { REF_USES, hasGaps, mention, numberedSlots, type RefUse } from "../../data/refs";
 import { AiSwitcher, useComposerAi } from "../prompt-ai/ComposerAi";
 import { openReferences } from "../references/tab";
 import { AssetPicker } from "../references/common";
@@ -65,9 +71,9 @@ import {
   findAsset,
   getState,
   inlineLimit,
+  refPrompt,
   live as liveData,
   offersFor,
-  presetsOf,
   slotsOf,
   takesImage,
   tasksFor,
@@ -78,9 +84,11 @@ import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
+import { Look } from "./Look";
 import { modelOptions } from "./options";
 import { planPaste } from "./paste";
 import { openMaskEditor } from "../editor/Editor";
+import { MentionStrip, RefLine, insertMention, mentionQuery } from "./Mentions";
 import { PhraseChip } from "./PhraseChip";
 
 const MAX_PROMPT = 2000;
@@ -118,7 +126,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   }, []);
   const slots = slotsOf(model, c.task);
   const blocker = useStudio(blockerOf);
-  const presets = groupPresets(useStudio(presetsOf));
+  const numbered = numberedSlots(slots);
   const characters = useStudio((s) => s.characters);
   const character = characters.find((ch) => ch.id === c.character);
   const outfits = character ? characterOutfits(character) : [];
@@ -150,6 +158,16 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       ? quote.usd
       : null;
   const filled = slots.filter((_, i) => c.slots[i]).length;
+
+  // Typing "@" (or the button on a slot) offers the reference images for the prompt.
+  const [mentioning, setMentioning] = useState(false);
+  const canMention = numbered.some((i) => c.slots[i]);
+  const addMention = (n: number) => {
+    setMentioning(false);
+    insertMention(promptRef.current, c.prompt, mention(n), (prompt) =>
+      actions.composer({ prompt }),
+    );
+  };
 
   // Pasting images (or videos for video slots) anywhere in the Composer fills the free slots.
   const pasteMedia = (e: ClipboardEvent) => {
@@ -291,11 +309,14 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             ref={promptRef}
             className="prompt-box"
             aria-label={t("composer.prompt")}
-            placeholder={t("composer.promptPlaceholder")}
+            placeholder={t(canMention ? "composer.promptMention" : "composer.promptPlaceholder")}
             value={c.prompt}
             maxLength={MAX_PROMPT}
             readOnly={ai.busy}
-            onChange={(e) => actions.composer({ prompt: e.target.value })}
+            onChange={(e) => {
+              setMentioning(canMention && mentionQuery(e.target.value, e.target.selectionStart));
+              actions.composer({ prompt: e.target.value });
+            }}
             footer={
               <>
                 {ai.buttons}
@@ -305,6 +326,15 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
               </>
             }
           />
+          {mentioning && (
+            <MentionStrip
+              input={promptRef}
+              slots={numbered}
+              onPick={addMention}
+              onClose={() => setMentioning(false)}
+            />
+          )}
+          <RefLine model={model} />
           {ai.panel}
         </Section>
 
@@ -344,9 +374,24 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           <Section
             label={t("composer.references")}
             aux={
-              <span className="t-mono fg-3">
-                {t("composer.ofTotal", { n: filled, total: slots.length })}
-              </span>
+              <>
+                {slots.length > 1 && (
+                  <Tooltip content={t("composer.autoSortHint")}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<ArrowDownNarrowWide />}
+                      disabled={!hasGaps(slots, c.slots)}
+                      onClick={actions.sortSlots}
+                    >
+                      {t("composer.autoSort")}
+                    </Button>
+                  </Tooltip>
+                )}
+                <span className="t-mono fg-3">
+                  {t("composer.ofTotal", { n: filled, total: slots.length })}
+                </span>
+              </>
             }
           >
             <div className="slots">
@@ -359,7 +404,14 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
                     imageId={c.slots[slots.findIndex(takesImage)] ?? null}
                   />
                 ) : (
-                  <RefSlot key={i} slot={s} index={i} assetId={c.slots[i] ?? null} />
+                  <RefSlot
+                    key={i}
+                    slot={s}
+                    index={i}
+                    assetId={c.slots[i] ?? null}
+                    number={numbered.indexOf(i) + 1}
+                    onMention={addMention}
+                  />
                 ),
               )}
             </div>
@@ -396,42 +448,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             />
           }
         >
-          {c.modality === "video" && (
-            <PresetGroup
-              label={t("presets.camera")}
-              presets={presets.camera}
-              value={c.camera}
-              onChange={(camera) => actions.composer({ camera })}
-              hint={
-                model &&
-                c.camera &&
-                cameraValue(
-                  model,
-                  presets.camera.find((p) => p.name === c.camera) ?? { name: c.camera },
-                )
-                  ? t("presets.cameraField")
-                  : undefined
-              }
-            />
-          )}
-          <PresetGroup
-            label={t("presets.shot")}
-            presets={presets.shot}
-            value={c.shot}
-            onChange={(shot) => actions.composer({ shot })}
-          />
-          <PresetGroup
-            label={t("presets.filter")}
-            presets={presets.filter}
-            value={c.filter}
-            onChange={(filter) => actions.composer({ filter })}
-          />
-          <PresetGroup
-            label={t("presets.style")}
-            presets={presets.style}
-            value={c.style}
-            onChange={(style) => actions.composer({ style })}
-          />
+          <Look />
         </Section>
       </ScrollArea>
 
@@ -708,46 +725,20 @@ function CollapseButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function PresetGroup({
-  label,
-  presets,
-  value,
-  onChange,
-  hint,
+function RefSlot({
+  slot,
+  index,
+  assetId,
+  number,
+  onMention,
 }: {
-  label: string;
-  presets: Preset[];
-  value?: string;
-  onChange: (v: string | undefined) => void;
-  hint?: string;
+  slot: Slot;
+  index: number;
+  assetId: string | null;
+  /** Position in the prompt ("Image 2"); 0 for slots without one. */
+  number: number;
+  onMention: (n: number) => void;
 }) {
-  const { t } = useTranslation();
-  return (
-    <div className="preset-group">
-      <div className="field-head">
-        <span className="t-meta fg-2">{label}</span>
-        {hint && <span className="t-mono fg-3">{hint}</span>}
-      </div>
-      <div className="chips" role="group" aria-label={label}>
-        {presets.length === 0 && <span className="t-meta fg-3">{t("presets.noneInGroup")}</span>}
-        {presets.map((p) => (
-          <Tooltip key={p.name} content={p.text}>
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={value === p.name}
-              onClick={() => onChange(value === p.name ? undefined : p.name)}
-            >
-              {p.label}
-            </button>
-          </Tooltip>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId: string | null }) {
   const { t } = useTranslation();
   const asset = useStudio((s) => s.assets.find((a) => a.id === assetId));
   const [over, setOver] = useState(false);
@@ -802,6 +793,19 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
         {asset ? (
           <>
             <img src={mediaOf(asset).thumb} alt="" />
+            {number > 0 && (
+              <Tooltip content={t("composer.mentionInsert", { name: mention(number) })}>
+                <button
+                  type="button"
+                  className="slot-no t-mono"
+                  aria-label={t("composer.mentionInsert", { name: mention(number) })}
+                  onClick={() => onMention(number)}
+                >
+                  <AtSign aria-hidden />
+                  {number}
+                </button>
+              </Tooltip>
+            )}
             <IconButton
               size="sm"
               className="slot-rm"
@@ -850,7 +854,13 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
           if (ids[0]) actions.setSlot(index, ids[0]);
         }}
       />
-      <span className="slot-label t-label">{t(`roles.${slot.role}`)}</span>
+      {asset && number > 0 ? (
+        <RefUseMenu assetId={asset.id} />
+      ) : (
+        <span className="slot-label t-label">
+          {number > 0 ? t("composer.slotNo", { n: number }) : t(`roles.${slot.role}`)}
+        </span>
+      )}
       {shrinks && (
         <Tooltip
           content={t("composer.downscaledHint", { mb: ((limit ?? 0) / 1048576).toFixed(0) })}
@@ -861,5 +871,38 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
         </Tooltip>
       )}
     </div>
+  );
+}
+
+/** What a reference is for; the answer goes into the line in front of the prompt (`refs.ts`). */
+function RefUseMenu({ assetId }: { assetId: string }) {
+  const { t } = useTranslation();
+  const use = useStudio((s) => refPrompt(s, currentModel(s)).uses[assetId]);
+  const pick = (u: RefUse | undefined) => actions.setRefUse(assetId, u);
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <button
+          type="button"
+          className={cx("slot-use t-label", use && "is-set")}
+          aria-label={t("composer.refUse")}
+        >
+          <span>{t(use ? `refUses.${use}` : "refUses.any")}</span>
+          <ChevronDown aria-hidden />
+        </button>
+      </MenuTrigger>
+      <MenuContent>
+        <MenuLabel>{t("composer.refUse")}</MenuLabel>
+        {REF_USES.map((u) => (
+          <MenuCheckboxItem key={u} checked={use === u} onCheckedChange={() => pick(u)}>
+            {t(`refUses.${u}`)}
+          </MenuCheckboxItem>
+        ))}
+        <MenuSeparator />
+        <MenuCheckboxItem checked={!use} onCheckedChange={() => pick(undefined)}>
+          {t("refUses.any")}
+        </MenuCheckboxItem>
+      </MenuContent>
+    </Menu>
   );
 }

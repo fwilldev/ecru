@@ -37,7 +37,8 @@
           "required": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "image {index}"
         }
       ]
     },
@@ -116,21 +117,24 @@
           "list": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "@image_{index}"
         }
       ],
       "videos": [
         {
           "field": "reference_video_urls",
           "max": 5,
-          "list": true
+          "list": true,
+          "token": "@video_{index}"
         }
       ],
       "audio": [
         {
           "field": "reference_audio_urls",
           "max": 5,
-          "list": true
+          "list": true,
+          "token": "@audio_{index}"
         }
       ]
     },
@@ -290,7 +294,8 @@
           "list": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "Image {index}"
         },
         {
           "field": "image_url",
@@ -500,21 +505,24 @@
           "list": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "@Image {index}"
         }
       ],
       "videos": [
         {
           "field": "reference_video_urls",
           "max": 5,
-          "list": true
+          "list": true,
+          "token": "@Video {index}"
         }
       ],
       "audio": [
         {
           "field": "reference_audio_urls",
           "max": 5,
-          "list": true
+          "list": true,
+          "token": "@Audio {index}"
         }
       ]
     },
@@ -757,7 +765,8 @@
           "required": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "<Picture {index}>"
         }
       ]
     },
@@ -1181,7 +1190,8 @@
           "required": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "image {index}"
         }
       ]
     },
@@ -3793,7 +3803,8 @@
           "required": true,
           "roles": [
             "reference"
-          ]
+          ],
+          "token": "Picture {index}"
         }
       ]
     },

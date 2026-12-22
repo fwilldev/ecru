@@ -52,6 +52,8 @@ export interface MediaSlot {
   required?: boolean;
   /** Shape of one item when the provider wraps the URL, with `{{url}}` and `{{role}}` placeholders. */
   item?: unknown;
+  /** How the model wants item N addressed in the prompt, e.g. `@Image{index}` (`x-ui.reference_tokens`). */
+  token?: string;
   /** Provider value for `{{role}}`, e.g. `{ first: "first_frame" }`. */
   roleValues?: Partial<Record<ImageRole, string>>;
 }

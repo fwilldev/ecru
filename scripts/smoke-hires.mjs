@@ -61,7 +61,7 @@ await p.keyboard.press("Escape");
 /* 3. Tools page */
 await p.goto(`${base}/#/tools`);
 await p.getByRole("button", { name: "Hires", exact: true }).first().click();
-await p.getByRole("button", { name: "Choose" }).click();
+await p.getByRole("button", { name: "From library" }).first().click();
 await p.locator(".picker-cell").first().click();
 await p.waitForTimeout(400);
 check(await p.getByRole("button", { name: "Run hires" }).isEnabled(), "Tools: Run after picking");

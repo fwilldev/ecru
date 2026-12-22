@@ -3,10 +3,17 @@ import mock from "../../catalog/__snapshots__/mock.models.json";
 import type { CatalogModel } from "../../catalog/types";
 import type { MediaOp } from "../../core";
 import {
+  TEMPLATES,
   buildSteps,
+  canSwap,
+  chainFrom,
   emptyStep,
   type BuilderStep,
   fromSteps,
+  insertStep,
+  removeStep,
+  stepKinds,
+  swapSteps,
   starterChain,
   stepModels,
 } from "./chain";
@@ -132,6 +139,49 @@ describe("chain builder", () => {
     expect(fromSteps(r.steps, catalog)).toEqual(
       b.map((s) => ({ ...s, values: {}, join: s.kind === "concat" ? s.join : [] })),
     );
+  });
+
+  it("keeps sources right when steps are inserted, removed and swapped", () => {
+    const b = starterChain(catalog, "x");
+    const shape = (s: BuilderStep[]) =>
+      s.map((x) => (x.kind === "concat" ? x.join : `${x.from}${x.lastFrame ? "L" : ""}`));
+    expect(shape(b)).toEqual(["0", "1", "2L", [2, 3]]);
+    expect(shape(insertStep(b, 1, emptyStep()))).toEqual(["0", "0", "1", "3L", [3, 4]]);
+    // The third step falls back to what the removed one used.
+    expect(shape(removeStep(b, 1))).toEqual(["0", "1", [2]]);
+    expect(shape(removeStep(b, 0))).toEqual(["0", "1L", [1, 2]]);
+    expect(canSwap(b, 0)).toBe(false);
+    const two = insertStep(b, 4, emptyStep({ from: 1 }));
+    expect(canSwap(two, 3)).toBe(true);
+    expect(shape(swapSteps(two, 3))).toEqual(["0", "1", "2L", "1", [2, 3]]);
+    expect(stepKinds(b, catalog)).toEqual(["image", "video", "video", "video"]);
+    for (const k of TEMPLATES)
+      expect(
+        "steps" in
+          buildSteps(
+            chainFrom(k, catalog, "x").map((s) => ({ ...s, prompt: s.prompt || "x" })),
+            catalog,
+          ),
+      ).toBe(true);
+  });
+
+  it("restores changed settings of a saved chain, not the defaults", () => {
+    const b = starterChain(catalog, "x");
+    const m = catalog.find((x) => `${x.provider}:${x.model}` === b[1]?.offer);
+    const d = m?.controls.find((c) => c.kind === "duration");
+    if (!d || d.kind !== "duration") throw new Error("no duration");
+    const long = d.options?.at(-1) ?? d.max;
+    const r = buildSteps(
+      b.map((s, k) => (k === 1 ? { ...s, values: { [d.field]: long } } : s)),
+      catalog,
+    );
+    if (!("steps" in r)) throw new Error(r.error);
+    expect(fromSteps(r.steps, catalog).map((s) => s.values)).toEqual([
+      {},
+      { [d.field]: long },
+      {},
+      {},
+    ]);
   });
 
   it("rejects broken chains with the step that is wrong", () => {

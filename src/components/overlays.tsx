@@ -231,6 +231,8 @@ interface PopoverProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   align?: "start" | "center" | "end";
+  side?: "top" | "right" | "bottom" | "left";
+  sideOffset?: number;
   className?: string;
   /** Instead of giving the focus back to the trigger. */
   onClosed?: () => void;
@@ -242,6 +244,8 @@ export function Popover({
   open,
   onOpenChange,
   align = "start",
+  side,
+  sideOffset = 4,
   className,
   onClosed,
 }: PopoverProps) {
@@ -251,8 +255,9 @@ export function Popover({
       <P.Portal>
         <P.Content
           className={cx("popover", className)}
-          sideOffset={4}
+          sideOffset={sideOffset}
           align={align}
+          side={side}
           collisionPadding={8}
           onCloseAutoFocus={
             onClosed &&
