@@ -1,7 +1,7 @@
 // Editor Pro P10 smoke (WebKit, preview stand-ins): the text tool. Typing on the canvas, one undo
 // step, no jump on commit, point and box text, style runs, options bar and panel, transform handles,
 // input methods, old documents. Usage: `pnpm exec vite --port 5659`, then
-// `node scripts/smoke-editor-p10.mjs http://localhost:5659 docs/report-editor-pro/p10`.
+// `node scripts/smoke-editor-p10.mjs http://localhost:5659 smoke-shots/p10`.
 /* global document, window, CompositionEvent, InputEvent, requestAnimationFrame */
 import { webkit } from "playwright";
 

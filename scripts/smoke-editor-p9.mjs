@@ -1,6 +1,6 @@
 // Editor Pro P9 smoke (WebKit, preview stand-ins): brush pixels and undo, autosave waiting for strokes,
 // hand cursor, model selector at four window sizes, alpha notice. Usage: `pnpm exec vite --port 5659`,
-// then `node scripts/smoke-editor-p9.mjs http://localhost:5659 docs/report-editor-pro/p9`.
+// then `node scripts/smoke-editor-p9.mjs http://localhost:5659 smoke-shots/p9`.
 /* global document, window, getComputedStyle, Worker, ImageData, requestAnimationFrame, innerWidth, innerHeight */
 import { readFileSync, readdirSync } from "node:fs";
 import { webkit } from "playwright";

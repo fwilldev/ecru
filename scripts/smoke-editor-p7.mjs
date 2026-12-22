@@ -1,7 +1,7 @@
 // Editor Pro P7 smoke (WebKit, browser preview with stand-in results): the AI actions P2 left out,
 // prompt-bar options, object select on one layer, snapping, the chat's headless editor step and the
 // minimum window. Usage: `pnpm exec vite --port 5653`, then
-// `node scripts/smoke-editor-p7.mjs http://localhost:5653 docs/report-editor-pro/p7`.
+// `node scripts/smoke-editor-p7.mjs http://localhost:5653 smoke-shots/p7`.
 /* global document, window */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

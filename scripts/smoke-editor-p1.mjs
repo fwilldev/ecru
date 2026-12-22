@@ -1,6 +1,6 @@
 // Editor Pro P1 smoke in WebKit against the browser preview (sample data, nothing paid): main
 // editor flows, checked by composite pixels, with screenshots. Usage: `pnpm exec vite --port 5651`,
-// then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`.
+// then `node scripts/smoke-editor-p1.mjs http://localhost:5651 smoke-shots/p1`.
 /* global document, window */
 import { webkit } from "playwright";
 

@@ -46,7 +46,7 @@ Any failure removes the staging dir; `latest.json` and the index keep pointing a
 Configured in `~/.ecru-secrets/windows.env` (defaults shown):
 
 ```sh
-ECRU_WIN_HOST=terra-pc
+ECRU_WIN_HOST=<tailscale name or ip>
 ECRU_WIN_USER=fabian
 ECRU_WIN_SSH_KEY=/Users/<you>/.ssh/ecru_terra
 ECRU_WIN_DIR=C:/ecru-build

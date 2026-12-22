@@ -1,7 +1,7 @@
 // Editor Pro P3 smoke (WebKit, browser preview with `local/mock.ts` stand-ins): local selection,
 // Remove, refine edge, depth range and Settings › Editor models, with screenshots.
 // Usage: `pnpm exec vite --port 5653`, then
-// `node scripts/smoke-editor-p3.mjs http://localhost:5653 docs/report-editor-pro/p3`.
+// `node scripts/smoke-editor-p3.mjs http://localhost:5653 smoke-shots/p3`.
 /* global document, window */
 import { webkit } from "playwright";
 

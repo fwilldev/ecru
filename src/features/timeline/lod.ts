@@ -2,7 +2,7 @@
  * Level of detail and viewport culling for the timeline. React Flow only ever gets the cards inside
  * the (padded) viewport, at most MAX_NODES of them; below LOD_AGGREGATE zoom, or when more cards would
  * be visible than the cap, the timeline draws one canvas of clusters instead of DOM nodes and threads.
- * Background: docs/phase-reports/phase4.md (crash at full zoom-out with 2,000 assets).
+ * Background: crash at full zoom-out with 2,000 assets.
  */
 import { CARD_H, LANE_H, type Layout } from "./layout";
 

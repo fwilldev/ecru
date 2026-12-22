@@ -1,7 +1,7 @@
 // Editor Pro P11 smoke (WebKit, preview stand-ins): Photoshop keys, held keys, context menus, every
 // command on a real document, guided AI (Auto, picks, empty fill, similar, Harmonize, Remove brush,
 // model guide). Usage: `pnpm exec vite --port 5661`, then
-// `node scripts/smoke-editor-p11.mjs http://localhost:5661 docs/report-editor-pro/p11`.
+// `node scripts/smoke-editor-p11.mjs http://localhost:5661 smoke-shots/p11`.
 /* global document, window, MouseEvent, KeyboardEvent */
 import { webkit } from "playwright";
 

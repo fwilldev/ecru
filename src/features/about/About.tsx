@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, RefreshCw } from "lucide-react";
+import { Coffee, Download, RefreshCw } from "lucide-react";
 import { Button, Section, Tooltip } from "../../components";
 import { appInfo, type AppInfo } from "../../core";
+import { openKofi } from "../../shell/support";
 import { inTauri } from "../../shell/window-controls";
 import { ModelDataRow } from "./ModelData";
 import { NoticesDialog } from "./Terms";
@@ -27,6 +28,12 @@ export function AboutSection() {
 
   return (
     <Section label={t("about.title")}>
+      <div className="settings-row" role="note">
+        <div>
+          <p className="t-strong">{t("beta.title")}</p>
+          <p className="fg-2">{t("beta.body")}</p>
+        </div>
+      </div>
       {rows.map(([key, value]) => (
         <div className="settings-row" key={key}>
           <p className="t-strong">{t(key)}</p>
@@ -64,6 +71,15 @@ export function AboutSection() {
             {t("about.check")}
           </Button>
         )}
+      </div>
+      <div className="settings-row" data-setting-id="about.support">
+        <div>
+          <p className="t-strong">{t("support.title")}</p>
+          <p className="fg-2">{t("support.body")}</p>
+        </div>
+        <Button icon={<Coffee />} disabled={!inTauri} onClick={openKofi}>
+          {t("support.open")}
+        </Button>
       </div>
       <ModelDataRow />
       <div className="settings-row">

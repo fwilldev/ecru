@@ -1,8 +1,8 @@
 // Screenshots of the 2026-12-15 batch in WebKit, nothing paid: browser preview for jobs and Models,
 // a mocked Tauri `invoke` (fixed answers, not the real core) for Settings and the Composer picker.
 // Usage: `pnpm exec vite --port 5641`, then
-// `node scripts/smoke-models-tab.mjs http://localhost:5641 docs/phase-reports/models-tab`;
-// `... docs/phase-reports/model-data model-data` runs only the model-data shots (content-filter
+// `node scripts/smoke-models-tab.mjs http://localhost:5641 smoke-shots/models-tab`;
+// `... smoke-shots/model-data model-data` runs only the model-data shots (content-filter
 // levels, Arena attribution, models.dev descriptions).
 /* global window, getComputedStyle */
 import { readFileSync } from "node:fs";

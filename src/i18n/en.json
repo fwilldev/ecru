@@ -2160,7 +2160,7 @@
     "unreachable": "Unreachable",
     "connected": "Connected · ComfyUI {{version}}",
     "url": "Server URL",
-    "urlHint": "For example http://127.0.0.1:8188, or http://terra-pc:8188 for another machine (start ComfyUI there with --listen). Leave empty to turn local generation off.",
+    "urlHint": "For example http://127.0.0.1:8188, or http://my-pc:8188 for another machine (start ComfyUI there with --listen). Leave empty to turn local generation off.",
     "token": "Token (optional)",
     "tokenHint": "Only for a server behind an authenticating proxy; sent as a Bearer token and kept in the key store.",
     "tokenStored": "Stored",
@@ -2512,6 +2512,17 @@
     "website": "willsoftwaresolutions.de",
     "license": "MIT licence",
     "openFailed": "Could not open the link"
+  },
+  "beta": {
+    "title": "Early beta",
+    "tooltip": "Ecru is in early beta",
+    "body": "Ecru is still in early beta. Expect rough edges and changes between versions, and keep copies of work that matters to you."
+  },
+  "support": {
+    "title": "Support Ecru",
+    "body": "Ecru is free and open source. If it helps you, you can buy its developer a coffee.",
+    "open": "Support on Ko-fi",
+    "tooltip": "Support Ecru on Ko-fi"
   },
   "terms": {
     "title": "Terms & disclaimer",

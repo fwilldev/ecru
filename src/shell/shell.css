@@ -271,7 +271,8 @@ button.tb-stat {
 }
 /*
  * Content-driven steps (topbar.tsx sets them while the bar would clip): tighter spacing first, then
- * labels that have a tooltip or aria-label; the project name ellipsizes last. Every control stays.
+ * labels that have a tooltip or aria-label; the project name ellipsizes last. Every control stays,
+ * except the Ko-fi button (also in Help and Settings › About).
  */
 .topbar[data-compact~="1"] {
   gap: var(--sp-2);
@@ -314,8 +315,16 @@ button.tb-stat {
 .topbar[data-compact~="4"] .project {
   flex-shrink: 1;
 }
+.topbar[data-compact~="4"] .tb-support {
+  display: none;
+}
 .topbar[data-compact~="5"] {
   gap: var(--sp-1);
+}
+.topbar[data-compact~="5"] .tab {
+  padding: 0 3px;
+  font-size: 10.5px;
+  letter-spacing: 0;
 }
 
 .page {
@@ -563,7 +572,7 @@ button.tb-stat {
 
 /*
  * Optional app background (Settings › Appearance). Off: no element, no rule below applies.
- * Cost model (docs/phase-reports/fix-dev15.md): the layer is painted once and then only composited.
+ * Cost model: the layer is painted once and then only composited.
  * No SVG filter (WebKit rasterises those on the CPU on every repaint) and no backdrop-filter
  * (re-blurs the 4K image under every glass panel on every composited frame).
  */
@@ -809,6 +818,10 @@ button.tb-stat {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+}
+.help-beta {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
 }
 .faq-item {
   border-bottom: 1px solid var(--line);

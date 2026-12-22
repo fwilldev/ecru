@@ -459,7 +459,7 @@ fn providers_folder_open(app: AppHandle) -> Result<String, String> {
     Ok(dir.to_string_lossy().into_owned())
 }
 
-/// Settings footer links; fixed URLs so the frontend never passes one to the opener.
+/// Links in Settings, Help and the top bar; fixed URLs so the frontend never passes one to the opener.
 #[tauri::command]
 fn about_open(app: AppHandle, link: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -467,6 +467,7 @@ fn about_open(app: AppHandle, link: String) -> Result<(), String> {
         "repo" => "https://github.com/fwilldev/ecru",
         "website" => "https://willsoftwaresolutions.de",
         "issues" => "https://github.com/fwilldev/ecru/issues",
+        "kofi" => "https://ko-fi.com/fwilldev",
         _ => return Err(format!("unknown link {link}")),
     };
     app.opener()

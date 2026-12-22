@@ -73,7 +73,7 @@ through `ort` if an ONNX export with a usable licence exists, and otherwise hide
 
 **Measurements** (Playwright WebKit 27.2 = Safari 605.1.15, "Apple GPU", `MAX_TEXTURE_SIZE` 16384,
 `EXT_color_buffer_float` present; `scripts/spike-compositor.mjs` (removed in P1), raw numbers in
-`docs/report-editor-pro/p0/compositor-spike.json`). Each frame: all layer passes through RGBA16F
+the P0 compositor spike). Each frame: all layer passes through RGBA16F
 ping-pong framebuffers, 2 masked adjustment passes, draw to a 1600² canvas, 1 px readback to sync.
 WebKit's `performance.now()` is clamped to 1 ms.
 

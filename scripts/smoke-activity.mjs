@@ -1,6 +1,6 @@
 // Activity log smoke in WebKit against the browser preview (activity-mock.ts: no core, nothing paid).
 // Usage: `pnpm exec vite --port 5643`, then
-// `node scripts/smoke-activity.mjs http://localhost:5643 docs/report-activity`.
+// `node scripts/smoke-activity.mjs http://localhost:5643 smoke-shots/activity`.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { webkit } from "playwright";

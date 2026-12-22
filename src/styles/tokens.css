@@ -33,8 +33,7 @@
   --bg-0-a97: rgb(1 7 54 / 0.97);
   --bg-0-a70: rgb(1 7 54 / 0.7);
   --bg-0-a40: rgb(1 7 54 / 0.4);
-  /* Panels over the optional app background (Settings › Appearance); AA contrast checked in
-     docs/phase-reports/feedback-e.md. */
+  /* Panels over the optional app background (Settings › Appearance); AA contrast checked. */
   --glass-0: rgb(1 7 54 / 0.8);
   --glass-1: rgb(13 28 66 / 0.86);
   /* Line color steps for the timeline grid and running-job stripes. */

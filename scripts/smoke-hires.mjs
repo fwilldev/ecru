@@ -1,7 +1,7 @@
 // Hires smoke in WebKit against the browser preview (sample data, mock chat; nothing paid): dialog,
 // Composer toggle, Tools page, chat plan step, a small-max refiner, generator refine; screenshots.
 // Usage: `pnpm exec vite --port 5642`, then
-// `node scripts/smoke-hires.mjs http://localhost:5642 docs/report-hires`.
+// `node scripts/smoke-hires.mjs http://localhost:5642 smoke-shots/hires`.
 import { webkit } from "playwright";
 
 const [base = "http://localhost:5642", out = "."] = process.argv.slice(2);

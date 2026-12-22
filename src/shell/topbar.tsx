@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleHelp, RotateCw, Search, Settings2 } from "lucide-react";
+import { CircleHelp, Coffee, RotateCw, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
 import {
   Button,
@@ -27,6 +27,7 @@ import { ActivityMenu } from "../features/activity/ActivityMenu";
 import { TABS, navigate, type Route, type Tab } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
 import { MonolithMark } from "./mark";
+import { openKofi } from "./support";
 
 const ROUTER_TONE: Record<RouterState, Tone | undefined> = {
   healthy: "ok",
@@ -232,6 +233,8 @@ function useCompact() {
     ro.observe(el);
     mo.observe(el, { childList: true, subtree: true, characterData: true });
     fit();
+    // Text measured with a fallback font can be wider than the real one.
+    void document.fonts?.ready.then(fit);
     return () => {
       ro.disconnect();
       mo.disconnect();
@@ -256,10 +259,12 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
 
   return (
     <header ref={bar} className="topbar" data-platform={platform} data-tauri-drag-region>
-      <div className="wordmark" data-tauri-drag-region>
-        <MonolithMark className="wordmark-mark" />
-        <span className="wordmark-text">{t("app.wordmark")}</span>
-      </div>
+      <Tooltip content={t("beta.tooltip")}>
+        <div className="wordmark" data-tauri-drag-region>
+          <MonolithMark className="wordmark-mark" />
+          <span className="wordmark-text">{t("app.wordmark")}</span>
+        </div>
+      </Tooltip>
 
       <ProjectMenu />
 
@@ -307,6 +312,14 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
       </Tooltip>
 
       <ReloadButton />
+
+      <IconButton
+        label={t("support.tooltip")}
+        icon={<Coffee />}
+        className="tb-support"
+        disabled={!inTauri}
+        onClick={openKofi}
+      />
 
       <IconButton label={t("help.title")} icon={<CircleHelp />} onClick={() => openHelp()} />
 

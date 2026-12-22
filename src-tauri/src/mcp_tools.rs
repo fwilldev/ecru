@@ -508,11 +508,11 @@ fn propose_plan_schema() -> Value {
         ),
         (
             "label",
-            json!({ "type": "string", "maxLength": 80, "description": "Short step title shown on the plan card." }),
+            json!({ "type": "string", "maxLength": 80, "description": "Short step title shown on the plan card, always in English." }),
         ),
         (
             "reason",
-            json!({ "type": "string", "maxLength": 300, "description": "One line: why this model for this step." }),
+            json!({ "type": "string", "maxLength": 300, "description": "One line, always in English: why this model for this step." }),
         ),
         (
             "op",
@@ -626,8 +626,8 @@ fn propose_plan_schema() -> Value {
     }
     object(
         json!({
-            "title": { "type": "string", "minLength": 1, "maxLength": 120 },
-            "summary": { "type": "string", "maxLength": 1000, "description": "What the plan makes, in one or two sentences." },
+            "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Short title, always in English." },
+            "summary": { "type": "string", "maxLength": 1000, "description": "What the plan makes, in one or two sentences, always in English." },
             "steps": { "type": "array", "minItems": 1, "maxItems": crate::chains::MAX_STEPS, "items": object(Value::Object(step), &["action"]), "description": "The steps; leave out when running a `template` as it is." },
             "template": { "type": "string", "maxLength": 100, "description": "Run a saved template (id or name from list_templates) as it is instead of `steps`: Ecru expands it with `vars`, the brand kit and `overrides`." },
             "based_on_template": { "type": "string", "maxLength": 100, "description": "With `steps`: the template (id or name) these freely changed steps started from (get_template `expanded`); shown on the plan card. Give `vars` and `brand` as used." },

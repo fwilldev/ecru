@@ -2,7 +2,7 @@
 // images, real local rendering): a free design with its live draft, the result with "Edit design",
 // a revision card, the Edit design dialog, font search, and the plan card at 960×600.
 // Usage: `pnpm dev --port 5199` in one shell, then
-// `node scripts/smoke-chat-designer.mjs http://localhost:5199 docs/phase-reports/chat-designer`.
+// `node scripts/smoke-chat-designer.mjs http://localhost:5199 smoke-shots/chat-designer`.
 /* global document */
 import { webkit } from "playwright";
 

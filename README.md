@@ -1,7 +1,7 @@
 <!--
   Ecru README: landing-page draft.
   TODO before publishing:
-  - Screenshots: add LoRA training (and maybe Library) once there are good ones
+  - Screenshots: add the chat (plan card in English), templates and LoRA training once there are good ones
   - GitHub repo settings: description + topics (below), social preview = docs/assets/readme/banner.jpg
 
   Repo description (About):
@@ -36,29 +36,52 @@
 
 ---
 
+> **Early beta:** Ecru is still young. Expect rough edges and changes between versions, and please [report what breaks](https://github.com/fwilldev/ecru/issues).
+
 ## What is Ecru?
 
 **Ecru is a free, open-source desktop studio for generating AI images and videos.** It connects to more than 40 AI providers, among them OpenRouter, fal, Replicate, Kling, Runway, Luma, Black Forest Labs and a local ComfyUI, and puts their models in one app. Because you use your own API keys, you pay each provider its normal price. Ecru charges nothing on top and has no subscription.
 
-You can generate and edit images, turn them into videos, upscale them, build consistent characters and train LoRAs. Everything you make is saved in a library on your own computer.
+You can generate images, edit them in a layer editor with AI tools, turn them into videos, upscale them, build consistent characters and train LoRAs. Everything you make is saved in a library on your own computer.
 
 <p align="center">
-  <img src="docs/assets/readme/timeline.jpg" alt="Ecru studio: the composer with model, prompt and references on the left, and the timeline with all generated images connected by reference threads" width="100%">
+  <img src="docs/assets/readme/timeline.webp" alt="Ecru studio: the composer with model, prompt and references on the left, and the timeline with all generated images connected by reference threads" width="100%">
 </p>
+
+## The image editor
+
+Ecru has its own layer editor, so you can fix a result without opening another program. Select a part of the image, say what should change, and only that part changes. The editor is still in alpha.
+
+<p align="center">
+  <img src="docs/assets/readme/editor.webp" alt="Ecru image editor: a portrait with AI edits as separate layers, the tool column on the left, layers and light and colour sliders on the right, and the prompt bar with model and price at the bottom" width="100%">
+</p>
+
+- **AI on a selection:** generative fill, remove, expand, replace the background, relight, or just type "make the jacket red". You see the price first, and every result is its own layer with variants you can switch between.
+- **Smart selection on your computer:** click an object to select it, or pick the subject, the background, hair, skin or clothes. These models download once, then run offline for free. Removing objects works locally too.
+- **Layers:** blend modes, masks, groups, clipping, drop shadows and outlines, plus adjustment layers for curves, levels, HSL, colour balance and LUTs that you can change at any time.
+- **Retouching and text:** brushes, clone stamp, healing brush, dodge and burn, liquify, and text you type directly on the image.
+- **Familiar keys and files:** Photoshop's default shortcuts, PSD import and export, and export to PNG, JPEG and WebP.
+- **Edit by chat:** ask the chat for a change, then open the result in the editor with its layers intact.
 
 ## Features
 
 - Hundreds of models from 40+ providers, including Flux, Seedream, Nano Banana, GPT Image, Kling, Wan, Veo, Recraft and Ideogram. If several providers offer the same model, Ecru marks the cheapest one.
 - Text-to-image, image editing, and image-to-video with start and end frames.
 - A price estimate before you hit generate, and a running total of what you spent today and this month.
+- A chat that plans the work: describe what you want, get the steps, models and price, and start it with one click. It can also lay out posts and ads with text and logos, and change them when you ask.
+- Templates and brand kits for posts, stories, product shots and ads in your own colours, fonts and logo, including batches.
+- An overview of the image, video and text models your providers offer, with Arena scores, notes and favourites.
 - An endless timeline that holds all your images and videos and draws a line from each result to the image it was made from.
 - A character studio: set up a face, body and outfits once, then use that character in any prompt with any model.
 - LoRA training on a provider, on a rented GPU or on your own machine. A finished LoRA is ready to use straight away.
 - A prompt assistant that can improve your prompt, describe an image or suggest prompts that fit your character and references.
-- Lip sync, upscaling and background removal with any provider model that offers them.
+- Upscaling on your own computer or in the cloud, with an optional second pass that adds fine detail.
+- Lip sync and background removal with any provider model that offers them.
 - Free local video tools: trim, join clips, change the aspect ratio, grab a frame, add a logo or swap the sound. Chains run several generations in a row, for example image → video → next clip → final cut.
-- A built-in image editor for light, colour and crop, and a vector studio that turns prompts into SVG graphics.
+- A vector studio that turns prompts or images into SVG graphics you can edit.
+- An MCP server, so Claude, Cursor and other AI apps on your computer can generate images and search your library.
 - Local models next to the cloud ones: ComfyUI, Ollama and LM Studio.
+- Export and import of your whole library, to back it up or move to another computer.
 - Your library, keys and history stay on your computer. Ecru has no user accounts and sends no telemetry.
 
 ## Screenshots
@@ -66,14 +89,14 @@ You can generate and edit images, turn them into videos, upscale them, build con
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/readme/inspector.jpg" alt="Ecru inspector showing an AI image with its prompt, model, provider and parameters, plus Remix, Upscale, Remove background and Vectorize actions"></td>
-    <td width="50%"><img src="docs/assets/readme/characters.jpg" alt="Ecru character studio with face, body, three-quarter and back views of a consistent AI character and a cost estimate per image"></td>
+    <td width="50%"><img src="docs/assets/readme/characters.webp" alt="Ecru character studio with face, body, three-quarter and back views of a consistent AI character and a cost estimate per image"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Inspector:</b> prompt, model and settings of every result, one click to remix, upscale or remove the background</sub></td>
     <td align="center"><sub><b>Character studio:</b> face, body and outfit views for a consistent character, with the price before each image</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/assets/readme/vector.jpg" alt="Ecru vector studio editing an SVG logo: create SVGs with a text or vector model, vectorize images, change colours, text and elements" width="50%"></td>
+    <td colspan="2" align="center"><img src="docs/assets/readme/vector.webp" alt="Ecru vector studio editing an SVG logo: create SVGs with a text or vector model, vectorize images, change colours, text and elements" width="50%"></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><sub><b>Vector studio:</b> make SVGs with a text or vector model, vectorize images, then change colours, text and elements</sub></td>
@@ -89,6 +112,7 @@ You can generate and edit images, turn them into videos, upscale them, build con
 | Needs a strong GPU        | No                               | No                                                                           | No                                                        | Yes                                                                      |
 | Where your images live    | On your computer                 | In their cloud                                                               | In their cloud                                            | On your computer                                                         |
 | Getting started           | Add a key and type a prompt      | Easy                                                                         | Easy                                                      | Takes a while to learn                                                   |
+| Layer editor with AI      | Built in (alpha)                 | Depends on the platform                                                      | Limited                                                   | Some, e.g. InvokeAI                                                      |
 | Characters, LoRA training | Built in                         | Depends on the plan                                                          | Limited                                                   | Through extra tools or workflows                                         |
 | Open source               | Yes (MIT)                        | No                                                                           | No                                                        | Mostly yes                                                               |
 
@@ -112,8 +136,14 @@ Yes. Ecru is free and open source under the MIT license. You only pay the AI pro
 **Which AI providers does Ecru support?**
 More than 40, including OpenRouter, fal, Replicate, NanoGPT, Together AI, Runware, Kling, Runway, Luma, MiniMax, Black Forest Labs, Recraft, Ideogram, OpenAI, Google Gemini, xAI and RunPod. Local ComfyUI, Ollama and LM Studio work too.
 
+**Can Ecru edit images like Photoshop?**
+For many everyday edits, yes. Ecru has layers, masks, selections, adjustment layers, retouching brushes, text and PSD import and export, plus AI fill and remove. It doesn't cover everything Photoshop does, and the editor is still in alpha.
+
+**Which computers does Ecru run on?**
+Macs with Apple Silicon, Windows (x64) and Linux (x64, as AppImage or .deb).
+
 **Do I need a powerful computer?**
-No. The providers do the generating in the cloud, so a normal Mac, Windows or Linux computer is enough. You only need a strong GPU to run models or train LoRAs locally.
+No. The providers do the generating in the cloud, so a normal Mac, Windows or Linux computer is enough. You only need a strong GPU to run image and video models or train LoRAs locally.
 
 **Is Ecru a good alternative to Open Generative AI, Midjourney, Krea or Higgsfield?**
 If you want many models in one app and would rather pay per generation than per month, yes. Unlike Open Generative AI, Ecru isn't tied to a single API gateway: you add keys for the providers you like. Ecru doesn't run Midjourney's own models, though.

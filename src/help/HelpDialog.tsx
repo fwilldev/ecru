@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bug, FileArchive, RefreshCw, Search, X } from "lucide-react";
+import { Bug, Coffee, FileArchive, RefreshCw, Search, X } from "lucide-react";
 import { Button, Dialog, Input, toast } from "../components";
 import { aboutIssues, exportDiagnostics } from "../core";
 import { setHelpOpen, useOverlays } from "../shell/overlays";
 import { openSettings } from "../shell/routes";
 import { ShortcutGroups } from "../shell/shortcuts-dialog";
+import { openKofi } from "../shell/support";
 import { inTauri } from "../shell/window-controls";
 import { FAQ, findFaq } from "./faq";
 
@@ -51,6 +52,10 @@ function HelpBody({ faq }: { faq: string | null }) {
 
   return (
     <div className="help-body" ref={body}>
+      <div className="help-beta" role="note">
+        <p className="t-strong">{t("beta.title")}</p>
+        <p className="fg-2">{t("beta.body")}</p>
+      </div>
       <Input
         data-autofocus
         icon={<Search aria-hidden />}
@@ -118,6 +123,9 @@ function HelpBody({ faq }: { faq: string | null }) {
             onClick={() => aboutIssues().catch(fail(t("footer.openFailed")))}
           >
             {t("help.issues")}
+          </Button>
+          <Button icon={<Coffee />} disabled={!inTauri} onClick={openKofi}>
+            {t("support.open")}
           </Button>
         </div>
       </section>

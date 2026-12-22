@@ -1,7 +1,7 @@
 // Screenshots of the model table and the shared text-model picker in WebKit against the browser
 // preview (mock catalog and mock LLM, nothing paid).
 // Usage: `pnpm exec vite --port 5199` in one shell, then
-// `node scripts/smoke-model-table.mjs http://localhost:5199 docs/phase-reports/model-data`.
+// `node scripts/smoke-model-table.mjs http://localhost:5199 smoke-shots/model-data`.
 /* global document -- page.evaluate callbacks run in the browser */
 import { webkit } from "playwright";
 

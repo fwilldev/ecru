@@ -194,10 +194,10 @@ the Composer flow against a fake `invoke` (begin before preflight, failed at pre
 
 ```sh
 pnpm exec vite --port 5643
-node scripts/smoke-activity.mjs http://localhost:5643 docs/report-activity
+node scripts/smoke-activity.mjs http://localhost:5643 smoke-shots/activity
 ```
 
-Screenshots in `docs/report-activity/`:
+Screenshots in `smoke-shots/activity/`:
 
 - `1-popover.png`, `2-popover-after-generate.png`: overview, and a new entry right after Generate
 - `3-page-preflight-failure.png`: a run that failed in the preflight, failing step highlighted

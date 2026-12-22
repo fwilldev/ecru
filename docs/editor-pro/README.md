@@ -6,9 +6,7 @@ masks, selection tools, non-destructive adjustments and filters, AI actions on a
 remove, expand, replace background, …) through any provider that can do them, local models for click
 selection and erase, and later a clip editor ("Sequence") for video.
 
-This document grows per phase. Decisions with their numbers are in [decisions.md](decisions.md),
-the state of each phase in [PROGRESS.md](PROGRESS.md), phase reports in
-`docs/phase-reports/editor-pro-p*.md`.
+This document grows per phase. Decisions with their numbers are in [decisions.md](decisions.md).
 
 ## Architecture in short
 
@@ -157,7 +155,7 @@ Decisions D8. Everything runs in the WebView and the compositor; no new model, n
 - **Snapping** for crop, marquee and handles: `Stage.tsx › snapPoint`.
 - **Providers and ComfyUI:** Recraft, DeepInfra Bria, Runware, Kie, Segmind editor tools; seven
   ComfyUI templates with core nodes (`docs/providers/comfyui-local.md`, "Editor templates").
-- Decisions D9. Smoke: `scripts/smoke-editor-p7.mjs` → `docs/report-editor-pro/p7/` (dev hooks
+- Decisions D9. Smoke: `scripts/smoke-editor-p7.mjs` → `smoke-shots/p7/` (dev hooks
   `ecruEditor.chat()`, `ecruEditor.hideSampleTask()`).
 
 ## Guided AI edits (P8)
@@ -193,23 +191,21 @@ which got no mask and repainted everything from a "description" that was a comma
   `actions.ts`, `Stage.tsx`, `Workspace.tsx`, `panels/`, `Editor.tsx` (entry points). Rust:
   `editor.rs` (document and file commands, WebP), `db.rs` (`editor_documents`).
 
-- **P2 (done; its chat steps and ComfyUI templates followed in P7):** AI actions on the image, see above
-  and `docs/phase-reports/editor-pro-p2.md`.
+- **P2 (done; its chat steps and ComfyUI templates followed in P7):** AI actions on the image, see above.
 
-- **P3 (done):** local smart selection and erase, see "Local models (P3)" and
-  `docs/phase-reports/editor-pro-p3.md`.
+- **P3 (done):** local smart selection and erase, see "Local models (P3)".
 
-- **P4 (done):** classic tools, second round, see above and `docs/phase-reports/editor-pro-p4.md`.
+- **P4 (done):** classic tools, second round, see above.
   Document format v2.
 
 - **P7 (done):** chat and MCP drive the editor, remaining providers, ComfyUI templates, prompt-bar
-  options, see above and `docs/phase-reports/editor-pro-p7.md`. Document format still v2.
+  options, see above. Document format still v2.
 
 - **P8 (done):** AI edits change only the selection, edit styles, recommended models and the filter
-  switch, see above and `docs/phase-reports/editor-pro-p8.md`. Document format still v2.
+  switch, see above. Document format still v2.
 
 - **P9 (done):** brush strokes on tiles, hand cursor, wider model selector, alpha notice, see
-  `docs/editor.md` "Brush performance" and `docs/phase-reports/editor-pro-p9.md`.
+  `docs/editor.md` "Brush performance".
 
 ## Tools for re-measuring
 
@@ -217,10 +213,10 @@ which got no mask and repainted everything from a "description" that was a comma
   tiny and MI-GAN through `ort`, CPU vs CoreML. Models are not in the repo; the paths in `main.rs`
   point at a scratch directory.
 - `scripts/smoke-editor-p4.mjs`: the Editor page and the P4 tools (incl. a PSD export → import
-  round trip through the dev hook `ecruEditor.psd()`), screenshots in `docs/report-editor-pro/p4/`.
+  round trip through the dev hook `ecruEditor.psd()`), screenshots in `smoke-shots/p4/`.
 - `scripts/smoke-editor-p1.mjs`: the editor's main flows in Playwright WebKit, including all 16 blend
   modes through the real compositor vs the TypeScript reference. Start `pnpm exec vite --port 5651`,
-  then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`. The P0
+  then `node scripts/smoke-editor-p1.mjs http://localhost:5651 smoke-shots/p1`. The P0
   compositor spike page was removed in P1 (its numbers stay in decisions D2).
 - `src-tauri/src/local_ai.rs › tests::real_models` and `tests::bench` (`#[ignore]`): every local
   model on a synthetic image, with latencies. Download the files of `config/local-models.json` into
@@ -229,7 +225,7 @@ which got no mask and repainted everything from a "description" that was a comma
   the directory).
 - `scripts/smoke-editor-p3.mjs`: object select, select subject / parts, depth range, refine edge,
   local Remove and the Settings section against the preview's stand-ins (`pnpm exec vite --port
-5653`, then `node scripts/smoke-editor-p3.mjs http://localhost:5653 docs/report-editor-pro/p3`).
+5653`, then `node scripts/smoke-editor-p3.mjs http://localhost:5653 smoke-shots/p3`).
 - `scripts/smoke-editor-p2.mjs`: every AI action against the browser preview's stand-in results
   (`pnpm exec vite --port 5652`, then `node scripts/smoke-editor-p2.mjs http://localhost:5652
-docs/report-editor-pro/p2`).
+smoke-shots/p2`).

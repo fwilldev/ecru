@@ -1,7 +1,7 @@
 // Editor Pro P2 smoke in WebKit against the browser preview (sample data, stand-in results from
 // `ai/mock.ts`, nothing paid): the prompt bar, every image AI action, variants and regenerate, with
 // screenshots. Usage: `pnpm exec vite --port 5652`, then
-// `node scripts/smoke-editor-p2.mjs http://localhost:5652 docs/report-editor-pro/p2`.
+// `node scripts/smoke-editor-p2.mjs http://localhost:5652 smoke-shots/p2`.
 /* global document */
 import { webkit } from "playwright";
 

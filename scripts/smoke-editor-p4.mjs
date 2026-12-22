@@ -1,6 +1,6 @@
 // Editor Pro P4 smoke (WebKit, browser preview): Editor page and P4 tools, with screenshots.
 // Usage: `pnpm exec vite --port 5653`, then
-// `node scripts/smoke-editor-p4.mjs http://localhost:5653 docs/report-editor-pro/p4`.
+// `node scripts/smoke-editor-p4.mjs http://localhost:5653 smoke-shots/p4`.
 /* global document, window */
 import { webkit } from "playwright";
 

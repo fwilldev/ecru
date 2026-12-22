@@ -41,9 +41,49 @@ fn fonts() -> Arc<usvg::fontdb::Database> {
     DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
         db.load_system_fonts();
+        fill_generic_families(&mut db);
         Arc::new(db)
     })
     .clone()
+}
+
+/// The generic families default to Microsoft fonts (Times New Roman, Arial, …). Most Linux systems
+/// have none of them, and text without a match is dropped: point them at an installed font instead.
+fn fill_generic_families(db: &mut usvg::fontdb::Database) {
+    use usvg::fontdb::Family;
+    let has = |db: &usvg::fontdb::Database, name: &str| {
+        db.faces()
+            .any(|f| f.families.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)))
+    };
+    let pick = |db: &usvg::fontdb::Database, wanted: &[&str]| {
+        wanted
+            .iter()
+            .find(|n| has(db, n))
+            .map(|n| (*n).to_owned())
+            .or_else(|| {
+                db.faces()
+                    .find_map(|f| f.families.first().map(|(n, _)| n.clone()))
+            })
+    };
+    const SERIF: &[&str] = &["Liberation Serif", "Noto Serif", "DejaVu Serif"];
+    const SANS: &[&str] = &["Liberation Sans", "Noto Sans", "DejaVu Sans", "Ubuntu"];
+    const MONO: &[&str] = &["Liberation Mono", "Noto Sans Mono", "DejaVu Sans Mono"];
+    let missing = |db: &usvg::fontdb::Database, family: Family| !has(db, db.family_name(&family));
+    if missing(db, Family::Serif)
+        && let Some(name) = pick(db, &[SERIF, SANS].concat())
+    {
+        db.set_serif_family(name);
+    }
+    if missing(db, Family::SansSerif)
+        && let Some(name) = pick(db, SANS)
+    {
+        db.set_sans_serif_family(name);
+    }
+    if missing(db, Family::Monospace)
+        && let Some(name) = pick(db, MONO)
+    {
+        db.set_monospace_family(name);
+    }
 }
 
 fn options() -> usvg::Options<'static> {
@@ -894,6 +934,22 @@ mod tests {
         if !fonts().is_empty() {
             assert!(flat.contains("<path"), "{flat}");
         }
+    }
+
+    #[test]
+    fn generic_families_use_an_installed_font() {
+        use usvg::fontdb::Family;
+        let mut db = (*fonts()).clone();
+        let Some(any) = db.faces().next().map(|f| f.families[0].0.clone()) else {
+            return;
+        };
+        db.set_serif_family("Not Installed");
+        db.set_sans_serif_family("Not Installed");
+        db.set_monospace_family(&any);
+        fill_generic_families(&mut db);
+        assert_ne!(db.family_name(&Family::Serif), "Not Installed");
+        assert_ne!(db.family_name(&Family::SansSerif), "Not Installed");
+        assert_eq!(db.family_name(&Family::Monospace), any);
     }
 
     #[test]

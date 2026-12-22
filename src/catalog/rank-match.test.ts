@@ -110,7 +110,7 @@ describe("matchEntry on real catalog names", () => {
       }
       return [...keys.values()].filter(Boolean).length;
     };
-    // Measured 2026-12-15 (docs/phase-reports/model-data.md); lower means a regression.
+    // Measured 2026-12-15; lower means a regression.
     expect(rate("t2i")).toBeGreaterThanOrEqual(62);
     expect(rate("edit")).toBeGreaterThanOrEqual(44);
     expect(rate("t2v")).toBeGreaterThanOrEqual(32);

@@ -44,7 +44,7 @@ Also offered but not curated: Midjourney (bound accounts), Flux 1 (Qubico), GPT 
 
 ## Content
 
-`filtered`. Terms §7 (https://piapi.ai/terms-and-conditions) and the AI Content Safety Policy (https://piapi.ai/nsfw-policy): "You must not use the Services to request, create, modify, possess, publish, or facilitate: Pornographic, sexually explicit, or other adult sexual content". PiAPI nevertheless sells `-less-restriction` and `-nsfw` variants of Seedance and Seedream ("more permissive content review", https://piapi.ai/docs/seedance-api/less-restriction.md); they are left out of the catalog because the terms ban adult content regardless (question in `docs/phase-reports/providers-a.md`).
+`filtered`. Terms §7 (https://piapi.ai/terms-and-conditions) and the AI Content Safety Policy (https://piapi.ai/nsfw-policy): "You must not use the Services to request, create, modify, possess, publish, or facilitate: Pornographic, sexually explicit, or other adult sexual content". PiAPI nevertheless sells `-less-restriction` and `-nsfw` variants of Seedance and Seedream ("more permissive content review", https://piapi.ai/docs/seedance-api/less-restriction.md); they are left out of the catalog because the terms ban adult content regardless.
 
 ## Unverified
 

@@ -316,7 +316,7 @@ store ◀── job-event {phase, job, items} ──┘ on done: thread_roles pe
 
 ### Timeline level of detail and virtualization
 
-The Phase 1e prototype rendered every asset as a React Flow node plus an SVG thread per reference and re-rendered the time axis on every pan frame. With 2,000 assets at minimum zoom this blocked the WebView's main thread for seconds per pan and crashed the WebContent process (analysis and numbers: `docs/phase-reports/phase4.md`). Now (`src/features/timeline/lod.ts`, `overview.tsx`):
+The Phase 1e prototype rendered every asset as a React Flow node plus an SVG thread per reference and re-rendered the time axis on every pan frame. With 2,000 assets at minimum zoom this blocked the WebView's main thread for seconds per pan and crashed the WebContent process. Now (`src/features/timeline/lod.ts`, `overview.tsx`):
 
 - **Culling:** React Flow only receives the cards inside the padded viewport (`renderRect`, snapped to screen-sized steps so small pans keep the same node list) and the threads between them. Cards are found by binary search on their x position.
 - **LOD:** below 12 % zoom, or when more than `MAX_NODES` (400) cards would be inside the rectangle, no DOM node or thread is rendered; one canvas draws clusters per lane and 10 px screen cell instead. A click there zooms to the card level.

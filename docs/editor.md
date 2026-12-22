@@ -8,7 +8,7 @@ Feature overview and later phases (AI actions, local models, video): `docs/edito
 
 ## Opening
 
-- The **Editor** tab in the main navigation (⌘9, `#/editor`, `home/EditorHome.tsx`): **Continue
+- The **Editor** tab in the main navigation (⌘3, `#/editor`, `home/EditorHome.tsx`): **Continue
   editing** lists drafts and saved documents (thumbnail, name, date; Open, Duplicate, Delete), **Open
   image** takes one from the library or this computer (also drop or paste a file on the page; files
   are imported into the library first), **Open a PSD** imports a Photoshop file as layers, and **New
@@ -362,7 +362,7 @@ clients get the same through `edit_document`.
   Rust `editor::tests`, `db::tests`, `local_models::tests`, `local_ai::tests` (the real models run
   with `--include-ignored`, see the feature README).
 - Browser: `scripts/smoke-editor-p1.mjs` … `smoke-editor-p4.mjs` (Playwright WebKit against
-  `pnpm exec vite`), screenshots in `docs/report-editor-pro/p1/` … `p4/`. It also checks all 16 blend modes through the real compositor
+  `pnpm exec vite`). It also checks all 16 blend modes through the real compositor
   against the TypeScript reference (`compositor/check.ts`, dev builds only).
   `scripts/smoke-editor-p8.mjs` runs every prompt action × mask mode through the real compositor
   with a stand-in that changes every pixel and checks that nothing outside the blend mask changed

@@ -5,7 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules", "design/mockup"] },
+  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules", "smoke-shots"] },
   js.configs.recommended,
   tseslint.configs.strict,
   {

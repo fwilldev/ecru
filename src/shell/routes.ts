@@ -3,11 +3,11 @@ import { useSyncExternalStore } from "react";
 export const TABS = [
   "studio",
   "chat",
-  "templates",
-  "library",
   "editor",
+  "library",
   "tools",
   "references",
+  "templates",
   "loras",
   "models",
 ] as const;

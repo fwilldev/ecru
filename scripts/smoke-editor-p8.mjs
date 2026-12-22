@@ -1,6 +1,6 @@
 // Editor Pro P8 smoke (WebKit, preview stand-ins): selection-only AI edits, guided model lists,
 // pixel preservation per action × mask mode, 960 × 600. Usage: `pnpm exec vite --port 5658`, then
-// `node scripts/smoke-editor-p8.mjs http://localhost:5658 docs/report-editor-pro/p8`.
+// `node scripts/smoke-editor-p8.mjs http://localhost:5658 smoke-shots/p8`.
 /* global document, window */
 import { webkit } from "playwright";
 
