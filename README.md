@@ -111,6 +111,19 @@ Ecru has its own layer editor, so you can fix a result without opening another p
   </tr>
 </table>
 
+## How Ecru compares
+
+|                           | **Ecru**                         | Online AI studios<br><sub>Krea, Higgsfield, Freepik, Leonardo, OpenArt</sub> | Single-vendor apps<br><sub>Midjourney, Runway, Pika</sub> | Local tools<br><sub>ComfyUI, Forge, Fooocus, InvokeAI, Draw Things</sub> |
+| ------------------------- | -------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Cost                      | Free; you pay providers directly | Monthly plan or credits                                                      | Monthly plan or credits                                   | Free                                                                     |
+| Models                    | 40+ providers, cloud and local   | The platform's selection                                                     | Mostly the vendor's own                                   | Whatever your GPU can run                                                |
+| Needs a strong GPU        | No                               | No                                                                           | No                                                        | Yes                                                                      |
+| Where your images live    | On your computer                 | In their cloud                                                               | In their cloud                                            | On your computer                                                         |
+| Getting started           | Add a key and type a prompt      | Easy                                                                         | Easy                                                      | Takes a while to learn                                                   |
+| Layer editor with AI      | Built in (alpha)                 | Depends on the platform                                                      | Limited                                                   | Some, e.g. InvokeAI                                                      |
+| Characters, LoRA training | Built in                         | Depends on the plan                                                          | Limited                                                   | Through extra tools or workflows                                         |
+| Open source               | Yes (MIT)                        | No                                                                           | No                                                        | Mostly yes                                                               |
+
 ## FAQ
 
 **Is Ecru free?**
@@ -127,6 +140,9 @@ Macs with Apple Silicon, Windows (x64) and Linux (x64, as AppImage or .deb; Ubun
 
 **Do I need a powerful computer?**
 No. The providers do the generating in the cloud, so a normal Mac, Windows or Linux computer is enough. You only need a strong GPU to run image and video models or train LoRAs locally.
+
+**Is there an open-source alternative to Midjourney, Krea or Higgsfield?**
+Ecru is one. It is a desktop app that works with your own API keys, so you pay the providers per generation instead of a monthly plan, and your library stays on your computer. Midjourney's own models are not available in Ecru.
 
 **Is my data private?**
 Your images, prompts and API keys are stored on your computer. Ecru has no account system and no tracking. A prompt goes only to the provider you send it to.
