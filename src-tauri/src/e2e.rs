@@ -2177,7 +2177,7 @@ async fn comfyui_templates_run_through_the_real_router() {
             .iter()
             .map(|t| crate::comfyui::entry(t, &info))
             .collect();
-        assert_eq!(entries.len(), 19);
+        assert_eq!(entries.len(), 26);
         assert!(
             entries
                 .iter()
@@ -4489,7 +4489,7 @@ async fn mcp_server_round_trip_against_the_mock() {
         let names: Vec<&str> = r["result"]["tools"].as_array().unwrap().iter()
             .filter_map(|t| t["name"].as_str()).collect();
         println!("tools/list: {names:?}");
-        assert_eq!(names.len(), 17);
+        assert_eq!(names.len(), 20);
         assert!(names.contains(&"generate") && names.contains(&"search_library"));
 
         let (v, err, _) = c.tool("search_library", json!({})).await;
@@ -4613,7 +4613,7 @@ async fn mcp_server_round_trip_against_the_mock() {
         let replies: Vec<Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         println!("stdio: {} replies, ids {:?}", replies.len(), replies.iter().map(|r| r["id"].clone()).collect::<Vec<_>>());
         assert_eq!(replies.len(), 3, "{out}");
-        assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 17);
+        assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 20);
         assert!(replies[2]["result"]["content"][0]["text"].as_str().unwrap().contains("MCP Test"));
 
         // Optional (network): the official MCP Inspector CLI as an independent client.
