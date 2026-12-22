@@ -118,7 +118,7 @@ Ecru has its own layer editor, so you can fix a result without opening another p
     <td align="center"><sub><b>Character studio:</b> face, body and outfit views for a consistent character, with the price before each image</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/assets/readme/vector.webp" alt="Ecru vector studio editing an SVG logo: create SVGs with a text or vector model, vectorize images, change colours, text and elements" width="50%"></td>
+    <td colspan="2" align="center"><img src="docs/assets/readme/vector.webp" alt="Ecru vector studio: create SVGs with a text or vector model, vectorize an image or open an SVG file to edit it" width="50%"></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><sub><b>Vector studio:</b> make SVGs with a text or vector model, vectorize images, then change colours, text and elements</sub></td>
