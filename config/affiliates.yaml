@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=schemas/affiliates.schema.json
 # Affiliate ids of Ecru's maintainer, filled into `{{affiliate_id}}` of a package's `signup.url` when
-# the package says `affiliate: true` and "Show partner links" is on (Settings › Providers).
+# the package says `affiliate: true`.
 # Forks: replace the ids with your own or delete them; without an id the plain sign-up link is used.
-# Programs, terms and how to apply: docs/affiliates.md.
+# How partner links work: docs/affiliates.md.
 # Optional `recommend_in: [media]` or `[text]` limits where the "Recommended" badge shows (default both).
 runpod:
   affiliate_id: oivzn8ov
@@ -18,5 +18,5 @@ novita:
   recommend_in: [text]
 wavespeed:
   affiliate_id: wss
-# Prepared, not joined yet, in the order of docs/affiliates.md › Ranked recommendation. Paste the id,
+# Not joined yet: paste the id,
 # match `signup.url` in the package's provider.yaml to the program's link and set `affiliate: true`.

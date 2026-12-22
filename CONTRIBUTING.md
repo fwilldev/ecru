@@ -33,15 +33,14 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 
 Some "Create account" buttons in Settings › Providers and in the first-run onboarding are **partner links**: when you sign up through one, the provider pays Ecru's maintainer a commission, at no extra cost to you.
 
-- Every partner link is labelled as such ("Partner link — we earn a commission, at no extra cost to you"). They appear only in Settings and onboarding, never next to generated media or model lists.
-- **Settings › Partner links › Show partner links** turns all of them off; Ecru then opens the plain sign-up page.
+- Every partner link is labelled as such. In the app they appear only in the provider settings and onboarding, never next to generated media or model lists. The README marks its partner links with an asterisk.
+- Providers with a partner link carry the "Recommended" badge and come first in the provider lists. Partner status never influences prices, model order or the "cheapest" marker.
 - Ecru does no tracking. Attribution happens only through the link at the provider.
-- Partner status never influences model order, the "cheapest" marker, recommendations or the onboarding order (tests: `src/features/onboarding/onboarding.test.tsx`).
-- The ids live in one file, [`config/affiliates.yaml`](config/affiliates.yaml), separate from the provider packages. **Forks** replace them with their own ids or delete the entries (or the whole file's content); without an id every link is the plain one. Programs and terms: [docs/affiliates.md](docs/affiliates.md).
+- The ids live in one file, [`config/affiliates.yaml`](config/affiliates.yaml), separate from the provider packages. **Forks** replace them with their own ids or delete the entries (or the whole file's content); without an id every link is the plain one. More: [docs/affiliates.md](docs/affiliates.md).
 
 ## Docs
 
 - [Architecture](docs/architecture.md)
 - [Adding a provider](docs/adding-a-provider.md)
-- [Affiliate programs](docs/affiliates.md)
+- [Partner links](docs/affiliates.md)
 - [Stable releases](docs/release-stable.md)

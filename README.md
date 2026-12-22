@@ -48,6 +48,28 @@ You can generate images, edit them in a layer editor with AI tools, turn them in
   <img src="docs/assets/readme/timeline.webp" alt="Ecru studio: the composer with model, prompt and references on the left, and the timeline with all generated images connected by reference threads" width="100%">
 </p>
 
+## Getting started
+
+1. [Download Ecru](https://github.com/fwilldev/ecru/releases/latest) for macOS, Windows or Linux.
+2. Create an account with a provider and copy your API key. One provider is enough to begin with.
+3. Paste the key in Settings › Providers, type a prompt and generate.
+
+### Which provider should I start with?
+
+| Provider                                                                     | Good for                                                                                                     |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [NanoGPT](https://nano-gpt.com/r/bwcMYpjq) \*                                | One key for hundreds of image, video and text models. New users get 5% off eligible usage through this link. |
+| [CometAPI](https://www.cometapi.com/?ref=wss) \*                             | Well-known image and video models plus text models on one account                                            |
+| [WaveSpeedAI](https://wavespeed.ai/?ref=wss) \*                              | Image and video models, and editor tools such as fill, erase and expand                                      |
+| [RunPod](https://console.runpod.io/signup?ref=oivzn8ov&skip_onboarding=1) \* | Renting a GPU to train your own LoRAs                                                                        |
+| [Novita AI](https://novita.ai/?ref=yjuwyza&utm_source=affiliate) \*          | Text models for the chat and the prompt assistant                                                            |
+| [OpenRouter](https://openrouter.ai)                                          | One key for text models and a selection of image and video models                                            |
+| [fal](https://fal.ai)                                                        | A wide range of image and video models, editor tools and LoRA training                                       |
+
+\* Partner link: if you sign up through it, Ecru may earn a commission or credits, at no extra cost to you. That helps pay for development. Partner links never change the prices or the order of models in the app, and any of the other providers works too. [How partner links work](docs/affiliates.md)
+
+If you would rather support Ecru directly, you can [buy me a coffee on Ko-fi](https://ko-fi.com/fwilldev).
+
 ## The image editor
 
 Ecru has its own layer editor, so you can fix a result without opening another program. Select a part of the image, say what should change, and only that part changes. The editor is still in alpha.
@@ -159,4 +181,4 @@ Ecru is still young, so bug reports and ideas help a lot. You can [open an issue
 
 [MIT](LICENSE)
 
-<sub>Some "Create account" links in the app are partner links: Ecru may earn a commission at no extra cost to you. They do not change prices or the order of models, and you can turn them off in Settings. [Details](docs/affiliates.md)</sub>
+<sub>Some sign-up links in the app and in this README are partner links: Ecru may earn a commission or credits at no extra cost to you. They do not change prices or the order of models. [Details](docs/affiliates.md)</sub>
