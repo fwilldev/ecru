@@ -9,10 +9,20 @@ import type { Sel } from "../selection/selection";
 import type { BrushOpts, PixelPatch as Patch } from "../store";
 import { ctx2d } from "../pixels";
 import { WHITE } from "../colors";
-import { Stroke, clip, dabsAlong, selectionCanvas, smooth, type Pt } from "./paint";
+import { Stroke, dabsAlong, smooth, type Pt } from "./paint";
+import {
+  Before,
+  canvasOf,
+  canvasSurface,
+  clip,
+  selTile,
+  tilesIn,
+  TileSurface,
+  union,
+  type Rect,
+  type Surface,
+} from "./tiles";
 import { applyDab, heal, loadFinger, type DabMode, type Img, type ToneRange } from "./retouch";
-
-type Rect = { x: number; y: number; w: number; h: number };
 
 export type RetouchTool = "clone" | "heal" | DabMode;
 
@@ -23,71 +33,46 @@ export interface RetouchOpts extends BrushOpts {
   saturate: boolean;
 }
 
-const canvasOf = (w: number, h: number) => {
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, w);
-  c.height = Math.max(1, h);
-  return c;
-};
-
-const union = (a: Rect | null, b: Rect): Rect => {
-  if (!a) return b;
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    w: Math.max(a.x + a.w, b.x + b.w) - x,
-    h: Math.max(a.y + a.h, b.y + b.h) - y,
-  };
-};
-
+/** One stroke of a retouch brush: `to` adds pointer positions, `flush` updates the target per frame. */
 export class RetouchStroke {
-  private base: HTMLCanvasElement;
-  private cover: HTMLCanvasElement | null = null;
-  private coverStroke: Stroke | null = null;
-  private scratch: HTMLCanvasElement | null = null;
+  private before: Before;
+  private surface: Surface;
+  private cover: { tiles: TileSurface; stroke: Stroke } | null = null;
+  /** Dab brushes work on these pixels, loaded tile by tile. */
   private work: ImageData | null = null;
-  private sel: Uint8ClampedArray | null = null;
+  private loaded = new Set<number>();
+  private cut: Uint8ClampedArray | null = null;
+  private dirty: Rect | null = null;
   private finger: Float32Array | null = null;
   private last: Pt | null = null;
   private pos: Pt | null = null;
   private carry = 0;
-  bounds: Rect | null = null;
+  private bounds: Rect | null = null;
 
   constructor(
     private target: HTMLCanvasElement,
     private tool: RetouchTool,
     private opts: RetouchOpts,
-    sel: Sel | null,
-    toTarget: Affine,
+    private sel: Sel | null,
+    private toTarget: Affine,
     /** Target pixels per canvas pixel. */
     private scale: number,
     /** Clone / heal: source minus brush position (target pixels). */
     private offset: Pt = [0, 0],
   ) {
     const { width: w, height: h } = target;
-    this.base = canvasOf(w, h);
-    ctx2d(this.base).drawImage(target, 0, 0);
+    this.surface = canvasSurface(target);
+    this.before = new Before(this.surface);
     if (tool === "clone" || tool === "heal") {
-      this.cover = canvasOf(w, h);
-      this.scratch = canvasOf(w, h);
-      this.coverStroke = new Stroke(
-        this.cover,
-        { ...opts, opacity: 100 },
-        "paint",
-        WHITE,
-        sel,
-        toTarget,
-        scale,
-      );
+      const tiles = new TileSurface(w, h);
+      const cover = { ...opts, opacity: 100 };
+      this.cover = {
+        tiles,
+        stroke: new Stroke(tiles, cover, "paint", WHITE, sel, toTarget, scale),
+      };
     } else {
-      this.work = ctx2d(target).getImageData(0, 0, w, h);
-      if (sel) {
-        const sc = selectionCanvas(sel, toTarget, w, h);
-        const a = ctx2d(sc).getImageData(0, 0, w, h).data;
-        this.sel = new Uint8ClampedArray(w * h).map((_, i) => a[i * 4 + 3] ?? 0);
-      }
+      this.work = new ImageData(w, h);
+      if (sel) this.cut = new Uint8ClampedArray(w * h);
     }
   }
 
@@ -95,15 +80,34 @@ export class RetouchStroke {
     return Math.max(1, (this.opts.size / 2) * this.scale);
   }
 
-  /** Adds a pointer position (target pixels); returns the rectangle to re-upload. */
-  to(p: Pt, pressure = 1): Rect | null {
-    if (this.coverStroke) {
-      const r = this.coverStroke.to(p, pressure);
-      if (!r) return null;
-      this.bounds = union(this.bounds, r);
-      this.composeClone(r);
-      return r;
+  /** Copies the target's (and the selection's) tiles around a dab into the work buffers. */
+  private load(at: Pt, rad: number) {
+    const { width: w, height: h } = this.target;
+    const pad = Math.ceil(rad) + 2;
+    const box = {
+      x: Math.floor(at[0]) - pad,
+      y: Math.floor(at[1]) - pad,
+      w: 2 * pad + 1,
+      h: 2 * pad + 1,
+    };
+    for (const t of tilesIn(box, w, h)) {
+      if (this.loaded.has(t.id)) continue;
+      this.loaded.add(t.id);
+      const src = new Uint32Array(this.before.save(t).data.buffer);
+      const dst = new Uint32Array((this.work as ImageData).data.buffer);
+      for (let y = 0; y < t.h; y++)
+        dst.set(src.subarray(y * t.w, (y + 1) * t.w), (t.y + y) * w + t.x);
+      if (!this.cut || !this.sel) continue;
+      const a = ctx2d(selTile(this.sel, this.toTarget, t, w)).getImageData(0, 0, t.w, t.h).data;
+      for (let y = 0; y < t.h; y++)
+        for (let x = 0; x < t.w; x++)
+          this.cut[(t.y + y) * w + t.x + x] = a[(y * t.w + x) * 4 + 3] as number;
     }
+  }
+
+  /** Adds a pointer position (target pixels). */
+  to(p: Pt, pressure = 1) {
+    if (this.cover) return this.cover.stroke.to(p, pressure);
     const work = this.work as ImageData;
     const img: Img = { data: work.data, w: work.width, h: work.height };
     const rad = this.radius * (this.opts.pressure ? Math.max(0.05, pressure) : 1);
@@ -119,88 +123,92 @@ export class RetouchStroke {
     let dabs: Pt[];
     if (!this.last) {
       dabs = [next];
+      this.load(next, rad);
       if (this.tool === "smudge") this.finger = loadFinger(img, next[0], next[1], rad);
     } else {
       const r = dabsAlong(this.last, next, Math.max(1, rad * 0.25), this.carry);
       this.carry = r.carry;
       dabs = r.dabs;
     }
-    let dirty: Rect | null = null;
     for (const d of dabs) {
       // The first smudge dab only loads the finger.
       if (this.tool === "smudge" && !this.last) break;
-      const r = applyDab(img, d[0], d[1], rad, opts, this.sel, this.finger);
-      if (r) dirty = union(dirty, r);
+      this.load(d, rad);
+      const r = applyDab(img, d[0], d[1], rad, opts, this.cut, this.finger);
+      if (r) this.dirty = union(this.dirty, r);
     }
     if (dabs.length) this.last = next;
-    if (!dirty) return null;
-    const r = clip(dirty, work.width, work.height);
-    if (!r.w || !r.h) return null;
-    ctx2d(this.target).putImageData(work, 0, 0, r.x, r.y, r.w, r.h);
-    this.bounds = union(this.bounds, r);
-    return r;
   }
 
-  /** Target = base, with the base shifted by `offset` shown through the coverage. */
+  /** Shows what `to` added since the last call; returns the changed rectangles. */
+  flush(): Rect[] {
+    if (this.cover) {
+      const rects = this.cover.stroke.flush();
+      for (const r of rects) {
+        this.bounds = union(this.bounds, r);
+        this.composeClone(r);
+      }
+      return rects;
+    }
+    const r = this.dirty;
+    if (!r) return [];
+    this.dirty = null;
+    ctx2d(this.target).putImageData(this.work as ImageData, 0, 0, r.x, r.y, r.w, r.h);
+    return [r];
+  }
+
+  /** The original pixels shifted by `offset`, for the target rectangle `r`. */
+  private shifted(r: Rect): HTMLCanvasElement {
+    const sx = r.x + this.offset[0];
+    const sy = r.y + this.offset[1];
+    const from = { x: Math.floor(sx) - 1, y: Math.floor(sy) - 1, w: r.w + 3, h: r.h + 3 };
+    const out = canvasOf(r.w, r.h);
+    ctx2d(out).drawImage(this.before.read(from), from.x - sx, from.y - sy);
+    return out;
+  }
+
+  /** Target = original, with the shifted original shown through the coverage; `r` lies in one tile. */
   private composeClone(r: Rect) {
+    const piece = this.shifted(r);
+    const p = ctx2d(piece);
+    p.globalCompositeOperation = "destination-in";
     const t = ctx2d(this.target);
-    const s = ctx2d(this.scratch as HTMLCanvasElement);
-    const only = (c: CanvasRenderingContext2D) => {
-      c.save();
-      c.beginPath();
-      c.rect(r.x, r.y, r.w, r.h);
-      c.clip();
-    };
-    only(s);
-    s.globalCompositeOperation = "copy";
-    s.drawImage(this.base, -this.offset[0], -this.offset[1]);
-    s.globalCompositeOperation = "destination-in";
-    s.drawImage(this.cover as HTMLCanvasElement, 0, 0);
-    s.restore();
-    only(t);
-    t.globalCompositeOperation = "copy";
-    t.drawImage(this.base, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
-    t.globalCompositeOperation = "source-over";
+    for (const tile of tilesIn(r, this.target.width, this.target.height)) {
+      const cover = (this.cover as { tiles: TileSurface }).tiles.at(tile);
+      p.drawImage(cover.c, tile.x - r.x, tile.y - r.y);
+      const old = this.before.save(tile);
+      t.putImageData(old, tile.x, tile.y, r.x - tile.x, r.y - tile.y, r.w, r.h);
+    }
+    t.save();
     t.globalAlpha = this.opts.opacity / 100;
-    t.drawImage(this.scratch as HTMLCanvasElement, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    t.drawImage(piece, r.x, r.y);
     t.restore();
   }
 
-  /** Ends the stroke (heal blends now) and returns its undo patch. */
-  finish(key: string): Patch | null {
-    if (!this.bounds) return null;
-    const pad = this.tool === "heal" ? Math.ceil(this.radius) : 0;
-    const r = clip(
-      {
-        x: this.bounds.x - pad,
-        y: this.bounds.y - pad,
-        w: this.bounds.w + 2 * pad,
-        h: this.bounds.h + 2 * pad,
-      },
-      this.target.width,
-      this.target.height,
-    );
-    if (!r.w || !r.h) return null;
-    const before = ctx2d(this.base).getImageData(r.x, r.y, r.w, r.h);
-    if (this.tool === "heal" && this.cover) {
-      const shifted = canvasOf(r.w, r.h);
-      ctx2d(shifted).drawImage(this.base, -this.offset[0] - r.x, -this.offset[1] - r.y);
-      const src = ctx2d(shifted).getImageData(0, 0, r.w, r.h).data;
-      const cov = ctx2d(this.cover).getImageData(r.x, r.y, r.w, r.h).data;
+  /** Ends the stroke (heal blends now) and returns its undo patches and what it changed last. */
+  finish(key: string): { patches: Patch[]; rects: Rect[] } {
+    const rects = this.flush();
+    if (this.tool === "heal" && this.cover && this.bounds) {
+      const pad = Math.ceil(this.radius);
+      const { width: w, height: h } = this.target;
+      const b = this.bounds;
+      const r = clip({ x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad }, w, h);
+      const px = (c: HTMLCanvasElement) => ctx2d(c).getImageData(0, 0, r.w, r.h).data;
+      const cov = px(new Before(this.cover.tiles).read(r));
       const k = this.opts.opacity / 100;
-      const cover = new Uint8ClampedArray(r.w * r.h).map((_, i) => (cov[i * 4 + 3] ?? 0) * k);
-      const out = heal(src, before.data, cover, r.w, r.h, Math.max(4, this.radius));
+      const cover = new Uint8ClampedArray(r.w * r.h);
+      for (let i = 0; i < cover.length; i++) cover[i] = (cov[i * 4 + 3] as number) * k;
+      const old = px(this.before.read(r));
+      const out = heal(px(this.shifted(r)), old, cover, r.w, r.h, Math.max(4, this.radius));
+      for (const t of tilesIn(r, w, h)) this.before.save(t);
       ctx2d(this.target).putImageData(
         new ImageData(new Uint8ClampedArray(out), r.w, r.h),
         r.x,
         r.y,
       );
+      rects.push(r);
     }
-    const after = ctx2d(this.target).getImageData(r.x, r.y, r.w, r.h);
-    this.base.width = 0;
-    if (this.cover) this.cover.width = 0;
-    if (this.scratch) this.scratch.width = 0;
-    this.work = null;
-    return { key, x: r.x, y: r.y, before, after };
+    this.work = this.cut = null;
+    return { patches: this.before.patches(key), rects };
   }
 }

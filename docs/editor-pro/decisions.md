@@ -423,3 +423,17 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
    Relight have the same pair. Inpaint and img2img models get the description as typed.
 6. **Blend mask inside the model mask**; compositor layer sampling with explicit gradients (see the
    feature README, "Guided AI edits (P8)").
+
+## D11 Brush strokes on tiles, one upload per frame (P9)
+
+1. **Tiles of 512 px**, created when a stroke first touches them, hold the stroke, the pixels before
+   it and the undo patches. Cost follows the painted area, not the document.
+2. **One pass per animation frame**: pointer events (coalesced ones included) only add dabs; the frame
+   composes and uploads the dirty rectangles. Cursor and overlay live outside React.
+3. **Mipmaps are updated in place**: each level is blitted from the one above under a scissor. The
+   result equals `generateMipmap`, so nothing has to be rebuilt, or jumps, when the stroke ends.
+4. **Selection scans are carried over** (`deriveCaches`): bounds and outline are recomputed only near
+   the stroke.
+5. **Autosave waits for strokes** and encodes PNGs in a same-origin worker, fed in strips. No CSP
+   change; without the worker it falls back to `toBlob`.
+6. Accepted: soft dabs across tile borders differ by gradient dither noise (P9 report, section 3).

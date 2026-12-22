@@ -1367,6 +1367,10 @@
 .model-pop.is-text {
   width: max(var(--radix-popover-trigger-width), 460px);
 }
+.model-pop.is-wide {
+  width: max(var(--radix-popover-trigger-width), 760px);
+  max-width: calc(100vw - 16px);
+}
 .model-pop > * {
   flex: none;
 }
@@ -1379,6 +1383,9 @@
   min-height: 96px;
   max-height: 420px;
 }
+.model-pop.is-wide .cmd-list {
+  max-height: none;
+}
 
 /* Model table: one grid for the whole list, so the columns line up across groups; cmdk's
    wrappers pass it down as subgrids. Columns without cells collapse (cells pad, no column gap). */
@@ -1387,7 +1394,9 @@
 }
 .mt-list > [cmdk-list-sizer] {
   display: grid;
-  grid-template-columns: [check] auto [name] minmax(10ch, 1fr) [elo] auto [prov] auto [price] auto;
+  grid-template-columns:
+    [check] auto [name] minmax(10ch, 1fr)
+    [why] auto [elo] auto [prov] auto [price] auto;
 }
 .mt-list > [cmdk-list-sizer] > *,
 .mt-list [cmdk-group] > * {
@@ -1433,10 +1442,17 @@
   min-width: 0;
 }
 .mt-head[data-check] > .mt-name {
-  grid-column: check / elo;
+  grid-column: check / why;
 }
 .mt-name > :not(.menu-text) {
   flex: none;
+}
+.mt-why {
+  grid-column: why;
+  padding-left: var(--sp-4);
+  color: var(--fg-3);
+  font-size: var(--text-meta);
+  white-space: nowrap;
 }
 .mt-elo {
   grid-column: elo;
@@ -1529,6 +1545,22 @@
   width: 14px;
   height: 14px;
 }
+/* Below the wide layout the reason folds under the name first. */
+@container (max-width: 679px) {
+  .menu-item.model-row:has(> .mt-why) {
+    height: auto;
+    min-height: var(--ctl-h);
+    padding-block: 3px;
+  }
+  .model-row > .mt-why {
+    grid-column: name;
+    grid-row: 2;
+    padding-left: 0;
+  }
+  .model-row:has(> .mt-why) > :not(.mt-why) {
+    grid-row: 1;
+  }
+}
 /* Narrow popover: the provider folds under the name; Elo and price stay in their columns. */
 @container (max-width: 419px) {
   .mt-head > .mt-prov {
@@ -1544,6 +1576,9 @@
     grid-row: 2;
     max-width: none;
     padding-left: 0;
+  }
+  .model-row:has(> .mt-why) > .mt-prov {
+    grid-row: 3;
   }
   .model-row > .menu-check,
   .model-row > .mt-elo,

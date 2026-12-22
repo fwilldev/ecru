@@ -298,6 +298,47 @@ describe("Model Elo and ModelSelect", () => {
     expect(onValueChange).toHaveBeenCalledWith("n:f");
   });
 
+  it("says a note once in the heading when the group shares it, else per row", () => {
+    const [flux, sd] = models as [ModelOption, ModelOption];
+    const open = (list: ModelOption[], ids: string[]) => {
+      const view = render(
+        <ModelSelect
+          aria-label="Model"
+          models={list}
+          value="s:f"
+          pinned={{ heading: "Best", values: ids }}
+          onValueChange={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Model" }));
+      const seen = {
+        heading: document.querySelector("[cmdk-group-heading]")?.textContent,
+        rows: [...document.querySelectorAll(".mt-why")].map((e) => e.textContent),
+      };
+      view.unmount();
+      return seen;
+    };
+    expect(
+      open(
+        [
+          { ...flux, note: "Edits" },
+          { ...sd, note: "Edits" },
+        ],
+        ["flux", "sd"],
+      ),
+    ).toEqual({ heading: "Best · Edits", rows: [] });
+    expect(
+      open(
+        [
+          { ...flux, note: "Edits" },
+          { ...sd, note: "Fills" },
+        ],
+        ["flux", "sd"],
+      ),
+    ).toEqual({ heading: "Best", rows: ["Edits", "Fills"] });
+    expect(open([flux, sd], ["flux", "sd"])).toEqual({ heading: "Best", rows: [] });
+  });
+
   it("picking a model keeps the provider when it has the model, else takes the cheapest", () => {
     const onValueChange = vi.fn();
     render(

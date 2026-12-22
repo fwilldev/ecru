@@ -586,6 +586,28 @@
 }
 
 /* Header */
+.edp-alpha {
+  flex: none;
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.edp-alpha:hover,
+.edp-alpha[data-state="open"] {
+  color: var(--fg);
+  border-color: var(--fg-2);
+}
+.edp-alpha-pop {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 320px;
+}
+.edp-alpha-pop p {
+  margin: 0;
+}
 .edp-zoom {
   min-width: 52px;
   padding: 0 var(--sp-1);
@@ -606,6 +628,18 @@
   }
   .edp-opt .slider-row {
     width: 110px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .edp-head {
+    gap: 2px;
+  }
+  .edp-head .ed-sep {
+    margin: 0;
+  }
+  .edp-head .ed-size {
+    display: none;
   }
 }
 
@@ -646,13 +680,9 @@
   .edp-ai {
     gap: var(--sp-1);
     padding: var(--sp-1) var(--sp-2);
-    width: min(560px, calc(100% - var(--sp-3)));
   }
   .edp-ai.is-docked {
     bottom: var(--sp-2);
-  }
-  .edp-ai-action {
-    min-width: 120px;
   }
   .edp-variants {
     top: var(--sp-2);
@@ -668,7 +698,7 @@
 .edp-ai {
   position: absolute;
   z-index: 3;
-  width: min(600px, calc(100% - var(--sp-4)));
+  max-width: calc(100% - var(--sp-4));
   display: grid;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
@@ -701,7 +731,6 @@
 }
 .edp-ai-action {
   flex: none;
-  min-width: 150px;
 }
 .edp-ai-prompt,
 .edp-ai-hint {
@@ -711,6 +740,25 @@
 .edp-ai-model {
   flex: 1 1 180px;
   min-width: 0;
+}
+/* The name comes first: what does not fit next to it (price, then Elo) drops out as a whole. */
+.edp-ai-model .model-select-value {
+  flex-wrap: wrap;
+  height: 1lh;
+}
+.edp-ai-model .model-select-name {
+  max-width: 100%;
+}
+.edp-ai-model .model-select-value > .model-select-meta {
+  flex: none;
+}
+/* Price and Run stay together when the row is full. */
+.edp-ai-run {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
 }
 .edp-ai-price {
   white-space: nowrap;

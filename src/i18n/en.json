@@ -200,6 +200,7 @@
     "useTyped": "Use “{{value}}”"
   },
   "picker": {
+    "groupNote": "{{group}} · {{note}}",
     "details": "Details",
     "noDetails": "No details for this model",
     "choose": "Choose a model",
@@ -4043,6 +4044,14 @@
     }
   },
   "editorPro": {
+    "alpha": {
+      "label": "Alpha",
+      "title": "The editor is an early version",
+      "unstable": "Things can change or break.",
+      "safe": "The original image is never changed, and drafts are saved automatically.",
+      "line": "The editor is an early version: things can change or break. The original image is never changed, and drafts are saved automatically.",
+      "dismiss": "Dismiss"
+    },
     "title": "Editor",
     "tools": "Tools",
     "toolOptions": "Tool options",

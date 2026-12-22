@@ -89,7 +89,9 @@ export function applyDab(
   if (x1 < x0 || y1 < y0) return null;
   const { data, w } = img;
   const neighbours = o.mode === "blur" || o.mode === "sharpen";
-  const src = neighbours ? data.slice() : data;
+  // Blur and sharpen read their neighbours as they were: a copy of the rows around the dab.
+  const top = neighbours ? Math.max(0, y0 - 1) : 0;
+  const src = neighbours ? data.slice(top * w * 4, (y1 + 2) * w * 4) : data;
   const size = Math.ceil(r) * 2 + 1;
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
@@ -121,10 +123,10 @@ export function applyDab(
             for (let dx = -1; dx <= 1; dx++) {
               const xx = Math.min(img.w - 1, Math.max(0, x + dx));
               const yy = Math.min(img.h - 1, Math.max(0, y + dy));
-              sum += src[(yy * w + xx) * 4 + c] as number;
+              sum += src[((yy - top) * w + xx) * 4 + c] as number;
               n++;
             }
-          const cur = src[i + c] as number;
+          const cur = src[i - top * w * 4 + c] as number;
           const avg = sum / n;
           data[i + c] = o.mode === "blur" ? cur + (avg - cur) * k : cur + (cur - avg) * k * 0.4;
         }

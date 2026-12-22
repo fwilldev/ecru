@@ -35,7 +35,11 @@ interface Tex {
   h: number;
   bytes: number;
   sig?: string;
+  /** One channel (masks). */
+  red?: boolean;
 }
+
+type Pixels8 = Uint8Array | Uint8ClampedArray;
 
 interface Buf {
   t: WebGLTexture;
@@ -93,6 +97,7 @@ export class Compositor {
   private all: Buf[] = [];
   private empty: WebGLTexture;
   private empty3d: WebGLTexture;
+  private mipFbo: [WebGLFramebuffer, WebGLFramebuffer] | null = null;
   lost = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -171,38 +176,88 @@ export class Compositor {
     this.finish2d();
   }
 
-  /** Updates a rectangle of an uploaded RGBA texture (brush strokes). */
-  uploadRect(key: string, src: ImageData, x: number, y: number) {
+  /**
+   * Updates rectangles of an uploaded RGBA texture or mask (brush strokes) and only the texels of
+   * its mip chain above them. `generateMipmap` rebuilds the chain of the whole texture, which on a
+   * photo costs more than a frame.
+   */
+  uploadRects(key: string, parts: { x: number; y: number; w: number; h: number; px: Pixels8 }[]) {
     const tx = this.tex.get(key);
-    if (!tx) return;
+    if (!tx || !parts.length) return;
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, tx.t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, src);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const format = tx.red ? gl.RED : gl.RGBA;
+    let [x0, y0, x1, y1] = [tx.w, tx.h, 0, 0];
+    for (const { x, y, w, h, px } of parts) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, format, gl.UNSIGNED_BYTE, px);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + w);
+      y1 = Math.max(y1, y + h);
+    }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    this.mipFbo ??= [must(gl.createFramebuffer()), must(gl.createFramebuffer())];
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.mipFbo[0]);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.mipFbo[1]);
+    gl.enable(gl.SCISSOR_TEST);
+    let [w, h] = [tx.w, tx.h];
+    for (let level = 1; w > 1 || h > 1; level++) {
+      const [pw, ph] = [w, h];
+      w = Math.max(1, w >> 1);
+      h = Math.max(1, h >> 1);
+      // Odd sizes do not halve exactly: one texel more on each side.
+      x0 = Math.max(0, Math.floor((x0 * w) / pw) - 1);
+      y0 = Math.max(0, Math.floor((y0 * h) / ph) - 1);
+      x1 = Math.min(w, Math.ceil((x1 * w) / pw) + 1);
+      y1 = Math.min(h, Math.ceil((y1 * h) / ph) + 1);
+      const attach = (target: number, l: number) =>
+        gl.framebufferTexture2D(target, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx.t, l);
+      attach(gl.READ_FRAMEBUFFER, level - 1);
+      attach(gl.DRAW_FRAMEBUFFER, level);
+      // The whole level scaled with linear filtering, like generateMipmap; the scissor keeps the
+      // work to the changed part.
+      gl.scissor(x0, y0, x1 - x0, y1 - y0);
+      gl.blitFramebuffer(0, 0, pw, ph, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** A layer's or mask's pixels from the first mip level of at most `max` px per side (thumbnails). */
+  small(key: string, max: number): ImageData | null {
+    const tx = this.tex.get(key);
+    if (!tx || this.lost) return null;
+    const gl = this.gl;
+    let [w, h, level] = [tx.w, tx.h, 0];
+    for (; Math.max(w, h) > max; level++) {
+      w = Math.max(1, w >> 1);
+      h = Math.max(1, h >> 1);
+    }
+    const f = must(gl.createFramebuffer());
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx.t, level);
+    const img = new ImageData(w, h);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(img.data.buffer));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(f);
+    if (tx.red)
+      for (let i = 0; i < img.data.length; i += 4)
+        img.data[i + 1] = img.data[i + 2] = img.data[i] as number;
+    return img;
   }
 
   /** 8-bit mask (R8) with mipmaps. */
   uploadMask(key: string, data: Uint8Array, w: number, h: number) {
     const gl = this.gl;
     const t = this.slot(key, w, h, 1, true);
+    (this.tex.get(key) as Tex).red = true;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     this.finish2d();
-  }
-
-  /** Updates a rectangle of an uploaded mask (during a stroke; the feather follows at the end). */
-  uploadMaskRect(key: string, data: Uint8Array, x: number, y: number, w: number, h: number) {
-    const tx = this.tex.get(key);
-    if (!tx) return;
-    const gl = this.gl;
-    gl.bindTexture(gl.TEXTURE_2D, tx.t);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RED, gl.UNSIGNED_BYTE, data);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.generateMipmap(gl.TEXTURE_2D);
   }
 
   /** A 3D LUT (RGB, red fastest) as an RGB16F 3D texture. */

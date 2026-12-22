@@ -27,7 +27,9 @@ export const allSel = (w: number, h: number): Sel => ({
  */
 const emptyCache = new WeakMap<Sel, boolean>();
 const boundsCache = new WeakMap<Sel, { x: number; y: number; w: number; h: number } | null>();
-const outlineCache = new WeakMap<Sel, Float32Array>();
+const outlineCache = new WeakMap<Sel, Map<number, Float32Array>>();
+/** Edge length of the blocks strokes, outlines and tints work in. */
+export const BLOCK = 512;
 
 export function isEmpty(s: Sel): boolean {
   const hit = emptyCache.get(s);
@@ -75,22 +77,68 @@ export function selBounds(s: Sel): { x: number; y: number; w: number; h: number 
   return b;
 }
 
-function scanBounds(s: Sel): { x: number; y: number; w: number; h: number } | null {
-  let x0 = s.w;
-  let y0 = s.h;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < s.h; y++) {
-    const row = y * s.w;
-    for (let x = 0; x < s.w; x++)
-      if (s.data[row + x]) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        y1 = y;
-      }
+/** Bounding box of the non-zero pixels, looking only inside `hull` and mostly at its rim. */
+function scanBounds(
+  s: Sel,
+  hull: { x: number; y: number; w: number; h: number } = { x: 0, y: 0, w: s.w, h: s.h },
+): { x: number; y: number; w: number; h: number } | null {
+  const { data, w } = s;
+  const [left, right] = [hull.x, hull.x + hull.w];
+  const blank = (y: number, from: number, to: number) => {
+    for (let i = y * w + from, end = y * w + to; i < end; i++) if (data[i]) return false;
+    return true;
+  };
+  let y0 = hull.y;
+  let y1 = hull.y + hull.h - 1;
+  while (y0 <= y1 && blank(y0, left, right)) y0++;
+  if (y0 > y1) return null;
+  while (blank(y1, left, right)) y1--;
+  let x0 = right;
+  let x1 = left - 1;
+  for (let y = y0; y <= y1; y++) {
+    const row = y * w;
+    for (let x = left; x < x0; x++) if (data[row + x]) x0 = x;
+    for (let x = right - 1; x > x1; x--) if (data[row + x]) x1 = x;
   }
-  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+/**
+ * Carries the cached scans of `prev` over to `next`, which differs only inside `rects` (a brush
+ * stroke on the selection), so a stroke on a large photo does not rescan the whole selection.
+ */
+export function deriveCaches(
+  prev: Sel | null,
+  next: Sel,
+  rects: { x: number; y: number; w: number; h: number }[],
+) {
+  let hull = prev && selBounds(prev);
+  for (const r of rects) {
+    if (!hull) hull = { ...r };
+    else {
+      const x = Math.min(hull.x, r.x);
+      const y = Math.min(hull.y, r.y);
+      hull = {
+        x,
+        y,
+        w: Math.max(hull.x + hull.w, r.x + r.w) - x,
+        h: Math.max(hull.y + hull.h, r.y + r.h) - y,
+      };
+    }
+  }
+  const b = hull && scanBounds(next, hull);
+  boundsCache.set(next, b);
+  emptyCache.set(next, !b);
+  const kept = new Map(prev ? outlineCache.get(prev) : undefined);
+  // An outline block also looks at the pixels left of and above it.
+  for (const id of kept.keys()) {
+    const t = outlineTile(next, id);
+    if (
+      rects.some((r) => r.x < t.x + t.w && r.x + r.w >= t.x && r.y < t.y + t.h && r.y + r.h >= t.y)
+    )
+      kept.delete(id);
+  }
+  outlineCache.set(next, kept);
 }
 
 export function rectSel(
@@ -396,23 +444,38 @@ export function edgeMap(
   return edgeMapAt(s, vw, vh, map);
 }
 
+const outlineTile = (s: Sel, id: number) => {
+  const cols = Math.ceil(s.w / BLOCK);
+  const x = (id % cols) * BLOCK;
+  const y = Math.floor(id / cols) * BLOCK;
+  return { x, y, w: Math.min(BLOCK, s.w - x), h: Math.min(BLOCK, s.h - y) };
+};
+
+/** The block's cached outline, or undefined when `selOutline` has not computed it yet. */
+export const cachedOutline = (s: Sel, id: number) => outlineCache.get(s)?.get(id);
+
 /**
- * The selection's outline in document pixels as line segments `[x0, y0, x1, y1, …]` along pixel
- * borders where coverage crosses 128, with neighbouring unit edges merged into runs. Computed once per
- * selection; the stage draws it as one path under the view transform, so pan and zoom cost nothing.
+ * The selection's outline inside block `id` in document pixels, as line segments
+ * `[x0, y0, x1, y1, …]` along pixel borders where coverage crosses 128, with neighbouring unit edges
+ * merged into runs. Computed once per block and selection; the stage draws the blocks under the view
+ * transform, so pan and zoom cost nothing.
  */
-export function selOutline(s: Sel): Float32Array {
-  const hit = outlineCache.get(s);
+export function selOutline(s: Sel, id = 0): Float32Array {
+  let tiles = outlineCache.get(s);
+  if (!tiles) outlineCache.set(s, (tiles = new Map<number, Float32Array>()));
+  const hit = tiles.get(id);
   if (hit) return hit;
   const { w, h, data } = s;
+  const t = outlineTile(s, id);
+  const [xe, ye] = [t.x + t.w, t.y + t.h];
   const inside = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < w && y < h && (data[y * w + x] ?? 0) >= 128;
+    x >= 0 && y >= 0 && x < w && y < h ? (data[y * w + x] as number) & 128 : 0;
   const out: number[] = [];
-  // Horizontal borders: between row y - 1 and row y, for y = 0…h.
-  for (let y = 0; y <= h; y++) {
+  // Horizontal borders between row y - 1 and row y; the last block also closes the canvas edge.
+  for (let y = t.y; y < (ye === h ? ye + 1 : ye); y++) {
     let start = -1;
-    for (let x = 0; x <= w; x++) {
-      const edge = x < w && inside(x, y - 1) !== inside(x, y);
+    for (let x = t.x; x <= xe; x++) {
+      const edge = x < xe && inside(x, y - 1) !== inside(x, y);
       if (edge && start < 0) start = x;
       else if (!edge && start >= 0) {
         out.push(start, y, x, y);
@@ -420,11 +483,11 @@ export function selOutline(s: Sel): Float32Array {
       }
     }
   }
-  // Vertical borders: between column x - 1 and column x, for x = 0…w.
-  for (let x = 0; x <= w; x++) {
+  // Vertical borders between column x - 1 and column x.
+  for (let x = t.x; x < (xe === w ? xe + 1 : xe); x++) {
     let start = -1;
-    for (let y = 0; y <= h; y++) {
-      const edge = y < h && inside(x - 1, y) !== inside(x, y);
+    for (let y = t.y; y <= ye; y++) {
+      const edge = y < ye && inside(x - 1, y) !== inside(x, y);
       if (edge && start < 0) start = y;
       else if (!edge && start >= 0) {
         out.push(x, start, x, y);
@@ -433,7 +496,7 @@ export function selOutline(s: Sel): Float32Array {
     }
   }
   const f = Float32Array.from(out);
-  outlineCache.set(s, f);
+  tiles.set(id, f);
   return f;
 }
 

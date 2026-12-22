@@ -140,6 +140,8 @@ export interface EdState {
   split: number | null;
   /** "mask": the Composer's mask mode (selection tools only, returns the selection). */
   mode: "full" | "mask";
+  /** The space bar is held: temporary hand. */
+  space: boolean;
   /** Bumped when pixels change without a document change (forces a redraw). */
   pixelTick: number;
   retouch: RetouchOpts;
@@ -202,6 +204,7 @@ export function initialState(
     compare: false,
     split: null,
     mode,
+    space: false,
     pixelTick: 0,
     retouch: {
       ...brush(60),
@@ -245,6 +248,8 @@ export class EdStore {
   applyPatches: (patches: Patch[], side: "before" | "after") => void = () => undefined;
   /** Called after every document or pixel change (autosave). */
   onChange: () => void = () => undefined;
+  /** A stroke is running: autosave and other background work wait. */
+  painting = false;
 
   constructor(public s: EdState) {}
 

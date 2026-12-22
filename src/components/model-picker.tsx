@@ -56,6 +56,8 @@ export interface ModelOption {
   elo?: EloMark;
   /** Short note after the name in the list, e.g. "multi-ref". */
   badge?: ReactNode;
+  /** Why the model is listed, e.g. "Follows instructions": see `ModelRow.note`. */
+  note?: string;
   providers: ProviderOffer[];
 }
 
@@ -93,6 +95,8 @@ export interface ModelRow {
   providers: string[];
   /** Short note after the name, e.g. "multi-ref". */
   badge?: ReactNode;
+  /** Why the model is listed: said once in the heading when a whole group shares it, else per row. */
+  note?: string;
   disabled?: boolean;
   /** Search terms besides the name, e.g. the model id. */
   keywords?: string[];
@@ -178,7 +182,17 @@ export function ModelMenu({
   const flat = sort !== "default";
   const families = flat ? [] : [...new Set(rest.map((r) => makerName(r.family)))];
   const marks = rows.some((r) => r.value === selected) || !!none;
-  const item = (r: ModelRow) => (
+  /** The note all rows of a group share. */
+  const shared = (list: ModelRow[]) => {
+    const note = list[0]?.note;
+    return note && list.every((r) => r.note === note) ? note : undefined;
+  };
+  const heading = (label: string, list: ModelRow[]) => {
+    const note = shared(list);
+    return note ? t("picker.groupNote", { group: label, note }) : label;
+  };
+  /** `said` is the note the group's heading already shows. */
+  const item = (r: ModelRow, said?: string, picked = false) => (
     <Command.Item
       key={r.value}
       value={r.value}
@@ -193,13 +207,14 @@ export function ModelMenu({
           {r.name}
         </span>
         {flat && r.family && <span className="mt-maker">{makerName(r.family)}</span>}
-        {isRecommendedRow(recommended, kind, r) && (
+        {!picked && isRecommendedRow(recommended, kind, r) && (
           <span className="mt-pick" title={t("models.pickedTitle")}>
             <Tag>{t("models.recommended")}</Tag>
           </span>
         )}
         {r.badge}
       </span>
+      {r.note && r.note !== said && <span className="mt-why">{r.note}</span>}
       {r.elo && (
         <span className="mt-elo t-mono" title={r.elo.title}>
           {r.elo.upTo ? t("intel.upTo", { value: r.elo.value }) : r.elo.value}
@@ -303,17 +318,24 @@ export function ModelMenu({
               </Command.Item>
             )}
             {favs.length > 0 && (
-              <Command.Group heading={t("picker.favorites")}>{favs.map(item)}</Command.Group>
+              <Command.Group heading={heading(t("picker.favorites"), favs)}>
+                {favs.map((r) => item(r, shared(favs)))}
+              </Command.Group>
             )}
             {pinned && pins.length > 0 && (
-              <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>
-            )}
-            {flat && rest.map(item)}
-            {families.map((f) => (
-              <Command.Group key={f} heading={f}>
-                {rest.filter((r) => makerName(r.family) === f).map(item)}
+              <Command.Group heading={heading(pinned.heading, pins)}>
+                {pins.map((r) => item(r, shared(pins), true))}
               </Command.Group>
-            ))}
+            )}
+            {flat && rest.map((r) => item(r, shared(rest)))}
+            {families.map((f) => {
+              const list = rest.filter((r) => makerName(r.family) === f);
+              return (
+                <Command.Group key={f} heading={heading(f, list)}>
+                  {list.map((r) => item(r, shared(list)))}
+                </Command.Group>
+              );
+            })}
           </Command.List>
         </ContextMenuTrigger>
         <ContextMenuContent>
@@ -524,6 +546,8 @@ interface ModelSelectProps {
   className?: string;
   /** Shown above the open list, e.g. a switch that widens it. */
   header?: ReactNode;
+  /** A wider list that uses the height the window leaves. */
+  wide?: boolean;
 }
 
 const NONE = "__none";
@@ -551,6 +575,7 @@ export function ModelSelect({
   disabled,
   className,
   header,
+  wide,
 }: ModelSelectProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -568,7 +593,9 @@ export function ModelSelect({
         <span className="model-select-value">
           {model && offer ? (
             <>
-              <span className="model-select-name">{model.name}</span>
+              <span className="model-select-name" title={model.name}>
+                {model.name}
+              </span>
               <EloTag elo={model.elo} />
               <span className="model-select-meta fg-3 t-mono">
                 {[offer.price, offer.provider ?? offer.name].filter(Boolean).join(" · ")}
@@ -582,7 +609,7 @@ export function ModelSelect({
       </P.Trigger>
       <P.Portal>
         <P.Content
-          className="popover cmd-popover model-pop"
+          className={cx("popover cmd-popover model-pop", wide && "is-wide")}
           sideOffset={4}
           align="start"
           collisionPadding={8}
@@ -599,6 +626,7 @@ export function ModelSelect({
               cost: m.fromUsd,
               providers: providersOf(m),
               badge: m.badge,
+              note: m.note,
             }))}
             selected={model?.id}
             pinned={pinned}

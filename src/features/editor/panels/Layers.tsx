@@ -52,19 +52,17 @@ const KIND_ICON = {
 } as const;
 
 /** A small live picture of a layer's (or mask's) pixels. */
-function Thumb({ c, k, tick }: { c: Ctx; k: string; tick: number }) {
+function Thumb({ c, k }: { c: Ctx; k: string }) {
+  const version = useEd(c.store, () => c.pixels.version(k));
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const src = c.pixels.canvas(k);
     const el = ref.current;
-    if (!el || !src) return;
-    const s = 28 / Math.max(src.width, src.height);
-    el.width = Math.max(1, Math.round(src.width * s));
-    el.height = Math.max(1, Math.round(src.height * s));
-    const g = el.getContext("2d");
-    g?.clearRect(0, 0, el.width, el.height);
-    g?.drawImage(src, 0, 0, el.width, el.height);
-  }, [c, k, tick]);
+    const img = c.pixels.thumb(k);
+    if (!el || !img) return;
+    el.width = img.width;
+    el.height = img.height;
+    el.getContext("2d")?.putImageData(img, 0, 0);
+  }, [c, k, version]);
   return <canvas ref={ref} className="edp-thumb" aria-hidden />;
 }
 
@@ -81,7 +79,6 @@ export function LayersPanel({
   const picked = useEd(store, (s) => s.picked);
   const active = useEd(store, (s) => s.active);
   const target = useEd(store, (s) => s.target);
-  const tick = useEd(store, (s) => s.pixelTick);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [drop, setDrop] = useState<{ id: string; where: "above" | "below" | "into" } | null>(null);
   const dragId = useRef<string | null>(null);
@@ -227,7 +224,7 @@ export function LayersPanel({
               x.kind === "generative" ||
               x.kind === "text" ||
               x.kind === "shape" ? (
-                <Thumb c={c} k={x.id} tick={tick} />
+                <Thumb c={c} k={x.id} />
               ) : (
                 KIND_ICON[x.kind]
               )}
@@ -247,7 +244,7 @@ export function LayersPanel({
                   store.set({ picked: [x.id], active: x.id, target: "mask" });
                 }}
               >
-                <Thumb c={c} k={maskId(x.id)} tick={tick} />
+                <Thumb c={c} k={maskId(x.id)} />
               </span>
             )}
             {renaming === x.id ? (

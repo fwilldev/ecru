@@ -63,6 +63,7 @@ import {
 import { fromLocalOps, fromRecipe } from "./legacy";
 import { Pixels } from "./pixels";
 import { EdStore, initialState, setEdStore, useEd, type ToolId } from "./store";
+import { AlphaBadge } from "./AlphaNotice";
 import { Stage, paintTarget } from "./Stage";
 import { Toolbar, ToolOptions, TOOLS, toolShortcut } from "./panels/Tools";
 import { LayersPanel } from "./panels/Layers";
@@ -236,7 +237,23 @@ export function Workspace({
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const root = useRef<HTMLDivElement>(null);
-  const space = useRef(false);
+  const store = loaded.state === "ready" ? loaded.c.store : null;
+
+  // The temporary hand ends wherever the key comes up, and when the window or the page goes away.
+  useEffect(() => {
+    if (!store) return;
+    const release = () => store.s.space && store.set({ space: false });
+    const up = (e: globalThis.KeyboardEvent) => e.key === " " && release();
+    if (hidden) release();
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", release);
+    return () => {
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", release);
+    };
+  }, [store, hidden]);
 
   useEffect(() => {
     const el = root.current;
@@ -280,15 +297,18 @@ export function Workspace({
           void r.pixels.sync(lastDoc).then(() => st.set({ pixelTick: st.s.pixelTick + 1 }));
         });
         if (s.mode === "full") {
+          const save = () => {
+            // A new stroke started meanwhile: save after it.
+            if (st.painting) return st.onChange();
+            timer = 0;
+            void persist(c, s.sourceId);
+          };
           st.onChange = () => {
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => {
-              timer = 0;
-              void persist(c, s.sourceId);
-            }, AUTOSAVE_MS);
+            timer = window.setTimeout(save, AUTOSAVE_MS);
           };
           flushPending = async () => {
-            if (!timer) return;
+            if (!timer) return saves.get(c);
             window.clearTimeout(timer);
             timer = 0;
             await persist(c, s.sourceId);
@@ -332,10 +352,9 @@ export function Workspace({
           if (e.key === "Escape") onClose();
           return;
         }
-        handleKey(e, loaded.c, space, onClose);
+        handleKey(e, loaded.c, onClose);
       }}
       onKeyUp={(e) => {
-        if (e.key === " ") space.current = false;
         if (e.key === "\\" && loaded.state === "ready") loaded.c.store.set({ compare: false });
       }}
     >
@@ -345,7 +364,6 @@ export function Workspace({
           session={s}
           original={loaded.original}
           work={loaded.work}
-          space={space}
           onClose={onClose}
         />
       ) : (
@@ -376,21 +394,34 @@ export function Workspace({
   );
 }
 
-export async function persist(c: Ctx, source: string) {
-  const doc = await c.pixels.persist(c.store.s.doc);
+/** Resolves in a later task while no stroke is running, so background work never delays one. */
+async function idle(c: Ctx) {
+  do await new Promise((r) => window.setTimeout(r, c.store.painting ? 100 : 0));
+  while (c.store.painting);
+}
+
+/** The running save of each document: saves follow each other, never overlap. */
+const saves = new WeakMap<Ctx, Promise<void>>();
+
+export function persist(c: Ctx, source: string): Promise<void> {
+  const next = (saves.get(c) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => writeDraft(c, source));
+  saves.set(c, next);
+  return next;
+}
+
+async function writeDraft(c: Ctx, source: string) {
+  const doc = await c.pixels.persist(c.store.s.doc, () => idle(c));
   await docPut(c.store.s.docId, source || null, serializeDocument(doc));
   // The Editor page shows drafts with this thumbnail (JPEG, small).
+  await idle(c);
   const thumb = c.comp.thumbnail(c.store.s.doc, THUMB);
   const blob = await new Promise<Blob | null>((ok) => thumb.toBlob(ok, "image/jpeg", 0.8));
   if (blob) await blobPut(c.store.s.docId, THUMB_FILE, blob).catch(() => undefined);
 }
 
-function handleKey(
-  e: KeyboardEvent<HTMLDivElement>,
-  c: Ctx,
-  space: { current: boolean },
-  close: () => void,
-) {
+function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, close: () => void) {
   const store = c.store;
   const s = store.s;
   const typing = isEditable(e.target);
@@ -400,7 +431,7 @@ function handleKey(
     return;
   }
   if (e.key === " ") {
-    space.current = true;
+    if (!s.space) store.set({ space: true });
     e.preventDefault();
     return;
   }
@@ -562,31 +593,28 @@ function Ready({
   session: s,
   original,
   work,
-  space,
   onClose,
 }: {
   c: Ctx;
   session: Session;
   original: [number, number];
   work: [number, number];
-  space: { current: boolean };
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const store = c.store;
+  const mask = s.mode === "mask";
   const doc = useEd(store, (x) => x.doc);
-  const index = useEd(store, (x) => x.index);
-  const historyLen = useEd(store, (x) => x.history.length);
-  const sel = useEd(store, (x) => x.sel);
-  const selShow = useEd(store, (x) => x.selShow);
+  // Mask mode only: the end of a stroke must not render every panel.
+  const sel = useEd(store, (x) => mask && !!x.sel);
+  const noMask = useEd(store, (x) => mask && (!x.sel || isEmpty(x.sel)));
   const compare = useEd(store, (x) => x.compare);
   const split = useEd(store, (x) => x.split);
-  useEd(store, (x) => x.pixelTick);
   const [panel, setPanel] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [modify, setModify] = useState<null | "grow" | "shrink" | "feather" | "smooth">(null);
+  const [modify, setModify] = useState<null | ModifyOp>(null);
   const [range, setRange] = useState(false);
   const [refine, setRefine] = useState(false);
   const [depthOpen, setDepthOpen] = useState(false);
@@ -622,8 +650,6 @@ function Ready({
     return () => window.removeEventListener(EXPORT_EVENT, open);
   });
   const fileInput = useRef<HTMLInputElement>(null);
-  const changed = index > 0 || historyLen > 1;
-  const mask = s.mode === "mask";
 
   const importFile = (f: File) =>
     act
@@ -695,18 +721,18 @@ function Ready({
 
   // A continued or reopened draft asks too, so it can be discarded without editing it first.
   const close = () =>
-    !mask && (changed || s.open.kind === "draft") ? setConfirm(true) : onClose();
+    !mask && (store.s.history.length > 1 || s.open.kind === "draft") ? setConfirm(true) : onClose();
   const notice =
     original[0] > work[0]
       ? t("editor.downscaled", { w: work[0], h: work[1], ow: original[0], oh: original[1] })
       : null;
-  const heavy = c.comp.textureBytes > TEXTURE_BUDGET;
   const defaultFormat = exportType(findAsset(s.sourceId)?.file.format ?? "image/png");
 
   return (
     <>
       <div className="ed-head edp-head">
         <h2 className="t-panel">{t(mask ? "mask.title" : "editorPro.title")}</h2>
+        {!mask && <AlphaBadge />}
         <span className="t-mono fg-3 ed-size">
           {t("editor.size", { w: doc.width, h: doc.height })}
         </span>
@@ -789,89 +815,16 @@ function Ready({
             </Menu>
           </>
         )}
-        <Menu>
-          <MenuTrigger asChild>
-            <Button size="sm" variant="ghost" icon={<ChevronDown />}>
-              {t("editorPro.menu.select")}
-            </Button>
-          </MenuTrigger>
-          <MenuContent>
-            <MenuItem onSelect={() => act.selectAll(c)}>{t("editorPro.selectAll")}</MenuItem>
-            <MenuItem disabled={!sel} onSelect={() => act.deselect(c)}>
-              {t("editorPro.deselect")}
-            </MenuItem>
-            <MenuItem onSelect={() => act.invertSelection(c)}>
-              {t("editorPro.invertSelection")}
-            </MenuItem>
-            <MenuSeparator />
-            {(["grow", "shrink", "feather", "smooth"] as const).map((m) => (
-              <MenuItem key={m} disabled={!sel} onSelect={() => setModify(m)}>
-                {t(`editorPro.modify.${m}`)}
-              </MenuItem>
-            ))}
-            <MenuItem onSelect={() => setRange(true)}>{t("editorPro.colorRange")}</MenuItem>
-            <MenuItem disabled={!sel} onSelect={() => setRefine(true)}>
-              {t("editorLocal.refineEdgeMenu")}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem onSelect={() => store.set({ tool: "object" })}>
-              {t("editorPro.tool.object")}
-            </MenuItem>
-            {!mask && (
-              <>
-                <MenuItem onSelect={() => setAi({ pick: "select_subject", open: true })}>
-                  {t("editorLocal.subjectMenu")}
-                </MenuItem>
-                <MenuItem onSelect={() => setAi({ pick: "select_parts", open: true })}>
-                  {t("editorLocal.partsMenu")}
-                </MenuItem>
-              </>
-            )}
-            <MenuItem onSelect={() => setDepthOpen(true)}>
-              {t("editorLocal.depthRangeMenu")}
-            </MenuItem>
-            {!mask && (
-              <>
-                <MenuSeparator />
-                <MenuItem
-                  disabled={!sel || !store.activeLayer() || !!store.activeLayer()?.mask}
-                  onSelect={() => act.addMask(c)}
-                >
-                  {t("editorPro.saveAsMask")}
-                </MenuItem>
-                <MenuItem
-                  disabled={!store.activeLayer()?.mask}
-                  onSelect={() => act.selectionFrom(c, "mask")}
-                >
-                  {t("editorPro.selectionFromMask")}
-                </MenuItem>
-                <MenuItem
-                  disabled={!store.activeLayer() || store.activeLayer()?.kind === "adjustment"}
-                  onSelect={() => act.selectionFrom(c, "alpha")}
-                >
-                  {t("editorPro.selectionFromAlpha")}
-                </MenuItem>
-              </>
-            )}
-            <MenuSeparator />
-            <MenuItem onSelect={() => store.set({ selShow: selShow === "ants" ? "tint" : "ants" })}>
-              {t(selShow === "ants" ? "editorPro.showTint" : "editorPro.showAnts")}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
+        <SelectMenu
+          c={c}
+          mask={mask}
+          onModify={setModify}
+          onRange={() => setRange(true)}
+          onRefine={() => setRefine(true)}
+          onDepth={() => setDepthOpen(true)}
+        />
         <span className="ed-sep" />
-        <IconButton
-          label={t("editor.undo")}
-          icon={<Undo2 />}
-          disabled={index === 0}
-          onClick={store.undo}
-        />
-        <IconButton
-          label={t("editor.redo")}
-          icon={<Redo2 />}
-          disabled={index >= historyLen - 1}
-          onClick={store.redo}
-        />
+        <UndoRedo c={c} />
         <span className="ed-sep" />
         <ZoomControls c={c} />
         {!mask && (
@@ -906,7 +859,7 @@ function Ready({
           {t(mask ? "common.cancel" : "editorPro.close")}
         </Button>
         {mask ? (
-          <Button variant="primary" disabled={!sel || isEmpty(sel)} onClick={useMask}>
+          <Button variant="primary" disabled={noMask} onClick={useMask}>
             {t("mask.save")}
           </Button>
         ) : (
@@ -936,7 +889,7 @@ function Ready({
               if (f.type.startsWith("image/")) void importFile(f);
           }}
         >
-          <Stage c={c} space={space} />
+          <Stage c={c} />
           {!mask && <VariantsStrip c={c} />}
           {!mask && <PromptBar c={c} />}
           {split !== null && !compare && <SplitHandle c={c} split={split} />}
@@ -948,15 +901,7 @@ function Ready({
               <p className="ed-notice t-meta">{t(`editorPro.notice.${s.notice}` as TKey)}</p>
             )}
             {notice && <p className="ed-notice t-meta">{notice}</p>}
-            {heavy && <p className="ed-notice t-meta">{t("editorPro.memoryHigh")}</p>}
-            {c.pixels.missingFonts.size > 0 && (
-              <p className="ed-notice t-meta">
-                {t("editorPro.fontsMissing", { fonts: [...c.pixels.missingFonts].join(", ") })}
-              </p>
-            )}
-            {c.pixels.failed.size > 0 && (
-              <p className="ed-notice t-meta">{t("editorPro.filesMissing")}</p>
-            )}
+            <PixelNotices c={c} />
           </div>
         </div>
         {mask ? (
@@ -1070,7 +1015,10 @@ function Ready({
             <Button
               variant="danger"
               onClick={() => {
-                void docDelete(store.s.docId);
+                // A save that is still running would bring the draft back.
+                void (saves.get(c) ?? Promise.resolve())
+                  .catch(() => undefined)
+                  .then(() => docDelete(store.s.docId));
                 onClose();
               }}
             >
@@ -1087,6 +1035,146 @@ function Ready({
           </>
         }
       />
+    </>
+  );
+}
+
+type ModifyOp = "grow" | "shrink" | "feather" | "smooth";
+
+function SelectMenu({
+  c,
+  mask,
+  onModify,
+  onRange,
+  onRefine,
+  onDepth,
+}: {
+  c: Ctx;
+  mask: boolean;
+  onModify: (op: ModifyOp) => void;
+  onRange: () => void;
+  onRefine: () => void;
+  onDepth: () => void;
+}) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const sel = useEd(store, (x) => !!x.sel);
+  const selShow = useEd(store, (x) => x.selShow);
+  // The layer entries read the active layer.
+  useEd(store, (x) => x.doc);
+  useEd(store, (x) => x.active);
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button size="sm" variant="ghost" icon={<ChevronDown />}>
+          {t("editorPro.menu.select")}
+        </Button>
+      </MenuTrigger>
+      <MenuContent>
+        <MenuItem onSelect={() => act.selectAll(c)}>{t("editorPro.selectAll")}</MenuItem>
+        <MenuItem disabled={!sel} onSelect={() => act.deselect(c)}>
+          {t("editorPro.deselect")}
+        </MenuItem>
+        <MenuItem onSelect={() => act.invertSelection(c)}>
+          {t("editorPro.invertSelection")}
+        </MenuItem>
+        <MenuSeparator />
+        {(["grow", "shrink", "feather", "smooth"] as const).map((m) => (
+          <MenuItem key={m} disabled={!sel} onSelect={() => onModify(m)}>
+            {t(`editorPro.modify.${m}`)}
+          </MenuItem>
+        ))}
+        <MenuItem onSelect={onRange}>{t("editorPro.colorRange")}</MenuItem>
+        <MenuItem disabled={!sel} onSelect={onRefine}>
+          {t("editorLocal.refineEdgeMenu")}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem onSelect={() => store.set({ tool: "object" })}>
+          {t("editorPro.tool.object")}
+        </MenuItem>
+        {!mask && (
+          <>
+            <MenuItem onSelect={() => setAi({ pick: "select_subject", open: true })}>
+              {t("editorLocal.subjectMenu")}
+            </MenuItem>
+            <MenuItem onSelect={() => setAi({ pick: "select_parts", open: true })}>
+              {t("editorLocal.partsMenu")}
+            </MenuItem>
+          </>
+        )}
+        <MenuItem onSelect={onDepth}>{t("editorLocal.depthRangeMenu")}</MenuItem>
+        {!mask && (
+          <>
+            <MenuSeparator />
+            <MenuItem
+              disabled={!sel || !store.activeLayer() || !!store.activeLayer()?.mask}
+              onSelect={() => act.addMask(c)}
+            >
+              {t("editorPro.saveAsMask")}
+            </MenuItem>
+            <MenuItem
+              disabled={!store.activeLayer()?.mask}
+              onSelect={() => act.selectionFrom(c, "mask")}
+            >
+              {t("editorPro.selectionFromMask")}
+            </MenuItem>
+            <MenuItem
+              disabled={!store.activeLayer() || store.activeLayer()?.kind === "adjustment"}
+              onSelect={() => act.selectionFrom(c, "alpha")}
+            >
+              {t("editorPro.selectionFromAlpha")}
+            </MenuItem>
+          </>
+        )}
+        <MenuSeparator />
+        <MenuItem onSelect={() => store.set({ selShow: selShow === "ants" ? "tint" : "ants" })}>
+          {t(selShow === "ants" ? "editorPro.showTint" : "editorPro.showAnts")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+/** Its own component: the history changes with every stroke. */
+function UndoRedo({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const store = c.store;
+  const index = useEd(store, (x) => x.index);
+  const historyLen = useEd(store, (x) => x.history.length);
+  return (
+    <>
+      <IconButton
+        label={t("editor.undo")}
+        icon={<Undo2 />}
+        disabled={index === 0}
+        onClick={store.undo}
+      />
+      <IconButton
+        label={t("editor.redo")}
+        icon={<Redo2 />}
+        disabled={index >= historyLen - 1}
+        onClick={store.redo}
+      />
+    </>
+  );
+}
+
+/** What the pixel store and the GPU report: memory, missing fonts, unreadable files. */
+function PixelNotices({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  useEd(c.store, (x) => x.pixelTick);
+  const heavy = c.comp.textureBytes > TEXTURE_BUDGET;
+  return (
+    <>
+      {heavy && <p className="ed-notice t-meta">{t("editorPro.memoryHigh")}</p>}
+      {c.pixels.missingFonts.size > 0 && (
+        <p className="ed-notice t-meta">
+          {t("editorPro.fontsMissing", { fonts: [...c.pixels.missingFonts].join(", ") })}
+        </p>
+      )}
+      {c.pixels.failed.size > 0 && (
+        <p className="ed-notice t-meta">{t("editorPro.filesMissing")}</p>
+      )}
     </>
   );
 }
@@ -1204,15 +1292,7 @@ function SplitHandle({ c, split }: { c: Ctx; split: number }) {
   );
 }
 
-function ModifyDialog({
-  c,
-  op,
-  onClose,
-}: {
-  c: Ctx;
-  op: "grow" | "shrink" | "feather" | "smooth" | null;
-  onClose: () => void;
-}) {
+function ModifyDialog({ c, op, onClose }: { c: Ctx; op: ModifyOp | null; onClose: () => void }) {
   const { t } = useTranslation();
   const [px, setPx] = useState(8);
   return (

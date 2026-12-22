@@ -42,6 +42,10 @@ and the History. The panel column can be hidden; at 960 × 600 everything still 
 
 - **Zoom and pan:** wheel or pinch zooms around the cursor, two-finger scroll pans, Space or the Hand
   tool drags, ⌘= / ⌘− / ⌘0 (fit) / ⌘⌥0 (100 %). The maths is in `tools/view.ts`.
+- **Hand:** holding Space (or the middle button) shows the hand at once and hides the brush circle;
+  releasing it, leaving the window or the page brings the tool back.
+- **Alpha:** a badge next to the title explains that the editor is an early version; the Editor page
+  has one line about it that can be dismissed (`AlphaNotice.tsx`, setting `editor.ai`).
 - **Before/after:** hold the eye button or `\` to see the opened image; the split button shows both.
 - **Shortcuts:** `src/shortcuts/registry.ts`, group `editor`, listed in the shortcut overview (`?`).
   Photoshop's letters where they do not clash with the app's: V move, M / ⇧M marquee, ⇧L lasso, ⌥L
@@ -155,6 +159,12 @@ time. **Masks** move with their layer unless Properties › Mask › Moves with 
 the prompt bar's bookmark menu saves and applies AI presets (action, prompt, variants, strength; the
 model only as a preference).
 
+**Brush performance (P9, D11).** A stroke works on 512 px tiles that are created when first touched
+(`tools/tiles.ts`). Pointer events only add dabs; once per frame the stage composes the changed
+rectangles, uploads them and updates that part of the mipmaps (`Compositor.uploadRects`). Nothing in
+React renders during a stroke. Autosave waits for the end of a stroke and encodes PNGs in a worker
+(`encode.worker.ts`). Measure with `scripts/perf-editor-brush.mjs`.
+
 ## Selection
 
 One coverage buffer at canvas size (255 = selected), `selection/selection.ts`: rectangle, ellipse,
@@ -192,6 +202,10 @@ other images; each result is a new image that reopens as layers. Masks of the ad
 not carried over.
 
 ## AI actions
+
+The bar takes about three quarters of the stage (600 to 820 px, never more than fits). Its model list
+is 760 px wide and uses the height of the window; why a model is listed stands once in the group's
+heading when all its models share the reason, else in a column.
 
 The prompt bar floats under the selection and docks to the bottom of the stage without one (hide it
 with its arrow, reopen with **AI**). Pick an action, type the prompt, choose the model, the number of
@@ -294,3 +308,6 @@ clients get the same through `edit_document`.
   `scripts/smoke-editor-p8.mjs` runs every prompt action × mask mode through the real compositor
   with a stand-in that changes every pixel and checks that nothing outside the blend mask changed
   (`ai/preserve.ts`, dev builds only).
+  `scripts/smoke-editor-p9.mjs` compares painted strokes with the plain algorithm
+  (`tools/paintCheck.ts`, dev builds only) and checks undo, autosave, the hand cursor, the AI bar and
+  model list at five window sizes and the alpha notice. Unit: `p9.test.ts`.

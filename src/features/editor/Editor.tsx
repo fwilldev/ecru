@@ -206,6 +206,8 @@ declare global {
     ecruEditor?: {
       openMaskEditor: typeof openMaskEditor;
       checkBlend: () => Promise<Record<string, number>>;
+      /** Strokes on tiles and partial texture updates against the plain way (smoke test). */
+      checkPaint: () => Promise<Record<string, import("./tools/paintCheck").Diff>>;
       /** The open editor's state and the stage maths, for pointer positions in tests. */
       state: () => EdState | null;
       docToCss: typeof docToCss;
@@ -224,6 +226,7 @@ if (import.meta.env.DEV && typeof window !== "undefined")
   window.ecruEditor = {
     openMaskEditor,
     checkBlend: () => import("./compositor/check").then((m) => m.checkBlend()),
+    checkPaint: () => import("./tools/paintCheck").then((m) => m.checkPaint()),
     state: () => edStore()?.s ?? null,
     docToCss,
     chat: () => import("./chat"),

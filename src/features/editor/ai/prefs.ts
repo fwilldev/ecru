@@ -1,6 +1,7 @@
 /**
- * Model choice preferences of the editor's AI bar: "Show all compatible models" and the last model
- * picked per action (an offer key). One app.db setting (`editor.ai`); localStorage in the preview.
+ * Small preferences of the editor: "Show all compatible models", the last model picked per action
+ * (an offer key) and whether the Editor page's alpha line was dismissed. One app.db setting
+ * (`editor.ai`); localStorage in the preview.
  */
 import { useSyncExternalStore } from "react";
 import { settingSet, settingsGet } from "../../../core";
@@ -11,6 +12,7 @@ export const AI_PREFS_KEY = "editor.ai";
 export interface AiPrefs {
   showAll: boolean;
   last: Record<string, string>;
+  alphaHidden?: boolean;
 }
 
 export function parseAiPrefs(json: string | null | undefined): AiPrefs {
@@ -20,6 +22,7 @@ export function parseAiPrefs(json: string | null | undefined): AiPrefs {
     return {
       showAll: raw?.showAll === true,
       last: Object.fromEntries(Object.entries(last).filter(([, v]) => typeof v === "string")),
+      ...(raw?.alphaHidden === true ? { alphaHidden: true } : {}),
     };
   } catch {
     return { showAll: false, last: {} };

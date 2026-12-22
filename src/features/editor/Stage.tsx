@@ -28,17 +28,27 @@ import { wheelFactor } from "../inspector/zoom";
 import { corners, rotateBy, scaleFromCorner, snapBox, bounds } from "./compositor/transform";
 import { contentSize, findLayer, updateLayer, walk, type Layer } from "./document";
 import {
+  cachedOutline,
   combine,
+  deriveCaches,
   selOutline,
   ellipseSel,
   polygonSel,
   rectSel,
-  emptySel,
   type Sel,
   type SelectMode,
 } from "./selection/selection";
 import { ctx2d } from "./pixels";
-import { useEd, type EdState, type Patch } from "./store";
+import { useEd, type BrushOpts, type EdState, type PixelPatch } from "./store";
+import {
+  canvasOf,
+  canvasSurface,
+  overlap,
+  selImage,
+  tilesIn,
+  TileSurface,
+  type Rect,
+} from "./tools/tiles";
 import { aspectValue } from "./aspects";
 import { CREAM, MAGENTA, NAVY } from "./colors";
 import * as obj from "./tools/objectSelect";
@@ -71,7 +81,15 @@ type Drag =
       stroke: Stroke;
       key: string;
       toTarget: (p: Pt) => Pt;
-      sel?: HTMLCanvasElement;
+      /** Selection brush and spot: the coverage painted so far, shown as a tint. */
+      sel?: {
+        tiles: TileSurface;
+        base: Sel | null;
+        data: Uint8Array;
+        /** Painted since the last redraw, and in the whole stroke. */
+        changed: Rect[];
+        rects: Rect[];
+      };
       /** Spot removal: the stroke marks the spot. */
       spot?: boolean;
     }
@@ -79,9 +97,20 @@ type Drag =
   | { kind: "lasso"; pts: Pt[] }
   | { kind: "gradient"; from: Pt; to: Pt };
 
-type Rect = { x: number; y: number; w: number; h: number };
 type CropHandle = "move" | "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 const HANDLE = 6;
+/** Colour of painted selections (0xBBGGRR), the same as `hexOf(224, 86, 155)`. */
+const TINT = 0x9b56e0;
+/** Main-thread time per frame for building outline and tint blocks of a new selection. */
+const BLOCK_MS = 6;
+const IDENTITY = { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 };
+
+/** Pointer positions since the last event, for round fast strokes (none on synthetic events). */
+const coalesced = (e: RPointerEvent) => {
+  const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
+  return all.length ? all : [e.nativeEvent];
+};
+const pressureOf = (e: PointerEvent) => (e.pointerType === "pen" ? e.pressure : 1);
 
 export const paintTarget = act.paintTarget;
 
@@ -92,26 +121,21 @@ function modeOf(e: { shiftKey: boolean; altKey: boolean }, fallback: SelectMode)
   return fallback;
 }
 
-export function Stage({
-  c,
-  space,
-}: {
-  c: Ctx;
-  /** True while the space bar is held (temporary hand). */
-  space: { current: boolean };
-}) {
+export function Stage({ c }: { c: Ctx }) {
   const { t } = useTranslation();
   const store = c.store;
   const root = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [cursor, setCursor] = useState<Pt | null>(null);
+  const selLayer = useRef<HTMLCanvasElement>(null);
+  /** Pointer position in document pixels. A ref: moving the pointer must not render anything. */
+  const cursor = useRef<Pt | null>(null);
+  const [dragging, setDragging] = useState<null | "pan" | "tool">(null);
   const [poly, setPoly] = useState<Pt[]>([]);
   const [guides, setGuides] = useState<{ axis: "x" | "y"; at: number }[]>([]);
   const drag = useRef<Drag | null>(null);
   const frame = useRef(0);
   const phase = useRef(0);
-  const ants = useRef<{ sel: Sel; path: Path2D } | null>(null);
 
   const doc = useEd(store, (s) => s.doc);
   const view = useEd(store, (s) => s.view);
@@ -122,6 +146,7 @@ export function Stage({
   const active = useEd(store, (s) => s.active);
   const target = useEd(store, (s) => s.target);
   const mode = useEd(store, (s) => s.mode);
+  const space = useEd(store, (s) => s.space);
   const D = { w: doc.width, h: doc.height };
 
   useLayoutEffect(() => {
@@ -145,6 +170,7 @@ export function Stage({
     frame.current = requestAnimationFrame(() => {
       const s = store.s;
       if (!box.w || !box.h) return;
+      flushStroke();
       const dpr = window.devicePixelRatio || 1;
       const v = compView(s.view, { w: s.doc.width, h: s.doc.height }, box, dpr);
       const gl = c.comp.canvas;
@@ -156,6 +182,7 @@ export function Stage({
         split: s.compare ? 1 : (s.split ?? 0),
         paste: [0.11, 0.13, 0.19],
       });
+      drawSelection();
       drawOverlay();
     });
   };
@@ -182,20 +209,164 @@ export function Stage({
     cancelAnimationFrame(overlayFrame.current);
     overlayFrame.current = requestAnimationFrame(() => drawOverlayRef.current());
   };
+  /** Shows selection brush dabs in the next frame, without the layer composite. */
+  const selectionSoon = () => {
+    cancelAnimationFrame(selFrame.current);
+    selFrame.current = requestAnimationFrame(() => {
+      flushStroke();
+      drawSelectionRef.current();
+    });
+  };
   useEffect(() => {
     overlaySoon();
     return () => cancelAnimationFrame(overlayFrame.current);
-  }, [cursor, poly, guides]);
+  }, [poly, guides, space, dragging]);
 
   // Marching ants.
   useEffect(() => {
     if (!sel || selShow !== "ants") return;
     const id = window.setInterval(() => {
+      // The ants stand still during a stroke: re-stroking a complex outline costs frames.
+      if (store.painting) return;
       phase.current = (phase.current + 1) % 8;
-      drawOverlayRef.current();
+      drawSelectionRef.current();
     }, 160);
     return () => window.clearInterval(id);
-  }, [sel, selShow]);
+  }, [sel, selShow, store]);
+
+  /** Brings the pixels painted since the last frame to the GPU (at most once per frame). */
+  function flushStroke() {
+    const d = drag.current;
+    if (d?.kind !== "stroke" && d?.kind !== "retouch") return;
+    const rects = d.stroke.flush();
+    if (!rects.length) return;
+    if (d.kind === "stroke" && d.sel) {
+      d.sel.tiles.collect(rects, d.sel.data);
+      d.sel.changed.push(...rects);
+      d.sel.rects.push(...rects);
+    } else c.pixels.touched(d.key, rects);
+  }
+
+  const selDrawn = useRef<unknown[]>([]);
+  /** Blocks of the tint that are not built yet; later frames add them. */
+  const selTodo = useRef(new Set<number>());
+  const selFrame = useRef(0);
+  const drawSelectionRef = useRef(drawSelection);
+  drawSelectionRef.current = drawSelection;
+  useEffect(() => () => cancelAnimationFrame(selFrame.current), []);
+
+  /**
+   * The selection on its own canvas under the overlay: marching ants, the tint, or the coverage a
+   * selection brush stroke is painting. Redrawn only when one of these or the view changes; a stroke
+   * redraws the part it touched.
+   */
+  function drawSelection() {
+    const el = selLayer.current;
+    if (!el || !box.w) return;
+    const s = store.s;
+    const dpr = window.devicePixelRatio || 1;
+    const [W, H] = [Math.round(box.w * dpr), Math.round(box.h * dpr)];
+    const d = drag.current;
+    const live = d?.kind === "stroke" ? d.sel : undefined;
+    const base = live ? live.base : s.sel;
+    const tint = !!live || s.selShow === "tint";
+    const key = [
+      base,
+      live,
+      tint,
+      s.view,
+      s.doc.width,
+      s.doc.height,
+      W,
+      H,
+      tint ? 0 : phase.current,
+    ];
+    const same = key.every((v, i) => v === selDrawn.current[i]);
+    const todo = selTodo.current;
+    if (same && !live?.changed.length && !todo.size) return;
+    selDrawn.current = key;
+    if (!same) todo.clear();
+    if (el.width !== W) el.width = W;
+    if (el.height !== H) el.height = H;
+    const g = el.getContext("2d");
+    if (!g) return;
+    const [ox, oy] = docToCss(s.view, { w: s.doc.width, h: s.doc.height }, box, 0, 0);
+    const z = s.view.zoom * dpr;
+    /** Device pixels of a document rectangle, on whole pixels so that blocks meet without seams. */
+    const place = (r: Rect): Rect => {
+      const x = Math.round(ox * dpr + r.x * z);
+      const y = Math.round(oy * dpr + r.y * z);
+      return {
+        x,
+        y,
+        w: Math.round(ox * dpr + (r.x + r.w) * z) - x,
+        h: Math.round(oy * dpr + (r.y + r.h) * z) - y,
+      };
+    };
+    const shown = { x: 0, y: 0, w: W, h: H };
+    const visible = tilesIn(
+      { x: 0, y: 0, w: s.doc.width, h: s.doc.height },
+      s.doc.width,
+      s.doc.height,
+    ).filter((t) => {
+      const q = overlap(place(t), shown);
+      return q.w > 0 && q.h > 0;
+    });
+    const until = performance.now() + BLOCK_MS;
+    let missing = false;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (tint) {
+      g.imageSmoothingEnabled = s.view.zoom < 1;
+      g.globalAlpha = 0.45;
+      const changed = same ? (live?.changed ?? []) : null;
+      for (const t of visible) {
+        const hit = (r: Rect) => overlap(r, t).w > 0 && overlap(r, t).h > 0;
+        if (changed && !todo.has(t.id) && !changed.some(hit)) continue;
+        todo.delete(t.id);
+        const q = place(t);
+        g.clearRect(q.x, q.y, q.w, q.h);
+        let img: HTMLCanvasElement | null | undefined = live?.tiles.tiles.get(t.id)?.c;
+        if (!img && base) {
+          img = tintBlock(base, t, !live, performance.now() < until);
+          if (img === undefined) todo.add(t.id);
+        }
+        if (img) g.drawImage(img, q.x, q.y, q.w, q.h);
+      }
+      if (!changed) clearOutside(g, place({ x: 0, y: 0, w: s.doc.width, h: s.doc.height }), shown);
+      if (live) live.changed = [];
+      g.globalAlpha = 1;
+      missing = todo.size > 0;
+    } else {
+      todo.clear();
+      g.clearRect(0, 0, W, H);
+      if (base) {
+        g.save();
+        g.setTransform(z, 0, 0, z, ox * dpr, oy * dpr);
+        const px = dpr / z;
+        g.lineWidth = px;
+        const paths: Path2D[] = [];
+        for (const t of visible) {
+          const seg =
+            cachedOutline(base, t.id) ??
+            (performance.now() < until ? selOutline(base, t.id) : undefined);
+          if (!seg) missing = true;
+          else if (seg.length) paths.push(pathOf(seg));
+        }
+        g.strokeStyle = "white";
+        for (const p of paths) g.stroke(p);
+        g.strokeStyle = "black";
+        g.setLineDash([4 * px, 4 * px]);
+        g.lineDashOffset = -phase.current * px;
+        for (const p of paths) g.stroke(p);
+        g.restore();
+      }
+    }
+    if (missing) {
+      if (!tint) selDrawn.current = [];
+      cancelAnimationFrame(selFrame.current);
+      selFrame.current = requestAnimationFrame(() => drawSelectionRef.current());
+    }
+  }
 
   function beforeDoc(s: EdState) {
     const bg = s.opened.layers.find((l) => l.id === "background") ?? s.opened.layers[0];
@@ -209,24 +380,14 @@ export function Stage({
     const dpr = window.devicePixelRatio || 1;
     if (el.width !== Math.round(box.w * dpr)) el.width = Math.round(box.w * dpr);
     if (el.height !== Math.round(box.h * dpr)) el.height = Math.round(box.h * dpr);
-    const g = ctx2d(el);
+    const g = el.getContext("2d");
+    if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, box.w, box.h);
     const Dd = { w: s.doc.width, h: s.doc.height };
     const toCss = (x: number, y: number) => docToCss(s.view, Dd, box, x, y);
     const d = drag.current;
-
-    // Selection.
-    const live = d?.kind === "stroke" && d.sel ? d.sel : null;
-    if (live || (s.sel && s.selShow === "tint")) {
-      const [x0, y0] = toCss(0, 0);
-      g.save();
-      g.globalAlpha = 0.45;
-      const tint = live ?? selTint(s.sel as Sel);
-      g.imageSmoothingEnabled = s.view.zoom < 1;
-      g.drawImage(tint, x0, y0, Dd.w * s.view.zoom, Dd.h * s.view.zoom);
-      g.restore();
-    } else if (s.sel) drawAnts(g, s.sel);
+    const at0 = cursor.current;
 
     if (s.tool === "object") drawObject(g, toCss);
     drawGridAndGuides(g, s, box, toCss);
@@ -311,7 +472,8 @@ export function Stage({
       g.stroke();
     }
     if (d?.kind === "lasso" || poly.length) {
-      const pts = d?.kind === "lasso" ? d.pts : [...poly, ...(cursor ? [cursor] : [])];
+      const pts =
+        d?.kind === "lasso" ? d.pts : [...poly, ...(cursor.current ? [cursor.current] : [])];
       g.beginPath();
       pts.forEach(([x, y], i) => {
         const [cx, cy] = toCss(x, y);
@@ -332,9 +494,7 @@ export function Stage({
     if ((s.tool === "clone" || s.tool === "heal") && s.clone.src) {
       const off = s.clone.offset;
       const at: Pt =
-        d?.kind === "retouch" && cursor && off
-          ? [cursor[0] + off[0], cursor[1] + off[1]]
-          : s.clone.src;
+        d?.kind === "retouch" && at0 && off ? [at0[0] + off[0], at0[1] + off[1]] : s.clone.src;
       const [sx, sy] = toCss(...at);
       g.strokeStyle = CREAM;
       g.beginPath();
@@ -344,9 +504,9 @@ export function Stage({
       g.lineTo(sx, sy + 7);
       g.stroke();
     }
-    if (cursor && rt.BRUSH_CURSOR.has(s.tool)) {
+    if (at0 && rt.BRUSH_CURSOR.has(s.tool) && !(s.space && !d) && d?.kind !== "pan") {
       const size = rt.brushSize(s) * s.view.zoom;
-      const [cx, cy] = toCss(...cursor);
+      const [cx, cy] = toCss(...at0);
       g.strokeStyle = "rgba(0,0,0,0.6)";
       g.beginPath();
       g.arc(cx, cy, Math.max(1, size / 2), 0, Math.PI * 2);
@@ -356,7 +516,7 @@ export function Stage({
       g.arc(cx, cy, Math.max(1, size / 2 - 1), 0, Math.PI * 2);
       g.stroke();
     }
-    if (s.rulers) drawRulers(g, s, box, toCss, (x, y) => cssToDoc(s.view, Dd, box, x, y), cursor);
+    if (s.rulers) drawRulers(g, s, box, toCss, (x, y) => cssToDoc(s.view, Dd, box, x, y), at0);
   }
 
   const hoverCache = useRef<{ plane: obj.ObjState["hover"]; c: HTMLCanvasElement } | null>(null);
@@ -433,57 +593,6 @@ export function Stage({
     g.strokeRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE);
   }
 
-  const tintCache = useRef<{ sel: Sel; c: HTMLCanvasElement } | null>(null);
-  function selTint(s: Sel) {
-    if (tintCache.current?.sel === s) return tintCache.current.c;
-    const cv = document.createElement("canvas");
-    cv.width = s.w;
-    cv.height = s.h;
-    const img = new ImageData(s.w, s.h);
-    for (let i = 0; i < s.data.length; i++) {
-      img.data[i * 4] = 224;
-      img.data[i * 4 + 1] = 86;
-      img.data[i * 4 + 2] = 155;
-      img.data[i * 4 + 3] = 255 - (s.data[i] ?? 0);
-    }
-    ctx2d(cv).putImageData(img, 0, 0);
-    tintCache.current = { sel: s, c: cv };
-    return cv;
-  }
-
-  /**
-   * Marching ants: the selection outline (document pixels, built once per selection) as one path
-   * drawn under the view transform, a white line with a dashed black line on top. Pan, zoom and the
-   * animation only re-stroke the cached path; nothing is scanned per frame.
-   */
-  function drawAnts(g: CanvasRenderingContext2D, s: Sel) {
-    if (ants.current?.sel !== s) {
-      const seg = selOutline(s);
-      const path = new Path2D();
-      for (let i = 0; i + 3 < seg.length; i += 4) {
-        path.moveTo(seg[i] as number, seg[i + 1] as number);
-        path.lineTo(seg[i + 2] as number, seg[i + 3] as number);
-      }
-      ants.current = { sel: s, path };
-    }
-    const v = store.s.view;
-    const Dd = { w: store.s.doc.width, h: store.s.doc.height };
-    const [ox, oy] = docToCss(v, Dd, box, 0, 0);
-    const z = v.zoom;
-    g.save();
-    g.translate(ox, oy);
-    g.scale(z, z);
-    g.lineWidth = 1 / z;
-    g.strokeStyle = "white";
-    g.setLineDash([]);
-    g.stroke(ants.current.path);
-    g.strokeStyle = "black";
-    g.setLineDash([4 / z, 4 / z]);
-    g.lineDashOffset = -phase.current / z;
-    g.stroke(ants.current.path);
-    g.restore();
-  }
-
   function layerCorners(l: Layer): Pt[] {
     if (l.kind === "group") {
       const pts: Pt[] = [];
@@ -548,6 +657,13 @@ export function Stage({
 
   function onDown(e: RPointerEvent<HTMLDivElement>) {
     if (e.button !== 0 && e.button !== 1) return;
+    down(e);
+    const d = drag.current;
+    store.painting = d?.kind === "stroke" || d?.kind === "retouch" || d?.kind === "liquify";
+    setDragging(d && (d.kind === "pan" ? "pan" : "tool"));
+  }
+
+  function down(e: RPointerEvent<HTMLDivElement>) {
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -556,7 +672,7 @@ export function Stage({
     const s = store.s;
     const css = local(e);
     const p = toDoc(css);
-    if (space.current || s.tool === "hand" || e.button === 1) {
+    if (s.space || s.tool === "hand" || e.button === 1) {
       drag.current = { kind: "pan", from: css, pan: [s.view.panX, s.view.panY] };
       return;
     }
@@ -572,6 +688,25 @@ export function Stage({
       drag.current = { kind: "guide", index: gi, axis: hitGuide.axis, at: hitGuide.at };
       return;
     }
+    /** Paints coverage (selection brush, spot) on tiles seeded with `base`. */
+    const coverStroke = (
+      opts: BrushOpts,
+      how: "paint" | "erase",
+      base: Sel | null,
+      spot = false,
+    ) => {
+      const tiles = new TileSurface(
+        s.doc.width,
+        s.doc.height,
+        base ? (r) => selImage(base, r, TINT) : undefined,
+      );
+      const stroke = new Stroke(tiles, opts, how, hexOf(224, 86, 155), null, IDENTITY, 1);
+      const data = base ? base.data.slice() : new Uint8Array(tiles.width * tiles.height);
+      const sel = { tiles, base, data, changed: [], rects: [] };
+      drag.current = { kind: "stroke", stroke, key: "", toTarget: (q) => q, sel, spot };
+      stroke.to(p, pressureOf(e.nativeEvent));
+      drawRef.current();
+    };
     const l = findLayer(s.doc.layers, s.active);
     switch (s.tool) {
       case "zoom": {
@@ -639,33 +774,9 @@ export function Stage({
       case "brush":
       case "eraser":
       case "selbrush": {
-        const pressure = e.pointerType === "pen" ? e.pressure : 1;
+        const pressure = pressureOf(e.nativeEvent);
         if (s.tool === "selbrush") {
-          const cv = document.createElement("canvas");
-          cv.width = s.doc.width;
-          cv.height = s.doc.height;
-          if (s.sel) {
-            const img = new ImageData(s.sel.w, s.sel.h);
-            for (let i = 0; i < s.sel.data.length; i++) {
-              img.data[i * 4] = 224;
-              img.data[i * 4 + 1] = 86;
-              img.data[i * 4 + 2] = 155;
-              img.data[i * 4 + 3] = s.sel.data[i] ?? 0;
-            }
-            ctx2d(cv).putImageData(img, 0, 0);
-          }
-          const stroke = new Stroke(
-            cv,
-            s.selbrush,
-            e.altKey ? "erase" : "paint",
-            hexOf(224, 86, 155),
-            null,
-            { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 },
-            1,
-          );
-          drag.current = { kind: "stroke", stroke, key: "", toTarget: (q) => q, sel: cv };
-          stroke.to(p, pressure);
-          drawOverlay();
+          coverStroke(s.selbrush, e.altKey ? "erase" : "paint", s.sel);
           return;
         }
         const tg = paintTarget(c, s);
@@ -676,7 +787,7 @@ export function Stage({
         const erase = s.tool === "eraser";
         const color = onMask ? grey(erase ? s.bg : s.fg) : s.fg;
         const stroke = new Stroke(
-          canvas,
+          canvasSurface(canvas),
           s[s.tool],
           erase && !onMask ? "erase" : "paint",
           color,
@@ -689,8 +800,7 @@ export function Stage({
           toTarget.d * q[0] + toTarget.e * q[1] + toTarget.f,
         ];
         drag.current = { kind: "stroke", stroke, key: tg.key, toTarget: map };
-        const r = stroke.to(map(p), pressure);
-        if (r) c.pixels.touched(tg.key, r);
+        stroke.to(map(p), pressure);
         drawRef.current();
         return;
       }
@@ -705,30 +815,14 @@ export function Stage({
         const r = rt.startRetouch(c, s, p, e.altKey);
         if (r) {
           drag.current = { kind: "retouch", stroke: r.stroke, key: r.key, toTarget: r.map };
-          const rect = r.stroke.to(r.map(p), e.pointerType === "pen" ? e.pressure : 1);
-          if (rect) c.pixels.touched(r.key, rect);
+          r.stroke.to(r.map(p), pressureOf(e.nativeEvent));
         }
         drawRef.current();
         return;
       }
-      case "spot": {
-        const cv = document.createElement("canvas");
-        cv.width = s.doc.width;
-        cv.height = s.doc.height;
-        const stroke = new Stroke(
-          cv,
-          s.spot,
-          "paint",
-          hexOf(224, 86, 155),
-          null,
-          { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 },
-          1,
-        );
-        drag.current = { kind: "stroke", stroke, key: "", toTarget: (q) => q, sel: cv, spot: true };
-        stroke.to(p, e.pointerType === "pen" ? e.pressure : 1);
-        drawOverlay();
+      case "spot":
+        coverStroke(s.spot, "paint", null, true);
         return;
-      }
       case "liquify": {
         const d = rt.startLiquify(c, s, p);
         if (d) drag.current = { kind: "liquify", d };
@@ -786,7 +880,7 @@ export function Stage({
           s.sel,
           toTarget,
         );
-        if (patch) finishPixels("fill", patch);
+        if (patch) finishPixels("fill", [patch], [patchRect(patch)]);
         return;
       }
       case "gradient":
@@ -811,11 +905,15 @@ export function Stage({
     return hexOf(v, v, v);
   };
 
-  function finishPixels(label: string, patch: Patch) {
-    c.pixels.touched(patch.key);
+  /** Records a pixel edit; `shown` are the rectangles the compositor does not have yet. */
+  function finishPixels(label: string, patches: PixelPatch[], shown: Rect[]) {
+    const key = patches[0]?.key;
+    if (!key) return;
+    c.pixels.touched(key, shown);
     const l = store.activeLayer();
-    if (patch.key.endsWith(":mask") && l?.mask) c.pixels.upload(patch.key, l.mask.feather);
-    store.commitPixels(label, [patch]);
+    if (key.endsWith(":mask") && l?.mask)
+      c.pixels.settle(key, patches.map(patchRect), l.mask.feather);
+    store.commitPixels(label, patches);
   }
 
   /** Canvas, guides, grid lines near `box` and the other visible layers' boxes. */
@@ -859,7 +957,10 @@ export function Stage({
         ? snapPoint(raw)
         : raw;
     const s = store.s;
-    if (rt.BRUSH_CURSOR.has(s.tool) || s.tool === "polygon" || s.rulers) setCursor(p);
+    if (rt.BRUSH_CURSOR.has(s.tool) || s.tool === "polygon" || s.rulers) {
+      cursor.current = p;
+      overlaySoon();
+    }
     const d = drag.current;
     if (!d && s.tool === "object") void obj.hover(c, p);
     if (!d) return;
@@ -932,8 +1033,7 @@ export function Stage({
         return;
       }
       case "retouch": {
-        const r = d.stroke.to(d.toTarget(p), e.pointerType === "pen" ? e.pressure : 1);
-        if (r) c.pixels.touched(d.key, r);
+        for (const x of coalesced(e)) d.stroke.to(d.toTarget(toDoc(local(x))), pressureOf(x));
         drawRef.current();
         return;
       }
@@ -961,12 +1061,9 @@ export function Stage({
         return;
       }
       case "stroke": {
-        const r = d.stroke.to(d.toTarget(p), e.pointerType === "pen" ? e.pressure : 1);
-        if (d.sel) drawOverlay();
-        else if (r) {
-          c.pixels.touched(d.key, r);
-          drawRef.current();
-        }
+        for (const x of coalesced(e)) d.stroke.to(d.toTarget(toDoc(local(x))), pressureOf(x));
+        if (d.sel) selectionSoon();
+        else drawRef.current();
         return;
       }
       case "rect":
@@ -986,7 +1083,10 @@ export function Stage({
 
   function onUp(e: RPointerEvent<HTMLDivElement>) {
     const d = drag.current;
+    if (d?.kind === "stroke") flushStroke();
     drag.current = null;
+    store.painting = false;
+    setDragging(null);
     setGuides([]);
     if (!d) return;
     const s = store.s;
@@ -999,8 +1099,8 @@ export function Stage({
         store.seal();
         return;
       case "retouch": {
-        const patch = d.stroke.finish(d.key);
-        if (patch) finishPixels(s.tool, patch);
+        const { patches, rects } = d.stroke.finish(d.key);
+        finishPixels(s.tool, patches, rects);
         return;
       }
       case "liquify":
@@ -1021,24 +1121,15 @@ export function Stage({
         return;
       }
       case "stroke": {
-        if (d.spot && d.sel) {
-          const px = ctx2d(d.sel).getImageData(0, 0, W, H).data;
-          const spot = emptySel(W, H);
-          for (let i = 0; i < spot.data.length; i++) spot.data[i] = px[i * 4 + 3] ?? 0;
-          d.stroke.finish("");
-          void rt.spotRemove(c, spot);
-          return;
-        }
         if (d.sel) {
-          const px = ctx2d(d.sel).getImageData(0, 0, W, H).data;
-          const out = emptySel(W, H);
-          for (let i = 0; i < out.data.length; i++) out.data[i] = px[i * 4 + 3] ?? 0;
-          store.commitSel(out, "selbrush");
-          d.stroke.finish("");
+          const next = { w: W, h: H, data: d.sel.data };
+          deriveCaches(d.sel.base, next, d.sel.rects);
+          drawRef.current();
+          if (d.spot) void rt.spotRemove(c, next);
+          else store.commitSel(next, "selbrush");
           return;
         }
-        const patch = d.stroke.finish(d.key);
-        if (patch) finishPixels(s.tool, patch);
+        finishPixels(s.tool, d.stroke.finish(d.key), []);
         return;
       }
       case "rect": {
@@ -1093,7 +1184,7 @@ export function Stage({
           s.sel,
           toTarget,
         );
-        finishPixels("gradient", patch);
+        finishPixels("gradient", [patch], [patchRect(patch)]);
         return;
       }
       default:
@@ -1111,6 +1202,7 @@ export function Stage({
   // Polygon lasso keys; undo/redo of pixel patches is wired here because the canvases live here.
   useEffect(() => {
     store.applyPatches = (patches, side) => {
+      const masks = new Map<string, PixelPatch[]>();
       for (const p of patches) {
         if ("field" in p) {
           const f = c.pixels.field(p.key);
@@ -1123,10 +1215,13 @@ export function Stage({
         const cv = c.pixels.canvas(p.key);
         if (!cv) continue;
         applyPatch(cv, p, side);
-        c.pixels.touched(p.key);
-        const id = p.key.endsWith(":mask") ? p.key.slice(0, -5) : null;
-        const l = id ? findLayer(store.s.doc.layers, id) : null;
-        if (id) c.pixels.upload(p.key, l?.mask?.feather ?? 0);
+        c.pixels.touched(p.key, p.full ? undefined : [patchRect(p)]);
+        if (p.key.endsWith(":mask")) masks.set(p.key, [...(masks.get(p.key) ?? []), p]);
+      }
+      for (const [k, list] of masks) {
+        const feather = findLayer(store.s.doc.layers, k.slice(0, -5))?.mask?.feather ?? 0;
+        if (list.some((p) => p.full)) c.pixels.upload(k, feather);
+        else c.pixels.settle(k, list.map(patchRect), feather);
       }
     };
     const key = (e: KeyboardEvent) => {
@@ -1171,18 +1266,17 @@ export function Stage({
     return () => el.removeEventListener("wheel", wheel);
   });
 
+  const hand = dragging === "pan" || tool === "hand" || (space && !dragging);
   const toolCursor =
-    tool === "hand"
-      ? "grab"
-      : tool === "zoom"
-        ? "zoom-in"
-        : tool === "move"
-          ? "move"
-          : tool === "text"
-            ? "text"
-            : rt.BRUSH_CURSOR.has(tool)
-              ? "none"
-              : "crosshair";
+    tool === "zoom"
+      ? "zoom-in"
+      : tool === "move"
+        ? "move"
+        : tool === "text"
+          ? "text"
+          : rt.BRUSH_CURSOR.has(tool)
+            ? "none"
+            : "crosshair";
 
   const blocked =
     mode === "full" &&
@@ -1198,13 +1292,22 @@ export function Stage({
     <div
       ref={root}
       className="edp-stage"
-      style={{ cursor: blocked ? "not-allowed" : toolCursor }}
+      style={{
+        cursor: hand
+          ? dragging === "pan"
+            ? "grabbing"
+            : "grab"
+          : blocked
+            ? "not-allowed"
+            : toolCursor,
+      }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
       onPointerLeave={() => {
-        setCursor(null);
+        cursor.current = null;
+        overlaySoon();
         void obj.hover(c, null);
       }}
       onDoubleClick={(e) => onDouble(e)}
@@ -1218,9 +1321,60 @@ export function Stage({
           if (el && c.comp.canvas.parentElement !== el) el.appendChild(c.comp.canvas);
         }}
       />
+      <canvas ref={selLayer} className="edp-overlay edp-selection" aria-hidden />
       <canvas ref={overlay} className="edp-overlay" aria-hidden />
     </div>
   );
+}
+
+const patchRect = (p: PixelPatch): Rect => ({
+  x: p.x,
+  y: p.y,
+  w: p.after.width,
+  h: p.after.height,
+});
+
+const paths = new WeakMap<Float32Array, Path2D>();
+function pathOf(seg: Float32Array): Path2D {
+  let path = paths.get(seg);
+  if (!path) {
+    path = new Path2D();
+    for (let i = 0; i + 3 < seg.length; i += 4) {
+      path.moveTo(seg[i] as number, seg[i + 1] as number);
+      path.lineTo(seg[i + 2] as number, seg[i + 3] as number);
+    }
+    paths.set(seg, path);
+  }
+  return path;
+}
+
+const tints = new WeakMap<Sel, Map<string, HTMLCanvasElement | null>>();
+/**
+ * Block `t` of a selection as a tint (of the unselected area when `outside`), null when it has none
+ * and undefined when it is not built yet and `build` is false.
+ */
+function tintBlock(s: Sel, t: Rect & { id: number }, outside: boolean, build: boolean) {
+  let blocks = tints.get(s);
+  if (!blocks) tints.set(s, (blocks = new Map<string, HTMLCanvasElement | null>()));
+  const key = `${outside ? "o" : "i"}${t.id}`;
+  const hit = blocks.get(key);
+  if (hit !== undefined || !build) return hit;
+  const img = selImage(s, t, TINT, outside);
+  let made: HTMLCanvasElement | null = null;
+  if (new Uint32Array(img.data.buffer).some((v) => v !== 0)) {
+    made = canvasOf(t.w, t.h);
+    ctx2d(made).putImageData(img, 0, 0);
+  }
+  blocks.set(key, made);
+  return made;
+}
+
+/** Clears `all` around the rectangle `r`. */
+function clearOutside(g: CanvasRenderingContext2D, r: Rect, all: Rect) {
+  g.clearRect(0, 0, all.w, r.y);
+  g.clearRect(0, r.y + r.h, all.w, all.h - r.y - r.h);
+  g.clearRect(0, 0, r.x, all.h);
+  g.clearRect(r.x + r.w, 0, all.w - r.x - r.w, all.h);
 }
 
 function snap45(a: Pt, b: Pt): Pt {

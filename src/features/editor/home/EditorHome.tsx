@@ -40,6 +40,7 @@ import {
 } from "../Editor";
 import { blobGet, docCopy, docDelete, THUMB_FILE, type DocRow } from "../storage";
 import { DOC_MAX } from "../document";
+import { AlphaBadge, AlphaLine } from "../AlphaNotice";
 import { INK, WHITE } from "../colors";
 import i18n from "../../../i18n";
 import "./home.css";
@@ -107,8 +108,17 @@ export function EditorPage() {
       onPaste={onPaste}
       tabIndex={-1}
     >
-      <PanelHeader title={t("nav.editor")} meta={t("editorHome.meta")} />
+      <PanelHeader
+        title={
+          <span className="edh-title">
+            {t("nav.editor")}
+            <AlphaBadge />
+          </span>
+        }
+        meta={t("editorHome.meta")}
+      />
       <div className="edh-body">
+        <AlphaLine />
         <div className="edh-start">
           <section className="edh-card" aria-labelledby="edh-open">
             <ImageIcon aria-hidden className="edh-icon" />

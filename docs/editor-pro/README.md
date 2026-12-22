@@ -208,6 +208,9 @@ which got no mask and repainted everything from a "description" that was a comma
 - **P8 (done):** AI edits change only the selection, edit styles, recommended models and the filter
   switch, see above and `docs/phase-reports/editor-pro-p8.md`. Document format still v2.
 
+- **P9 (done):** brush strokes on tiles, hand cursor, wider model selector, alpha notice, see
+  `docs/editor.md` "Brush performance" and `docs/phase-reports/editor-pro-p9.md`.
+
 ## Tools for re-measuring
 
 - `docs/editor-pro/spikes/ort-bench/`: standalone Cargo project (not part of the app) timing SAM 2.1

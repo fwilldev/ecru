@@ -75,7 +75,7 @@ check((await actionBox().innerText()).includes("Edit image"), "no selection: Edi
 check((await effect()).includes("whole image"), `effect line: ${await effect()}`);
 await shot("5-edit-image-no-selection");
 
-/* 2. A selection: Edit selection by default, Recommended group with reason chips */
+/* 2. A selection: Edit selection by default, Recommended group with its reason */
 await select(0.3, 0.3, 0.55, 0.6);
 check((await actionBox().innerText()).includes("Edit selection"), "selection: Edit selection");
 check((await effect()).startsWith("Only the selected area changes"), `effect: ${await effect()}`);
@@ -91,10 +91,10 @@ await modelButton().click();
 await pause(300);
 const editRec = await rowNames();
 check(
-  (await groups()).some((g) => /^recommended$/i.test(g.trim())),
+  (await groups()).some((g) => /^recommended · follows instructions$/i.test(g.trim())),
   `Recommended group (${(await groups()).join(", ")})`,
 );
-check(await menuHas("Follows instructions"), "reason chip 'Follows instructions'");
+check(await menuHas("Follows instructions"), "reason: Follows instructions");
 check(
   !editRec.some((n) => /Fill/.test(n)),
   `Edit selection lists no inpaint model (${editRec.join("; ")})`,

@@ -3,7 +3,7 @@
  * one), the variants strip of a generative layer, and the generative layer's Properties section.
  * Every paid step shows its price and runs only on an explicit Run click.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, ChevronDown, Eye, RefreshCw, Sparkles, Trash2, X, Plus } from "lucide-react";
@@ -16,7 +16,6 @@ import {
   Section,
   Select,
   Switch,
-  Tag,
   Textarea,
   cx,
 } from "../../../components";
@@ -148,16 +147,14 @@ export function PromptBar({ c }: { c: Ctx }) {
   };
   // Recommended models, the chosen one and, with the switch on, every compatible model.
   const listed = choices.filter((x) => prefs.showAll || x.recommended || x.model === model);
-  const reasonOf = new Map(choices.map((x) => [x.model, x.reason]));
   const options = modelChoices(
     listed.map((x) => x.model),
     t,
     taskFor(action),
-    (m) => {
-      const r = reasonOf.get(m);
-      return r && <Tag>{t(`editorAi.reason.${r}`)}</Tag>;
-    },
-  );
+  ).map((o) => {
+    const why = listed.find((x) => o.providers.some((p) => p.id === offerKey(x.model)))?.reason;
+    return { ...o, note: why && t(`editorAi.reason.${why}`) };
+  });
   const recommendedIds = [
     ...new Set(
       listed
@@ -372,6 +369,7 @@ export function PromptBar({ c }: { c: Ctx }) {
             <div className="edp-ai-model">
               <ModelSelect
                 aria-label={t("editorAi.model")}
+                wide
                 models={options}
                 value={offerKey(model)}
                 onValueChange={pickOffer}
@@ -483,39 +481,40 @@ export function PromptBar({ c }: { c: Ctx }) {
               onClick={() => setRefs([])}
             />
           )}
-          <span className="ed-grow" />
-          <span className="t-mono fg-2 edp-ai-price">
-            {local
-              ? fillHole && remover && !isLocal(remover)
-                ? t("editorAi.priceUnknown")
-                : t("editorAi.free")
-              : running
-                ? ai.phase === "local"
-                  ? t("editorAi.localElapsed", { s: elapsed })
-                  : t(`editorAi.phase.${ai.phase}` as TKey)
-                : onDevice
-                  ? t("editorLocal.free")
-                  : price !== null
-                    ? t("editorAi.price", { usd: formatUsd(price) })
-                    : t("editorAi.priceUnknown")}
-          </span>
-          {ai.phase === "local" ? (
-            <Button size="sm" variant="ghost" onClick={cancelLocalRun}>
-              {t("common.cancel")}
-            </Button>
-          ) : missing ? (
-            <DownloadButton id={missing.model} />
-          ) : (
-            <Button
-              size="sm"
-              variant="primary"
-              loading={running}
-              disabled={running || needsPrompt || (!local && !model)}
-              onClick={() => void run()}
-            >
-              {t("editorAi.run")}
-            </Button>
-          )}
+          <div className="edp-ai-run">
+            <span className="t-mono fg-2 edp-ai-price">
+              {local
+                ? fillHole && remover && !isLocal(remover)
+                  ? t("editorAi.priceUnknown")
+                  : t("editorAi.free")
+                : running
+                  ? ai.phase === "local"
+                    ? t("editorAi.localElapsed", { s: elapsed })
+                    : t(`editorAi.phase.${ai.phase}` as TKey)
+                  : onDevice
+                    ? t("editorLocal.free")
+                    : price !== null
+                      ? t("editorAi.price", { usd: formatUsd(price) })
+                      : t("editorAi.priceUnknown")}
+            </span>
+            {ai.phase === "local" ? (
+              <Button size="sm" variant="ghost" onClick={cancelLocalRun}>
+                {t("common.cancel")}
+              </Button>
+            ) : missing ? (
+              <DownloadButton id={missing.model} />
+            ) : (
+              <Button
+                size="sm"
+                variant="primary"
+                loading={running}
+                disabled={running || needsPrompt || (!local && !model)}
+                onClick={() => void run()}
+              >
+                {t("editorAi.run")}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {!blocked && (
@@ -534,6 +533,11 @@ export function PromptBar({ c }: { c: Ctx }) {
     </AiFloat>
   );
 }
+
+const GAP = 8;
+/** The bar takes most of the stage, 600 to 820 px, and always fits it. */
+export const barWidth = (stage: number) =>
+  Math.round(Math.min(stage - 2 * GAP, Math.max(600, Math.min(820, stage * 0.75))));
 
 /**
  * The bar's frame: floats under the selection while it is on screen, docks to the bottom otherwise.
@@ -560,6 +564,8 @@ function AiFloat({
   const dw = useEd(c.store, (s) => s.doc.width);
   const dh = useEd(c.store, (s) => s.doc.height);
   const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [barH, setBarH] = useState(150);
   useEffect(() => {
     const el = document.querySelector(".edp-stage");
     if (!el) return;
@@ -567,17 +573,23 @@ function AiFloat({
       if (e) setStage({ w: e.contentRect.width, h: e.contentRect.height });
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    const own = new ResizeObserver(() => bar.current && setBarH(bar.current.offsetHeight));
+    if (bar.current) own.observe(bar.current);
+    return () => {
+      ro.disconnect();
+      own.disconnect();
+    };
   }, []);
+  const width = stage ? barWidth(stage.w) : undefined;
   let place: { left: number; top: number } | null = null;
-  if (bounds && stage) {
+  if (bounds && stage && width) {
     const D = { w: dw, h: dh };
     const [x0] = docToCss(view, D, stage, bounds.x, bounds.y);
     const [x1, y1] = docToCss(view, D, stage, bounds.x + bounds.w, bounds.y + bounds.h);
     const top = y1 + 12;
-    if (top < stage.h - 150 && top > 0)
+    if (top + barH + GAP <= stage.h && top > 0)
       place = {
-        left: Math.min(Math.max(8, (x0 + x1) / 2 - 300), Math.max(8, stage.w - 608)),
+        left: Math.max(GAP, Math.min((x0 + x1 - width) / 2, stage.w - width - GAP)),
         top,
       };
   }
@@ -596,8 +608,9 @@ function AiFloat({
         </div>
       )}
       <div
+        ref={bar}
         className={cx("edp-ai", !place && "is-docked")}
-        style={place ? { left: place.left, top: place.top } : undefined}
+        style={{ width, ...place }}
         role="group"
         aria-label={label}
       >

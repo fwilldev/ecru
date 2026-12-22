@@ -21,6 +21,8 @@ import { ensureFonts } from "./fonts";
 import { fullOf } from "../references/common";
 import { blobGet, blobPut } from "./storage";
 import { loadSource } from "./renderer";
+import { encodePng } from "./encode";
+import { union, type Rect } from "./tools/tiles";
 import { DOC_MAX } from "./document";
 
 export const maskId = (layerId: string) => `${layerId}:mask`;
@@ -93,7 +95,7 @@ export class Pixels {
   /** A new or replaced canvas for `key` (a layer id or `maskId(id)`), uploaded and marked changed. */
   put(key: string, c: HTMLCanvasElement, feather = 0) {
     this.canvases.set(key, c);
-    this.dirty.add(key);
+    this.mark(key);
     this.upload(key, feather);
   }
 
@@ -112,24 +114,68 @@ export class Pixels {
     this.put(to, n);
   }
 
-  /** After painting: re-upload `rect` (or all) of `key`. Masks get their feather at `settle`. */
-  touched(key: string, rect?: { x: number; y: number; w: number; h: number }) {
-    this.dirty.add(key);
+  /**
+   * After painting: re-upload the changed rectangles (or all) of `key`. A mask shows without its
+   * feather until `settle`.
+   */
+  touched(key: string, rects?: Rect[]) {
+    this.mark(key);
     const c = this.canvases.get(key);
     if (!c) return;
+    if (!rects) return this.upload(key, 0);
     const isMask = key.endsWith(":mask");
-    const r = rect && clipRect(rect, c.width, c.height);
-    if (!r) return this.upload(key, 0);
-    if (r.w <= 0 || r.h <= 0) return;
-    const img = ctx2d(c).getImageData(r.x, r.y, r.w, r.h);
-    if (isMask) this.comp.uploadMaskRect(maskKey(key.slice(0, -5)), redOf(img), r.x, r.y, r.w, r.h);
-    else this.comp.uploadRect(contentKey(key), img, r.x, r.y);
+    const parts = rects
+      .map((r) => clipRect(r, c.width, c.height))
+      .filter((r) => r.w > 0 && r.h > 0)
+      .map((r) => {
+        const img = ctx2d(c).getImageData(r.x, r.y, r.w, r.h);
+        return { ...r, px: isMask ? redOf(img) : img.data };
+      });
+    this.comp.uploadRects(isMask ? maskKey(key.slice(0, -5)) : contentKey(key), parts);
   }
+
+  /** After a change of a mask inside `rects`: applies the feather around them. */
+  settle(key: string, rects: Rect[], feather: number) {
+    const c = this.canvases.get(key);
+    const all = rects.reduce<Rect | null>(union, null);
+    if (!c || !all || feather <= 0) return;
+    const reach = Math.ceil(feather * 1.5) + 4;
+    const grown = (n: number) =>
+      clipRect(
+        { x: all.x - n, y: all.y - n, w: all.w + 2 * n, h: all.h + 2 * n },
+        c.width,
+        c.height,
+      );
+    const from = grown(2 * reach);
+    const to = grown(reach);
+    const red = redOf(ctx2d(c).getImageData(from.x, from.y, from.w, from.h));
+    const soft = blurCoverage(red, from.w, from.h, feather);
+    const px = new Uint8Array(to.w * to.h);
+    for (let y = 0; y < to.h; y++) {
+      const o = (to.y - from.y + y) * from.w + to.x - from.x;
+      px.set(soft.subarray(o, o + to.w), y * to.w);
+    }
+    this.comp.uploadRects(maskKey(key.slice(0, -5)), [{ ...to, px }]);
+  }
+
+  /** Counts the changes of each canvas (thumbnails and the autosave compare it). */
+  private versions = new Map<string, number>();
+  version = (key: string) => this.versions.get(key) ?? 0;
+  private bump = (key: string) => this.versions.set(key, this.version(key) + 1);
+  private mark(key: string) {
+    this.dirty.add(key);
+    this.bump(key);
+  }
+
+  /** A small copy of `key`'s pixels, from the GPU: drawing the canvas would copy all of it. */
+  thumb = (key: string) =>
+    this.comp.small(key.endsWith(":mask") ? maskKey(key.slice(0, -5)) : contentKey(key), 64);
 
   /** Full upload of `key` (mask feather applied). */
   upload(key: string, feather = 0) {
     const c = this.canvases.get(key);
     if (!c) return;
+    this.bump(key);
     if (key.endsWith(":mask")) {
       const id = key.slice(0, -5);
       const red = redOf(ctx2d(c).getImageData(0, 0, c.width, c.height));
@@ -285,26 +331,47 @@ export class Pixels {
   /**
    * Writes the changed canvases of layers in `doc` as PNG files and returns the document with its
    * pixel refs pointing at them. Unchanged layers keep their refs (often the source asset).
+   * `pause` resolves when the main thread may be used (not during a stroke).
    */
-  async persist(doc: EditorDocument): Promise<EditorDocument> {
+  async persist(
+    doc: EditorDocument,
+    pause: () => Promise<void> = () => Promise.resolve(),
+  ): Promise<EditorDocument> {
     const write = new Map<string, string>();
     for (const key of [...this.dirty]) {
       if (key.endsWith(":liq")) {
         const id = key.slice(0, -4);
         const f = this.fields.get(id);
         if (!f) continue;
-        await blobPut(this.docId, liqFile(id), new Blob([f.data.slice().buffer]));
         this.dirty.delete(key);
+        await blobPut(this.docId, liqFile(id), new Blob([f.data.slice().buffer])).catch(
+          (e: unknown) => {
+            this.dirty.add(key);
+            throw e;
+          },
+        );
         write.set(key, liqFile(id));
         continue;
       }
       const c = this.canvases.get(key);
       if (!c) continue;
       const file = key.replace(":", ".");
-      const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
-      if (!blob) continue;
-      await blobPut(this.docId, file, blob);
-      this.dirty.delete(key);
+      // A stroke that lands while the file is read starts it over; one that lands later marks the
+      // canvas again, so the next autosave writes it.
+      let blob: Blob | "stale" | null;
+      do {
+        this.dirty.delete(key);
+        const v = this.version(key);
+        blob = await encodePng(c, pause, () => this.version(key) !== v);
+      } while (blob === "stale");
+      try {
+        if (!blob) throw new Error("encode");
+        await blobPut(this.docId, file, blob);
+      } catch (e) {
+        this.dirty.add(key);
+        if (blob) throw e;
+        continue;
+      }
       write.set(key, file);
     }
     const files = new Map<string, string>(this.written);

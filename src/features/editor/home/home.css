@@ -12,6 +12,22 @@
   flex-direction: column;
   gap: var(--sp-6);
 }
+.edh-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.edh-alpha {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
+  border: 1px solid var(--line);
+}
+.edh-alpha p {
+  flex: 1;
+  margin: 0;
+}
 .edh-start {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
