@@ -78,6 +78,49 @@ fn frac(o: &Map<String, Value>, k: &str) -> Result<(), String> {
     crate::local_edit::num(o, k, 0.0, 1.0).map(|_| ())
 }
 
+/// Text fields only the editor knows (`TextOp` in localEdit.ts); a text with one of them becomes
+/// point text or a text box. Checks them and returns the op as `local_edit` knows it.
+fn check_editor_text(o: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+    use crate::local_edit::{num, one_of};
+    const FLAGS: [&str; 4] = ["point", "underline", "strike", "small_caps"];
+    const NUMBERS: [(&str, f64, f64); 6] = [
+        ("box_w_pct", 1.0, 100.0),
+        ("box_h_pct", 1.0, 100.0),
+        ("h_scale", 10.0, 1000.0),
+        ("baseline_shift", -3.0, 3.0),
+        ("paragraph_spacing", 0.0, 10.0),
+        ("outline_width", 0.0, 2.0),
+    ];
+    let mut plain = o.clone();
+    for k in FLAGS {
+        if plain.remove(k).is_some_and(|v| !v.is_boolean()) {
+            return Err(format!("`{k}` is true or false"));
+        }
+    }
+    for (k, lo, hi) in NUMBERS {
+        num(o, k, lo, hi)?;
+        plain.remove(k);
+    }
+    one_of(o, "valign", &["top", "middle", "bottom"])?;
+    plain.remove("valign");
+    if text(o, "align") == Some("justify") {
+        plain.insert("align".into(), json!("left"));
+    }
+    if let Some(runs) = plain.remove("runs") {
+        let words = text(o, "text").unwrap_or("");
+        let runs = runs.as_array().ok_or("`runs` is a list")?;
+        for r in runs {
+            let r = r.as_object().ok_or("`runs` holds objects")?;
+            match text(r, "match") {
+                Some(m) if !m.is_empty() && words.contains(m) => {}
+                _ => return Err("a run needs `match`: words that are in `text`".into()),
+            }
+            num(r, "size_pct", 0.1, 100.0)?;
+        }
+    }
+    Ok(plain)
+}
+
 fn check_op(o: &Map<String, Value>, source: &str) -> Result<(), String> {
     let op = text(o, "op").unwrap_or("");
     match op {
@@ -145,6 +188,11 @@ fn check_op(o: &Map<String, Value>, source: &str) -> Result<(), String> {
             Ok(())
         }
         "text" | "shape" => {
+            let o = if op == "text" {
+                check_editor_text(o)?
+            } else {
+                o.clone()
+            };
             let mut step = Map::new();
             step.insert("source".into(), json!(source));
             step.insert("ops".into(), json!([o]));
@@ -306,7 +354,7 @@ pub async fn preview(
 pub const OPS_DOC: &str = "editor: layered, non-destructive edits on `source` (asset id or `{{step:N}}`), saved as a new image whose layers the user can open in the Editor; give an earlier editor result as `source` to change its layers instead of stacking on the flat image (get_document shows them). Ops run in order: \
 select {by: all|none|invert|box (rect {x,y,w,h} fractions 0..1, shape rect|ellipse)|subject|background|part (part face|hair|skin|clothes|background)|depth (near, far, softness 0..1; 1 = nearest)|text (prompt, a provider model: paid), mode replace|add|subtract|intersect, grow px (negative shrinks), feather px}; subject/background/part/depth run locally and free when the model is downloaded; \
 ai {action: instruct|fill|remove|expand|bg_replace|bg_remove|relight|detail|face|upscale|extract|split, prompt (instruct, fill, bg_replace, relight need one), model (id from get_document › actions; default: the recommended one), variants 1..4, aspect (expand: grow or 16:9…), strength 5..80 (detail), fill_hole (extract)} or ai {layer: generated layer id/name, prompt} to re-run it with a changed prompt; with a selection every action changes only the selected area (instruct = \"Edit selection\", without one the whole image); instruct takes a command (\"remove these plants\") and runs instruction models (style instruct), fill takes a description of what should appear (inpaint models first); remove needs no prompt; fill and remove need a selection first; local models are free, provider models are paid and need the user's Run; \
-text / shape: the same fields as local_edit text and shape ops, as a new layer; \
+text / shape: the same fields as local_edit text and shape ops, as a new layer; text also takes point (true: lines break only at \\n) or box_w_pct, box_h_pct (a text box that wraps, % of the image) with valign top|middle|bottom, align justify, underline, strike, small_caps, h_scale % (width of the letters), baseline_shift em, paragraph_spacing em, outline_width em (0.04 = default; outline is the colour), runs [{match: words in the text, then weight, italic, color, size_pct, font, underline …}] for single words in another style; \
 adjustment {type: basic|curves|levels|hsl|color_balance|bw|lut|invert|posterize|threshold, values (basic: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation, clarity …), name}; \
 set_layer {layer: id|name|top|active, name, opacity 0..100, blend, visible, values (adjustment), set (text/shape fields)}; remove_layer {layer}; move_layer {layer, to top|bottom|up|down}.";
 
@@ -334,6 +382,8 @@ mod tests {
             { "op": "ai", "action": "expand", "aspect": "16:9" },
             { "op": "ai", "layer": "Fill", "prompt": "a blue balloon" },
             { "op": "text", "text": "Hello", "anchor": "bottom", "size_pct": 8 },
+            { "op": "text", "text": "Big sale today", "box_w_pct": 40, "box_h_pct": 20, "valign": "middle", "align": "justify",
+              "underline": true, "outline": "#000", "outline_width": 0.1, "runs": [{ "match": "sale", "color": "#f00" }] },
             { "op": "shape", "w_pct": 20, "h_pct": 5, "fill": "#000" },
             { "op": "adjustment", "type": "basic", "values": { "contrast": 20 } },
             { "op": "set_layer", "layer": "top", "opacity": 50, "blend": "multiply" },
@@ -364,6 +414,18 @@ mod tests {
                 "`aspect`",
             ),
             (json!([{ "op": "text" }]), "op 1 (text)"),
+            (
+                json!([{ "op": "text", "text": "a", "point": 1 }]),
+                "`point` is true or false",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "runs": [{ "match": "b" }] }]),
+                "a run needs `match`",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "glow": 1 }]),
+                "unknown field `glow`",
+            ),
             (
                 json!([{ "op": "adjustment", "type": "glow" }]),
                 "`type` is one of",

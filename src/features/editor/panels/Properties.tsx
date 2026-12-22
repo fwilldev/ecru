@@ -11,9 +11,7 @@ import {
   MenuTrigger,
   Section,
   Segmented,
-  Select,
   Slider,
-  Textarea,
   cx,
   toast,
 } from "../../../components";
@@ -37,10 +35,10 @@ import { identity, updateLayer, contentSize, type Layer } from "../document";
 import { useEd } from "../store";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
-import { useFonts } from "../fonts";
-import type { ShapeOp, TextOp } from "../localEdit";
+import type { ShapeOp } from "../localEdit";
 import { BLACK, WHITE } from "../colors";
 import { GenerativeSection } from "../ai/PromptBar";
+import { TextProps } from "../text/TextPanel";
 import { EffectsEditor } from "./Effects";
 import { AdjustPresets } from "./Presets";
 
@@ -164,7 +162,7 @@ export function PropertiesPanel({ c }: { c: Ctx }) {
     <div className="edp-props">
       {l.kind === "generative" && <GenerativeSection key={l.id} c={c} layer={l} />}
       {l.kind === "adjustment" && <AdjustmentEditor c={c} layer={l} />}
-      {l.kind === "text" && <TextEditor layer={l} set={set} seal={seal} />}
+      {l.kind === "text" && <TextProps c={c} layer={l} />}
       {l.kind === "shape" && <ShapeEditor layer={l} set={set} seal={seal} />}
       {l.kind !== "adjustment" && l.kind !== "group" && (
         <TransformEditor layer={l} c={c} set={set} seal={seal} />
@@ -267,6 +265,10 @@ function TransformEditor({
   const num = (k: "x" | "y" | "rotation", v: number) =>
     set((x) => ({ ...x, transform: { ...x.transform, [k]: v } }), "transform", `tr:${k}:${l.id}`);
   const size = contentSize(l, c.store.s.doc);
+  // The corner of what the user sees: a text layer's content is larger than its box.
+  const box = l.kind === "text" ? act.layerBox(l, c.store.s.doc) : null;
+  const left = box ? box.x : tr.x - (size.w * Math.abs(tr.scaleX)) / 2;
+  const top = box ? box.y : tr.y - (size.h * Math.abs(tr.scaleY)) / 2;
   return (
     <Section label={t("editorPro.transform")} collapsible defaultOpen={false}>
       <div className="edp-grid2">
@@ -274,8 +276,8 @@ function TransformEditor({
           <span className="t-meta fg-2">{t("editorPro.posX")}</span>
           <input
             type="number"
-            value={Math.round(tr.x - (size.w * Math.abs(tr.scaleX)) / 2)}
-            onChange={(e) => num("x", Number(e.target.value) + (size.w * Math.abs(tr.scaleX)) / 2)}
+            value={Math.round(left)}
+            onChange={(e) => num("x", tr.x + Number(e.target.value) - left)}
             onBlur={seal}
           />
         </label>
@@ -283,38 +285,40 @@ function TransformEditor({
           <span className="t-meta fg-2">{t("editorPro.posY")}</span>
           <input
             type="number"
-            value={Math.round(tr.y - (size.h * Math.abs(tr.scaleY)) / 2)}
-            onChange={(e) => num("y", Number(e.target.value) + (size.h * Math.abs(tr.scaleY)) / 2)}
+            value={Math.round(top)}
+            onChange={(e) => num("y", tr.y + Number(e.target.value) - top)}
             onBlur={seal}
           />
         </label>
       </div>
-      <SliderRow
-        label={t("editorPro.scale")}
-        value={Math.round(Math.abs(tr.scaleX) * 1000) / 10}
-        min={1}
-        max={400}
-        step={0.5}
-        format={(v) => `${v}%`}
-        onChange={(v) =>
-          set(
-            (x) => {
-              const k = v / 100 / Math.abs(x.transform.scaleX || 1);
-              return {
-                ...x,
-                transform: {
-                  ...x.transform,
-                  scaleX: x.transform.scaleX * k,
-                  scaleY: x.transform.scaleY * k,
-                },
-              };
-            },
-            "transform",
-            `scale:${l.id}`,
-          )
-        }
-        onCommit={seal}
-      />
+      {l.kind !== "text" && (
+        <SliderRow
+          label={t("editorPro.scale")}
+          value={Math.round(Math.abs(tr.scaleX) * 1000) / 10}
+          min={1}
+          max={400}
+          step={0.5}
+          format={(v) => `${v}%`}
+          onChange={(v) =>
+            set(
+              (x) => {
+                const k = v / 100 / Math.abs(x.transform.scaleX || 1);
+                return {
+                  ...x,
+                  transform: {
+                    ...x.transform,
+                    scaleX: x.transform.scaleX * k,
+                    scaleY: x.transform.scaleY * k,
+                  },
+                };
+              },
+              "transform",
+              `scale:${l.id}`,
+            )
+          }
+          onCommit={seal}
+        />
+      )}
       <SliderRow
         label={t("editorPro.rotation")}
         value={Math.round(tr.rotation * 10) / 10}
@@ -434,162 +438,6 @@ function FiltersEditor({ layer: l, set, seal }: { layer: Layer; set: Set; seal: 
           )}
         </div>
       ))}
-    </Section>
-  );
-}
-
-function TextEditor({
-  layer: l,
-  set,
-  seal,
-}: {
-  layer: Extract<Layer, { kind: "text" }>;
-  set: Set;
-  seal: () => void;
-}) {
-  const { t } = useTranslation();
-  const fonts = useFonts();
-  const o = l.text;
-  const put = (p: Partial<TextOp>, key: string | null = null) =>
-    set(
-      (x) =>
-        x.kind === "text"
-          ? {
-              ...x,
-              text: { ...x.text, ...p },
-              name: p.text !== undefined ? p.text.slice(0, 40) || x.name : x.name,
-            }
-          : x,
-      "text",
-      key,
-    );
-  return (
-    <Section label={t("editorPro.kind.text")}>
-      <Textarea
-        aria-label={t("editorPro.textContent")}
-        value={o.text}
-        rows={3}
-        onChange={(e) => put({ text: e.target.value }, `text:${l.id}`)}
-        onBlur={seal}
-      />
-      <div className="edp-row">
-        <Select
-          compact
-          aria-label={t("editorPro.font")}
-          value={o.font ?? "archivo"}
-          onValueChange={(v) => put({ font: v })}
-          options={fonts.map((f) => ({ value: f.id, label: f.label }))}
-        />
-        <label className="edp-color" title={t("editorPro.textColor")}>
-          <input
-            type="color"
-            aria-label={t("editorPro.textColor")}
-            value={o.color?.startsWith("#") ? o.color.slice(0, 7) : WHITE}
-            onChange={(e) => put({ color: e.target.value }, `tc:${l.id}`)}
-            onBlur={seal}
-          />
-        </label>
-      </div>
-      <SliderRow
-        label={t("editorPro.textSize")}
-        value={o.size_pct ?? 6}
-        min={0.5}
-        max={40}
-        step={0.1}
-        format={(v) => `${v}%`}
-        onChange={(v) => put({ size_pct: v }, `ts:${l.id}`)}
-        onCommit={seal}
-      />
-      <SliderRow
-        label={t("editorPro.letterSpacing")}
-        value={o.letter_spacing ?? 0}
-        min={-0.2}
-        max={1}
-        step={0.01}
-        onChange={(v) => put({ letter_spacing: v }, `ls:${l.id}`)}
-        onCommit={seal}
-      />
-      <SliderRow
-        label={t("editorPro.lineHeight")}
-        value={o.line_height ?? 1.2}
-        min={0.7}
-        max={3}
-        step={0.05}
-        onChange={(v) => put({ line_height: v }, `lh:${l.id}`)}
-        onCommit={seal}
-      />
-      <SliderRow
-        label={t("editorPro.maxWidth")}
-        value={o.max_width_pct ?? 90}
-        min={5}
-        max={100}
-        format={(v) => `${v}%`}
-        onChange={(v) => put({ max_width_pct: v }, `mw:${l.id}`)}
-        onCommit={seal}
-      />
-      <Segmented
-        aria-label={t("editorPro.align")}
-        value={o.align ?? "center"}
-        onValueChange={(v) => put({ align: v as TextOp["align"] })}
-        options={(["left", "center", "right"] as const).map((a) => ({
-          value: a,
-          label: t(`editorPro.alignTo.${a}`),
-        }))}
-      />
-      <div className="edp-row edp-wrap">
-        <Checkbox
-          label={t("editorPro.bold")}
-          checked={o.weight === "bold" || (typeof o.weight === "number" && o.weight >= 600)}
-          onCheckedChange={(v) => put({ weight: v ? "bold" : "normal" })}
-        />
-        <Checkbox
-          label={t("editorPro.italic")}
-          checked={!!o.italic}
-          onCheckedChange={(v) => put({ italic: v })}
-        />
-        <Checkbox
-          label={t("editorPro.uppercase")}
-          checked={!!o.uppercase}
-          onCheckedChange={(v) => put({ uppercase: v })}
-        />
-        <Checkbox
-          label={t("editorPro.shadow")}
-          checked={!!o.shadow}
-          onCheckedChange={(v) => put({ shadow: v })}
-        />
-      </div>
-      <div className="edp-row edp-wrap">
-        <Checkbox
-          label={t("editorPro.outline")}
-          checked={!!o.outline}
-          onCheckedChange={(v) => put({ outline: v ? BLACK : undefined })}
-        />
-        {o.outline && (
-          <label className="edp-color">
-            <input
-              type="color"
-              aria-label={t("editorPro.outline")}
-              value={o.outline.slice(0, 7)}
-              onChange={(e) => put({ outline: e.target.value })}
-            />
-          </label>
-        )}
-        <Checkbox
-          label={t("editorPro.textBackground")}
-          checked={!!o.background}
-          onCheckedChange={(v) => put({ background: v ? BLACK : undefined })}
-        />
-        {o.background && (
-          <label className="edp-color">
-            <input
-              type="color"
-              aria-label={t("editorPro.textBackground")}
-              value={o.background.slice(0, 7)}
-              onChange={(e) => put({ background: e.target.value })}
-            />
-          </label>
-        )}
-      </div>
     </Section>
   );
 }

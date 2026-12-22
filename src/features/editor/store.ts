@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { EditorDocument, Layer } from "./document";
-import { findLayer } from "./document";
+import { findLayer, removeLayers } from "./document";
 import type { Sel, SelectMode } from "./selection/selection";
 import { BLACK, WHITE } from "./colors";
 
@@ -108,6 +108,16 @@ export interface View {
   fit: boolean;
 }
 
+/** The text being typed on the canvas: its layer, the selection and what an input method composes. */
+export interface TextEdit {
+  id: string;
+  start: number;
+  end: number;
+  /** The caret is at `start` (selected backwards). */
+  back: boolean;
+  composing: [number, number] | null;
+}
+
 export interface EdState {
   docId: string;
   doc: EditorDocument;
@@ -155,6 +165,9 @@ export interface EdState {
   guidesShown: boolean;
   grid: { show: boolean; size: number };
   snap: boolean;
+  textEdit: TextEdit | null;
+  /** Size the user chose for new text, canvas pixels; null follows the visible area. */
+  textSize: number | null;
 }
 
 /** Memory budget of undo steps: pixel patches and selection buffers. */
@@ -221,6 +234,8 @@ export function initialState(
     guidesShown: true,
     grid: { show: false, size: 64 },
     snap: true,
+    textEdit: null,
+    textSize: null,
   };
 }
 
@@ -250,6 +265,11 @@ export class EdStore {
   onChange: () => void = () => undefined;
   /** A stroke is running: autosave and other background work wait. */
   painting = false;
+  /**
+   * The running text session (`text/session.ts`). While it runs, `doc` shows the text as typed but
+   * the history does not know it yet; every other step ends the session first.
+   */
+  text: { end: () => void; undo: () => void; redo: () => void } | null = null;
 
   constructor(public s: EdState) {}
 
@@ -264,8 +284,22 @@ export class EdStore {
 
   set(patch: Partial<EdState> | ((s: EdState) => Partial<EdState>)) {
     const p = typeof patch === "function" ? patch(this.s) : patch;
+    const typing = this.s.textEdit?.id;
+    if (
+      this.text &&
+      ((p.tool && p.tool !== "text") || (p.active !== undefined && p.active !== typing))
+    )
+      this.text.end();
     this.s = { ...this.s, ...p };
     for (const l of this.listeners) l();
+  }
+
+  /** Ends a running text session; `doc` comes back without the layer when that stayed empty. */
+  private settled(doc: EditorDocument) {
+    const id = this.s.textEdit?.id;
+    if (!this.text || !id) return doc;
+    this.text.end();
+    return findLayer(this.s.doc.layers, id) ? doc : removeLayers(doc, [id]);
   }
 
   /** A document change as one undo step (or folded into the last one with the same `key`). */
@@ -275,6 +309,7 @@ export class EdStore {
     key: string | null = null,
     extra: Partial<EdState> = {},
   ) {
+    doc = this.settled(doc);
     const s = this.s;
     const top = s.history[s.index];
     if (key !== null && top?.key === key) {
@@ -301,6 +336,7 @@ export class EdStore {
 
   /** A pixel edit (already drawn) as one undo step; `doc` when the document changed too. */
   commitPixels(label: string, patches: Patch[], doc: EditorDocument = this.s.doc) {
+    doc = this.settled(doc);
     const s = this.s;
     const entry: Entry = { label, doc, sel: s.sel, patches };
     const t = trimHistory([...s.history.slice(0, s.index + 1), entry], s.index + 1);
@@ -310,6 +346,7 @@ export class EdStore {
 
   /** A selection change as one undo step. */
   commitSel(sel: Sel | null, label: string) {
+    this.text?.end();
     const s = this.s;
     const entry: Entry = { label, doc: s.doc, sel };
     const t = trimHistory([...s.history.slice(0, s.index + 1), entry], s.index + 1);
@@ -318,6 +355,7 @@ export class EdStore {
 
   /** Jumps to history step `i` (undo, redo or a click in the history panel). */
   goto(i: number) {
+    this.text?.end();
     const s = this.s;
     if (i < 0 || i >= s.history.length || i === s.index) return;
     if (i < s.index)
@@ -340,8 +378,9 @@ export class EdStore {
     this.onChange();
   }
 
-  undo = () => this.goto(this.s.index - 1);
-  redo = () => this.goto(this.s.index + 1);
+  /** While typing, undo and redo belong to the text. */
+  undo = () => (this.text ? this.text.undo() : this.goto(this.s.index - 1));
+  redo = () => (this.text ? this.text.redo() : this.goto(this.s.index + 1));
 
   pick(id: string, how: "only" | "toggle" | "range" = "only") {
     const s = this.s;

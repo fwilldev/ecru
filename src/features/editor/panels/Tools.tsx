@@ -46,6 +46,7 @@ import { TOOL_SLOTS, useEd, type BrushOpts, type EdStore, type ToolId } from "..
 import type { Ctx } from "../actions";
 import * as act from "../actions";
 import { CROP_ASPECTS, aspectValue } from "../aspects";
+import { TextOptions } from "../text/TextPanel";
 import { ObjectOptions } from "../local/ObjectOptions";
 import { DownloadButton } from "../local/ModelDownload";
 import { useLocalModels } from "../local/models";
@@ -466,7 +467,7 @@ export function ToolOptions({ c }: { c: Ctx }) {
       body = <LiquifyOptions c={c} />;
       break;
     case "text":
-      body = <span className="t-meta fg-3">{t("editorPro.textHint")}</span>;
+      body = <TextOptions c={c} />;
       break;
     case "move":
       body = <MoveOptions c={c} />;

@@ -897,3 +897,72 @@
   width: 16px;
   height: 16px;
 }
+
+/* Text tool. The input behind the text on the canvas is only there to take keys. */
+.edp-text-input {
+  position: absolute;
+  width: 2px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+}
+.edp-text-opts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.edp-text-opts > * {
+  flex: none;
+}
+.edp-text-opts .edp-px {
+  width: 210px;
+}
+.edp-toggles {
+  display: flex;
+  gap: 2px;
+}
+.edp-font {
+  width: 150px;
+}
+.edp-font > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edp-fonts {
+  width: 280px;
+  padding: 0;
+}
+.edp-font-name {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.edp-px {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.edp-px .slider-row {
+  width: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.edp-px .slider-row > span:last-child {
+  display: none;
+}
+.edp-px-num {
+  grid-template-columns: 64px auto;
+  align-items: center;
+}
+.edp-text-shadow {
+  border-bottom: 0;
+}

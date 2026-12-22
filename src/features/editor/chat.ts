@@ -36,6 +36,8 @@ import {
 } from "./document";
 import { ensureFonts } from "./fonts";
 import type { ShapeOp, TextOp } from "./localEdit";
+import { makeText, prepareText, setTextFields } from "./text/layer";
+import { cleanText, wantsRich } from "./text/style";
 import {
   combine,
   ellipseSel,
@@ -124,7 +126,10 @@ export function describeLayers(doc: EditorDocument): unknown[] {
         chosen: l.gen.chosen,
         region: l.gen.region,
       };
-    if (l.kind === "text") base.text = l.text.text;
+    if (l.kind === "text") {
+      base.text = l.text.text;
+      base.style = { ...l.text, op: undefined, text: undefined };
+    }
     if (l.kind === "adjustment") base.adjustment = l.adjust.type;
     if (l.kind === "group") base.children = [...l.children].reverse().map(one);
     return base;
@@ -284,7 +289,7 @@ async function ai(c: Ctx, op: ChatOp, catalog: CatalogModel[]) {
   }
 }
 
-function setLayer(c: Ctx, op: ChatOp) {
+async function setLayer(c: Ctx, op: ChatOp) {
   const s = c.store.s;
   const l = resolveLayer(s.doc, op.layer, s.active);
   if (!l) throw new Error(`no layer ${String(op.layer)}`);
@@ -303,9 +308,10 @@ function setLayer(c: Ctx, op: ChatOp) {
   }
   if ((l.kind === "text" || l.kind === "shape") && op.set && typeof op.set === "object") {
     const set = op.set as Record<string, unknown>;
+    if (l.kind === "text") await prepareText(cleanText({ ...l.text, ...set } as TextOp));
     next = updateLayer(next, l.id, (x) =>
       x.kind === "text"
-        ? { ...x, text: { ...x.text, ...set, op: "text" } as TextOp }
+        ? setTextFields(x, set as Partial<TextOp>, cleanText)
         : x.kind === "shape"
           ? { ...x, shape: { ...x.shape, ...set, op: "shape" } as ShapeOp }
           : x,
@@ -347,6 +353,11 @@ async function apply(c: Ctx, op: ChatOp, catalog: CatalogModel[]) {
       return ai(c, op, catalog);
     case "text": {
       const o = op as unknown as TextOp;
+      if (wantsRich(o)) {
+        const rich = cleanText(o);
+        await prepareText(rich);
+        return addLayer(c, makeText(rich, W, H), "chat");
+      }
       await ensureFonts([o.font ?? "archivo"]);
       return addLayer(c, textLayer(o.text.slice(0, 40), o, W, H), "chat");
     }

@@ -7,6 +7,7 @@
 import { BLEND_MODES, type BlendMode } from "./compositor/blend";
 import { parseAdjustment, parseFilter, type Adjustment, type Filter } from "./adjustments";
 import type { ShapeOp, TextOp } from "./localEdit";
+import { cleanText } from "./text/style";
 import { BLACK, GLOW, PINK } from "./colors";
 
 /** v2 (P4) adds layer effects, perspective quads, liquify fields, guides and linked masks. */
@@ -161,6 +162,11 @@ export interface TextLayer extends LayerBase {
   kind: "text";
   text: TextOp;
   frame: { w: number; h: number };
+  /**
+   * Where the text sits in the frame. With it the layer's content is only the text and a margin
+   * (`textRect`); without it (chat designs, older documents, liquified text) it is the whole frame.
+   */
+  block?: { x: number; y: number; w: number; h: number };
 }
 
 export interface ShapeLayer extends LayerBase {
@@ -397,7 +403,12 @@ function parseLayer(v: unknown, W: number, H: number, depth: number): Layer | nu
     }
     case "text": {
       if (!isObj(v.text) || typeof v.text.text !== "string") return null;
-      return { ...base, kind, text: { ...plain<TextOp>(v.text), op: "text" }, frame: { w, h } };
+      const text = cleanText({ ...plain<TextOp>(v.text), op: "text" });
+      const layer: TextLayer = { ...base, kind, text, frame: { w, h } };
+      const b = isObj(v.block) ? v.block : null;
+      if (b && [b.x, b.y, b.w, b.h].every((n) => typeof n === "number" && Number.isFinite(n)))
+        layer.block = { x: num(b.x, 0), y: num(b.y, 0), w: num(b.w, 0), h: num(b.h, 0) };
+      return layer;
     }
     case "shape": {
       if (!isObj(v.shape)) return null;
@@ -532,10 +543,34 @@ export function newDocument(source: string, w: number, h: number): EditorDocumen
   };
 }
 
+/**
+ * The part of a text layer's frame its content covers, on whole pixels: the block plus room for
+ * glyphs that reach out of it (swashes, accents, italics), old-style outlines and shadows.
+ */
+export function textRect(l: TextLayer) {
+  const b = l.block;
+  if (!b) return { x: 0, y: 0, ...l.frame };
+  const reach = [l.text, ...(l.text.runs ?? [])].map(
+    (r) =>
+      (((r.size_pct ?? l.text.size_pct ?? 6) * l.frame.h) / 100) *
+      (0.75 +
+        Math.abs(r.baseline_shift ?? l.text.baseline_shift ?? 0) +
+        (l.text.outline_width ?? 0)),
+  );
+  const pad = Math.ceil(Math.max(...reach)) + 2;
+  const x = Math.floor(b.x - pad);
+  const y = Math.floor(b.y - pad);
+  return { x, y, w: Math.ceil(b.x + b.w + pad) - x, h: Math.ceil(b.y + b.h + pad) - y };
+}
+
 /** Pixel size of a layer's content before its transform. */
 export function contentSize(l: Layer, doc: Pick<EditorDocument, "width" | "height">) {
   if (l.kind === "raster" || l.kind === "generative") return { w: l.w, h: l.h };
-  if (l.kind === "text" || l.kind === "shape") return l.frame;
+  if (l.kind === "text") {
+    const { w, h } = textRect(l);
+    return { w, h };
+  }
+  if (l.kind === "shape") return l.frame;
   return { w: doc.width, h: doc.height };
 }
 

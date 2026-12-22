@@ -94,7 +94,8 @@
       "navigation": "Navigation",
       "studio": "Studio",
       "timeline": "Timeline",
-      "editor": "Image editor"
+      "editor": "Image editor",
+      "editorText": "Text on the canvas"
     },
     "actions": {
       "palette": "Open command palette",
@@ -188,6 +189,19 @@
         "guides": "Show or hide guides",
         "snap": "Snapping on or off",
         "export": "Export…"
+      },
+      "editorText": {
+        "commit": "Finish typing",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline",
+        "smaller": "Smaller text",
+        "bigger": "Bigger text",
+        "tighter": "Tighter spacing (kerning at the caret)",
+        "looser": "Looser spacing (kerning at the caret)",
+        "alignLeft": "Align left",
+        "alignCenter": "Align centre",
+        "alignRight": "Align right"
       }
     }
   },
@@ -4058,7 +4072,6 @@
     "fg": "Foreground colour",
     "bg": "Background colour",
     "swapColors": "Swap colours (X)",
-    "defaultText": "Text",
     "tool": {
       "move": "Move and transform",
       "marquee": "Rectangle select",
@@ -4119,7 +4132,7 @@
     "applyCrop": "Apply crop",
     "cropHint": "Drag beyond the image to enlarge the canvas. Enter applies, Esc cancels.",
     "eyedropperHint": "Click to pick the foreground colour; ⌥/Alt-click picks the background colour.",
-    "textHint": "Click on the image to add a text layer; edit it in the panel on the right.",
+    "textHint": "Click for a line of text, drag for a text box. Click a text to edit it.",
     "moveHint": "Drag to move, corners to scale (Shift: free), the dot above to rotate (Shift: 15° steps). Arrow keys nudge.",
     "needsRaster": "Painting needs a pixel layer: pick one, add a new layer, or rasterize this one.",
     "noMask": "This layer has no mask to paint on.",
@@ -4240,18 +4253,10 @@
     "font": "Font",
     "textColor": "Text colour",
     "textSize": "Size",
-    "letterSpacing": "Letter spacing",
     "lineHeight": "Line height",
-    "maxWidth": "Max width",
     "align": "Alignment",
-    "alignTo": {
-      "left": "Left",
-      "center": "Centre",
-      "right": "Right"
-    },
     "bold": "Bold",
     "italic": "Italic",
-    "uppercase": "Uppercase",
     "shadow": "Shadow",
     "outline": "Outline",
     "textBackground": "Background",
@@ -4717,6 +4722,66 @@
       "size": "Size",
       "spread": "Spread"
     }
+  },
+  "editorText": {
+    "canvas": "Text on the canvas",
+    "mixed": "Mixed",
+    "px": "px",
+    "inPx": "{{label}} in px",
+    "reset": "Reset style",
+    "searchFonts": "Search fonts",
+    "noFonts": "No font with this name.",
+    "weight": "Weight",
+    "styles": "Text style",
+    "weights": {
+      "100": "Thin",
+      "200": "Extra light",
+      "300": "Light",
+      "400": "Regular",
+      "500": "Medium",
+      "600": "Semibold",
+      "700": "Bold",
+      "800": "Extra bold",
+      "900": "Black"
+    },
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "allCaps": "All caps",
+    "smallCaps": "Small caps",
+    "align": {
+      "left": "Align left",
+      "center": "Align centre",
+      "right": "Align right",
+      "justify": "Justify"
+    },
+    "character": "Character",
+    "tracking": "Tracking",
+    "autoLeading": "Automatic line height",
+    "baselineShift": "Baseline shift",
+    "hScale": "Horizontal scale",
+    "fill": "Fill colour",
+    "paragraph": "Paragraph",
+    "kind": "Text kind",
+    "point": "Point text",
+    "box": "Text box",
+    "valign": "Vertical alignment",
+    "valigns": {
+      "top": "Top",
+      "middle": "Middle",
+      "bottom": "Bottom"
+    },
+    "fitBox": "Fit box to text",
+    "paragraphSpacing": "Space after paragraph",
+    "appearance": "Appearance",
+    "outlineColor": "Outline colour",
+    "outlineWidth": "Outline width",
+    "backgroundColor": "Background colour",
+    "padding": "Padding",
+    "radius": "Corner radius",
+    "shadowColor": "Shadow colour",
+    "toPixels": "Convert to pixels",
+    "toSelection": "Selection from text",
+    "duplicate": "Duplicate"
   },
   "editorPresets": {
     "mine": "My presets",

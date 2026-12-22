@@ -437,3 +437,21 @@ image, warm = mean of three runs after the first; `ECRU_TEST_MODELS` points at t
 5. **Autosave waits for strokes** and encodes PNGs in a same-origin worker, fed in strips. No CSP
    change; without the worker it falls back to `toBlob`.
 6. Accepted: soft dabs across tile borders differ by gradient dither noise (P9 report, section 3).
+
+## D12 Text on the canvas: hidden input, own caret, one layout (P10)
+
+1. **A hidden textarea at the caret, not a positioned editable element.** Spike in WebKit (4 fonts,
+   three zooms, dpr 2): DOM and canvas text widths differ by only 0.01 to 0.10 px, so an element would
+   match plain text. But it cannot show blend modes, effects, distortion or what lies above the layer.
+   Now the layer itself is drawn while typing and commit changes nothing on screen. The field takes
+   keys, input methods and the clipboard; caret and selection are drawn on the overlay.
+2. **`TextOp` stays the model**, with optional fields (`point`, `box_w_pct`, `runs`, …). A text without
+   `point` or `box_w_pct` is drawn by the local-edit code as before, until it is edited.
+3. **A session is one history step.** The store's document runs ahead of the history; any other step
+   ends the session first. The autosave waits for the end of the session.
+4. **The texture covers the text, not the frame** (`TextLayer.block` plus a margin). Scale is moved into
+   the font size, so letters are drawn at their real size.
+5. **Without a selection a style change applies to the whole text.** Alignment, line height and
+   paragraph spacing belong to the layer, not to single paragraphs.
+6. **Shadow = the existing layer effect; outline = the text's own `outline` plus `outline_width`.** The
+   stroke effect would follow the background box instead of the letters.

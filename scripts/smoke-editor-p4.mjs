@@ -233,6 +233,8 @@ check(
 /* 8. Text layer with effects (drop shadow, stroke) */
 await tool("t");
 await p.mouse.click(...s.at(0.3, 0.2));
+await p.keyboard.type("Shadow");
+await p.keyboard.press("Escape");
 await pause(600);
 const fx = p.locator(".edp-props section", { hasText: "Effects" });
 await fx.getByRole("button", { name: "Add effect" }).click();
@@ -250,32 +252,20 @@ await shot("9-effects");
 /* 9. Perspective with the move tool */
 await tool("v");
 await opts.getByRole("radio", { name: "Perspective" }).click();
-const box = await p
-  .evaluate(() => {
-    const s = window.ecruEditor.state();
-    const l = s.doc.layers.find((x) => x.id === s.active);
-    const b = { w: l.frame.w, h: l.frame.h };
-    return {
-      tl: window.ecruEditor.docToCss(s.view, { w: s.doc.width, h: s.doc.height }, null, 0, 0),
-      b,
-    };
-  })
-  .catch(() => null);
-void box;
-// Drag the top-right handle of the text layer's box (its corner sits at the canvas corner).
+// Drag the top-right handle of the text's box.
 const handle = await p.evaluate(() => {
   const s = window.ecruEditor.state();
   const el = document.querySelector(".edp-stage").getBoundingClientRect();
+  const l = s.doc.layers.find((x) => x.id === s.active);
   const [x, y] = window.ecruEditor.docToCss(
     s.view,
     { w: s.doc.width, h: s.doc.height },
     { w: el.width, h: el.height },
-    s.doc.width,
-    0,
+    ...window.ecruEditor.textPoint(l, 1, 0),
   );
   return [el.x + x, el.y + y];
 });
-await drag(handle, [handle[0] - 80, handle[1]], 8);
+await drag(handle, [handle[0] - 30, handle[1]], 8);
 check(!!(await activeLayer())?.transform.quad, "perspective drag stores a quad");
 await shot("10-perspective");
 await opts.getByRole("radio", { name: "Scale" }).click();

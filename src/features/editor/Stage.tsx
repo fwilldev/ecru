@@ -10,7 +10,6 @@ import {
   useState,
   type PointerEvent as RPointerEvent,
 } from "react";
-import { useTranslation } from "react-i18next";
 import type { Ctx } from "./actions";
 import * as act from "./actions";
 import { applyPatch, bucket, gradient, greyOf, hexOf, Stroke, type Pt } from "./tools/paint";
@@ -25,8 +24,22 @@ import {
   stepZoom,
 } from "./tools/view";
 import { wheelFactor } from "../inspector/zoom";
-import { corners, rotateBy, scaleFromCorner, snapBox, bounds } from "./compositor/transform";
-import { contentSize, findLayer, updateLayer, walk, type Layer } from "./document";
+import { rotateBy, scaleFromCorner, snapBox, bounds } from "./compositor/transform";
+import { contentSize, findLayer, updateLayer, walk, type Layer, type TextLayer } from "./document";
+import {
+  boxHandles,
+  dragTextQuad,
+  hugText,
+  layerQuad,
+  resizeBox,
+  scaleText,
+  textAt,
+  whenReady,
+  type BoxHandle,
+} from "./text/layer";
+import { indexAt, openText, patchLayer, selectAround, setCaret, startText } from "./text/session";
+import { drawOverflow, drawTextEdit } from "./text/overlay";
+import { TextInput } from "./text/TextInput";
 import {
   cachedOutline,
   combine,
@@ -93,7 +106,11 @@ type Drag =
       /** Spot removal: the stroke marks the spot. */
       spot?: boolean;
     }
-  | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" | "object" }
+  | { kind: "rect"; from: Pt; to: Pt; shape: "marquee" | "ellipse" | "shape" | "object" | "text" }
+  /** Selecting text that is being typed, from character `anchor`. */
+  | { kind: "caret"; anchor: number }
+  | { kind: "textscale"; k: number; start: TextLayer }
+  | { kind: "textbox"; handle: BoxHandle; start: TextLayer }
   | { kind: "lasso"; pts: Pt[] }
   | { kind: "gradient"; from: Pt; to: Pt };
 
@@ -122,7 +139,6 @@ function modeOf(e: { shiftKey: boolean; altKey: boolean }, fallback: SelectMode)
 }
 
 export function Stage({ c }: { c: Ctx }) {
-  const { t } = useTranslation();
   const store = c.store;
   const root = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -147,6 +163,7 @@ export function Stage({ c }: { c: Ctx }) {
   const target = useEd(store, (s) => s.target);
   const mode = useEd(store, (s) => s.mode);
   const space = useEd(store, (s) => s.space);
+  const textEdit = useEd(store, (s) => s.textEdit);
   const D = { w: doc.width, h: doc.height };
 
   useLayoutEffect(() => {
@@ -221,6 +238,20 @@ export function Stage({ c }: { c: Ctx }) {
     overlaySoon();
     return () => cancelAnimationFrame(overlayFrame.current);
   }, [poly, guides, space, dragging]);
+
+  // The caret blinks, and stands still for a moment after every key.
+  const blink = useRef(true);
+  useEffect(() => {
+    if (!textEdit) return;
+    blink.current = true;
+    const id = window.setInterval(() => {
+      blink.current = !blink.current;
+      cancelAnimationFrame(overlayFrame.current);
+      overlayFrame.current = requestAnimationFrame(() => drawOverlayRef.current());
+    }, 530);
+    return () => window.clearInterval(id);
+  }, [textEdit, doc]);
+  const clicks = useRef({ n: 0, at: 0, x: 0, y: 0 });
 
   // Marching ants.
   useEffect(() => {
@@ -405,6 +436,7 @@ export function Stage({ c }: { c: Ctx }) {
       g.stroke();
       if (l.kind !== "group") {
         for (const [x, y] of pts) handle(g, x, y);
+        for (const [x, y] of sideHandles(l)) handle(g, ...toCss(x, y));
         const [rx, ry] = rotateHandle(pts);
         g.beginPath();
         g.arc(rx, ry, HANDLE - 1, 0, Math.PI * 2);
@@ -413,7 +445,15 @@ export function Stage({ c }: { c: Ctx }) {
         g.stroke();
       }
     }
+    if (l?.kind === "text" && (s.tool === "move" || s.tool === "text")) {
+      if (s.textEdit?.id === l.id) {
+        drawTextEdit(g, l, s.textEdit, toCss, blink.current);
+        if (!l.text.point) for (const k of boxHandles(l)) handle(g, ...toCss(...k.at));
+      }
+      drawOverflow(g, l, toCss);
+    }
     // Snap guides.
+    g.lineWidth = 1;
     g.strokeStyle = MAGENTA;
     for (const gd of guides) {
       g.beginPath();
@@ -608,8 +648,17 @@ export function Stage({ c }: { c: Ctx }) {
         [b.x, b.y + b.h],
       ];
     }
-    const { w, h } = contentSize(l, store.s.doc);
-    return corners(l.transform, w, h);
+    if (l.kind === "adjustment") return [];
+    return layerQuad(l);
+  }
+
+  /** Edge handles of a text box (they change its width and height). */
+  function sideHandles(l: Layer): Pt[] {
+    if (l.kind !== "text" || l.text.box_w_pct === undefined || store.s.transformMode !== "scale")
+      return [];
+    return boxHandles(l)
+      .slice(4)
+      .map((h) => h.at);
   }
 
   function rotateHandle(pts: Pt[]): Pt {
@@ -720,7 +769,7 @@ export function Stage({ c }: { c: Ctx }) {
         if (l.kind !== "group" && pts.length) {
           const [rx, ry] = rotateHandle(pts);
           if (Math.hypot(css[0] - rx, css[1] - ry) <= HANDLE + 3) {
-            drag.current = { kind: "rotate", from: p, start: l };
+            drag.current = { kind: "rotate", from: p, start: l.kind === "text" ? hugText(l) : l };
             return;
           }
           const k = pts.findIndex(
@@ -728,9 +777,17 @@ export function Stage({ c }: { c: Ctx }) {
           );
           if (k >= 0) {
             drag.current =
-              s.transformMode === "scale"
-                ? { kind: "scale", k, start: l }
-                : { kind: "quad", k, start: l };
+              s.transformMode !== "scale"
+                ? { kind: "quad", k, start: l.kind === "text" ? hugText(l) : l }
+                : l.kind === "text"
+                  ? { kind: "textscale", k, start: l }
+                  : { kind: "scale", k, start: l };
+            return;
+          }
+          const side = sideHandles(l).findIndex(([x, y]) => near(css, toCss(x, y)));
+          if (side >= 0 && l.kind === "text") {
+            const handle = boxHandles(l)[side + 4]?.id ?? "e";
+            drag.current = { kind: "textbox", handle, start: l };
             return;
           }
         }
@@ -892,12 +949,57 @@ export function Stage({ c }: { c: Ctx }) {
         drawRef.current();
         return;
       }
-      case "text": {
-        if (p[0] < 0 || p[1] < 0 || p[0] > s.doc.width || p[1] > s.doc.height) return;
-        act.addText(c, p[0], p[1], t("editorPro.defaultText"));
+      case "text":
+        textDown(e, css, p);
+        return;
+    }
+  }
+
+  const near = (a: Pt, b: Pt) => Math.abs(a[0] - b[0]) <= HANDLE && Math.abs(a[1] - b[1]) <= HANDLE;
+
+  /** Text tool: into the text being typed, into another one, out of it, or a new one. */
+  function textDown(e: RPointerEvent, css: Pt, p: Pt) {
+    const s = store.s;
+    const last = clicks.current;
+    const again =
+      e.timeStamp - last.at < 450 && Math.abs(css[0] - last.x) < 4 && Math.abs(css[1] - last.y) < 4;
+    clicks.current = { n: again ? last.n + 1 : 1, at: e.timeStamp, x: css[0], y: css[1] };
+    const cur = findLayer(s.doc.layers, s.textEdit?.id ?? null);
+    if (s.textEdit && cur?.kind === "text") {
+      const grip = cur.text.point
+        ? undefined
+        : boxHandles(cur).find((h) => near(css, docToCss(s.view, D, box, ...h.at)));
+      if (grip) {
+        drag.current = { kind: "textbox", handle: grip.id, start: cur };
         return;
       }
+      if (!textAt([{ ...cur, visible: true }], p, null, 8 / s.view.zoom)) {
+        store.text?.end();
+        return;
+      }
+      const i = indexAt(cur, p);
+      const { start, end, back } = s.textEdit;
+      const anchor = e.shiftKey ? (back ? end : start) : i;
+      drag.current = { kind: "caret", anchor };
+      if (clicks.current.n > 1 && !e.shiftKey) {
+        drag.current = null;
+        selectAround(c, i, clicks.current.n > 2);
+      } else setCaret(c, Math.min(i, anchor), Math.max(i, anchor), i < anchor);
+      return;
     }
+    const hit = textAt(s.doc.layers, p, s.active, 3 / s.view.zoom);
+    if (hit) {
+      openText(c, hit.id, p);
+      whenReady(hit.text, () => {
+        if (drag.current === null) return;
+        const i = store.s.textEdit?.start ?? 0;
+        drag.current = { kind: "caret", anchor: i };
+      });
+      drag.current = { kind: "caret", anchor: store.s.textEdit?.start ?? 0 };
+      return;
+    }
+    if (p[0] < 0 || p[1] < 0 || p[0] > s.doc.width || p[1] > s.doc.height) return;
+    drag.current = { kind: "rect", from: p, to: p, shape: "text" };
   }
 
   const grey = (hex: string) => {
@@ -953,7 +1055,7 @@ export function Stage({ c }: { c: Ctx }) {
     const dg = drag.current;
     // The active layer is skipped as a target anyway (snapTargets), so handles snap to the others.
     const p =
-      dg?.kind === "crop" || dg?.kind === "rect" || dg?.kind === "scale" || dg?.kind === "quad"
+      dg && ["crop", "rect", "scale", "quad", "textscale", "textbox"].includes(dg.kind)
         ? snapPoint(raw)
         : raw;
     const s = store.s;
@@ -1013,8 +1115,32 @@ export function Stage({ c }: { c: Ctx }) {
         );
         return;
       }
+      case "textscale":
+        patchLayer(c, () => scaleText(d.start, d.k, p, e.shiftKey), "scale");
+        return;
+      case "textbox":
+        patchLayer(c, () => resizeBox(d.start, d.handle, p), "box");
+        return;
+      case "caret": {
+        const l = findLayer(s.doc.layers, s.textEdit?.id ?? null);
+        if (l?.kind !== "text") return;
+        const i = indexAt(l, p);
+        setCaret(c, Math.min(i, d.anchor), Math.max(i, d.anchor), i < d.anchor);
+        return;
+      }
       case "quad": {
         const l = d.start;
+        if (l.kind === "text") {
+          const mode = s.transformMode === "perspective" ? "perspective" : "distort";
+          const quad = dragTextQuad(l, d.k, p, mode);
+          if (quad)
+            store.commit(
+              updateLayer(s.doc, l.id, () => ({ ...l, transform: { ...l.transform, quad } })),
+              "transform",
+              "transform",
+            );
+          return;
+        }
         const { w, h } = contentSize(l, s.doc);
         const m = invert(layerMatrix(l.transform, w, h));
         const local: Pt = [m.a * p[0] + m.b * p[1] + m.c, m.d * p[0] + m.e * p[1] + m.f];
@@ -1048,7 +1174,7 @@ export function Stage({ c }: { c: Ctx }) {
       case "rotate": {
         const next = rotateBy(d.start.transform, d.from, p, e.shiftKey);
         store.commit(
-          updateLayer(s.doc, d.start.id, (x) => ({ ...x, transform: next })),
+          updateLayer(s.doc, d.start.id, () => ({ ...d.start, transform: next })),
           "transform",
           "transform",
         );
@@ -1096,7 +1222,9 @@ export function Stage({ c }: { c: Ctx }) {
       case "scale":
       case "rotate":
       case "quad":
-        store.seal();
+      case "textscale":
+      case "textbox":
+        if (!s.textEdit) store.seal();
         return;
       case "retouch": {
         const { patches, rects } = d.stroke.finish(d.key);
@@ -1138,6 +1266,12 @@ export function Stage({ c }: { c: Ctx }) {
           // A small drag is a click (pointers jitter a few pixels).
           if (r.w * s.view.zoom < 5 && r.h * s.view.zoom < 5) void obj.click(c, d.from, e.altKey);
           else void obj.box(c, r);
+          return;
+        }
+        if (d.shape === "text") {
+          const r = dragRect(d.from, d.to, false, false);
+          const drawn = Math.max(r.w, r.h) * s.view.zoom >= 6;
+          startText(c, d.from, drawn ? r : undefined);
           return;
         }
         const r = dragRect(d.from, d.to, e.shiftKey && d.shape !== "marquee", false);
@@ -1192,7 +1326,12 @@ export function Stage({ c }: { c: Ctx }) {
     }
   }
 
-  function onDouble(e: { shiftKey: boolean; altKey: boolean }) {
+  function onDouble(e: { shiftKey: boolean; altKey: boolean; clientX?: number; clientY?: number }) {
+    if (store.s.tool === "move" && store.s.mode === "full" && e.clientX !== undefined) {
+      const p = toDoc(local({ clientX: e.clientX, clientY: e.clientY ?? 0 }));
+      const hit = textAt(store.s.doc.layers, p, store.s.active, 3 / store.s.view.zoom);
+      if (hit) openText(c, hit.id, p);
+    }
     if (store.s.tool === "polygon" && poly.length > 2) {
       commitSelShape(polygonSel(store.s.doc.width, store.s.doc.height, poly), e);
       setPoly([]);
@@ -1302,6 +1441,10 @@ export function Stage({ c }: { c: Ctx }) {
             : toolCursor,
       }}
       onPointerDown={onDown}
+      onMouseDown={(e) => {
+        // The click must not take the focus from the text input.
+        if (store.s.tool === "text") e.preventDefault();
+      }}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
@@ -1323,6 +1466,14 @@ export function Stage({ c }: { c: Ctx }) {
       />
       <canvas ref={selLayer} className="edp-overlay edp-selection" aria-hidden />
       <canvas ref={overlay} className="edp-overlay" aria-hidden />
+      {textEdit && (
+        <TextInput
+          key={textEdit.id}
+          c={c}
+          edit={textEdit}
+          toCss={(x, y) => docToCss(view, D, box, x, y)}
+        />
+      )}
     </div>
   );
 }

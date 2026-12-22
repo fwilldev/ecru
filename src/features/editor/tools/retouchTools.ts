@@ -7,6 +7,8 @@ import i18n from "../../../i18n";
 import { toast } from "../../../components";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
+import { hugText, unhugText } from "../text/layer";
+import { isRich } from "../text/style";
 import { contentSize, updateLayer, type Layer } from "../document";
 import { contentToCanvas, inv, project } from "../compositor/perspective";
 import { liqFile } from "../pixels";
@@ -120,6 +122,12 @@ export function canLiquify(c: Ctx, s: EdState) {
 export function startLiquify(c: Ctx, s: EdState, p: Pt): LiquifyDrag | null {
   const l = c.store.activeLayer();
   if (!liquifiable(l)) return null;
+  // Typing changes the size of a text; the field covers its whole frame instead.
+  if (l.kind === "text" && l.block) {
+    const whole = unhugText(l);
+    c.store.set({ doc: updateLayer(s.doc, l.id, () => whole) });
+    return startLiquify(c, c.store.s, p);
+  }
   const { w, h } = contentSize(l, s.doc);
   const existing = c.pixels.field(l.id);
   const fresh = !existing || !l.liquify;
@@ -188,7 +196,7 @@ export function resetLiquify(c: Ctx, l: Layer) {
     updateLayer(c.store.s.doc, l.id, (x) => {
       const out = { ...x };
       delete out.liquify;
-      return out;
+      return out.kind === "text" && isRich(out.text) ? hugText(out) : out;
     }),
     "liquifyReset",
   );

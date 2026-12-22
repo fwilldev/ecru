@@ -2,6 +2,9 @@
  * Entry points of the image editor (shortcut E, Inspector, asset menu, Composer mask slot) and its
  * session: which asset, opened how (new, draft, older recipe or chat design) and in which mode.
  */
+import type { TextLayer } from "./document";
+import { project } from "./compositor/perspective";
+import { frameToCanvas, layoutOf } from "./text/layer";
 import { useEffect, useSyncExternalStore } from "react";
 import { getState, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
@@ -211,6 +214,9 @@ declare global {
       /** The open editor's state and the stage maths, for pointer positions in tests. */
       state: () => EdState | null;
       docToCss: typeof docToCss;
+      store: typeof edStore;
+      /** Canvas point at `u`, `v` (0…1) of a text layer's box. */
+      textPoint: (l: TextLayer, u: number, v: number) => [number, number];
       /** Set by the open workspace: PSD export → import of the current document. */
       psd?: () => Promise<{ bytes: number; layers: unknown[]; lost: string[] }>;
       /** The chat's headless editor steps (`chat.ts`), for the smoke test. */
@@ -229,6 +235,11 @@ if (import.meta.env.DEV && typeof window !== "undefined")
     checkPaint: () => import("./tools/paintCheck").then((m) => m.checkPaint()),
     state: () => edStore()?.s ?? null,
     docToCss,
+    store: edStore,
+    textPoint: (l, u, v) => {
+      const { x, y, w, h } = layoutOf(l).block;
+      return project(frameToCanvas(l), x + u * w, y + v * h);
+    },
     chat: () => import("./chat"),
     hideSampleTask: (task: string) =>
       void import("./ai/samples").then((m) => m.hiddenSampleTasks.add(task)),

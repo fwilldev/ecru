@@ -20,7 +20,8 @@ function currentPlatform(): Platform {
 
 export const platform: Platform = currentPlatform();
 
-export type ShortcutGroup = "general" | "navigation" | "studio" | "timeline" | "editor";
+export type ShortcutGroup =
+  "general" | "navigation" | "studio" | "timeline" | "editor" | "editorText";
 
 /** Every shortcut lives here so the palette, tooltips, menus and the `?` overview agree. */
 export const SHORTCUTS = {
@@ -110,6 +111,18 @@ export const SHORTCUTS = {
   "editor.guides": { keys: "mod+;", group: "editor" },
   "editor.snap": { keys: "mod+alt+;", group: "editor" },
   "editor.export": { keys: "mod+alt+shift+w", group: "editor" },
+  // While typing on the canvas (`features/editor/text/TextInput.tsx`).
+  "editorText.commit": { keys: "mod+enter", alt: "escape", group: "editorText" },
+  "editorText.bold": { keys: "mod+b", group: "editorText" },
+  "editorText.italic": { keys: "mod+i", group: "editorText" },
+  "editorText.underline": { keys: "mod+u", group: "editorText" },
+  "editorText.smaller": { keys: "mod+shift+<", group: "editorText" },
+  "editorText.bigger": { keys: "mod+shift+>", group: "editorText" },
+  "editorText.tighter": { keys: "alt+arrowleft", group: "editorText" },
+  "editorText.looser": { keys: "alt+arrowright", group: "editorText" },
+  "editorText.alignLeft": { keys: "mod+shift+l", group: "editorText" },
+  "editorText.alignCenter": { keys: "mod+shift+c", group: "editorText" },
+  "editorText.alignRight": { keys: "mod+shift+r", group: "editorText" },
 } as const satisfies Record<
   string,
   { keys: string; alt?: string; group: ShortcutGroup; capture?: boolean; fields?: boolean }
@@ -196,6 +209,10 @@ const PHYSICAL: Record<string, string> = {
   ";": "Semicolon",
 };
 
+/** Text on the canvas has its own keys, some on the keys of app-wide combos (⌘⇧< is ⌘⇧,). */
+const ownsKeys = (e: KeyboardEvent) =>
+  e.shiftKey && e.target instanceof HTMLElement && e.target.dataset.canvasText !== undefined;
+
 export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
@@ -219,6 +236,7 @@ export function useShortcut(id: ShortcutId, handler: () => void, enabled = true)
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(matches(e, keys) || (alt && matches(e, alt)))) return;
       if (!typing && isEditable(e.target)) return;
+      if (ownsKeys(e)) return;
       e.preventDefault();
       ref.current();
     };

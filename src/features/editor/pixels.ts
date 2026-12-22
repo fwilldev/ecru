@@ -7,7 +7,14 @@ import { contentKey, fieldKey, lutKey, maskKey, type Compositor } from "./compos
 import type { Field } from "./tools/liquify";
 import { blurCoverage } from "./selection/selection";
 import { parseCube } from "./adjustments";
-import { contentSize, walk, type EditorDocument, type Layer, type PixelRef } from "./document";
+import {
+  contentSize,
+  textRect,
+  walk,
+  type EditorDocument,
+  type Layer,
+  type PixelRef,
+} from "./document";
 import {
   drawImageLayer,
   drawShape,
@@ -17,7 +24,9 @@ import {
   textDraw,
   type ImageDraw,
 } from "./localEdit";
-import { ensureFonts } from "./fonts";
+import { drawLayout } from "./text/layout";
+import { layoutOf, prepareText, textReady } from "./text/layer";
+import { isRich } from "./text/style";
 import { fullOf } from "../references/common";
 import { blobGet, blobPut } from "./storage";
 import { loadSource } from "./renderer";
@@ -268,11 +277,17 @@ export class Pixels {
       return;
     }
     if (l.kind !== "text" && l.kind !== "shape") return;
-    const sig = JSON.stringify(l.kind === "text" ? [l.text, l.frame] : [l.shape, l.frame]);
+    const sig = JSON.stringify(l.kind === "text" ? [l.text, l.frame, l.block] : [l.shape, l.frame]);
     if (this.sigs.get(l.id) === sig) return;
     this.sigs.set(l.id, sig);
-    const c = await rasterise(l, this.missingFonts);
-    if (this.sigs.get(l.id) !== sig) return;
+    let c: HTMLCanvasElement;
+    // Without waiting when possible: the layer's placement already belongs to the new picture.
+    if (l.kind === "shape" || textReady(l.text)) c = rasterise(l);
+    else {
+      for (const f of await prepareText(l.text)) this.missingFonts.add(f);
+      if (this.sigs.get(l.id) !== sig) return;
+      c = rasterise(l);
+    }
     this.canvases.set(l.id, c);
     this.upload(l.id);
   }
@@ -414,27 +429,21 @@ function clipRect(r: { x: number; y: number; w: number; h: number }, w: number, 
   };
 }
 
-/** A text or shape layer drawn by the local-edit code on a canvas of its frame size. */
-export async function rasterise(
-  l: Extract<Layer, { kind: "text" | "shape" }>,
-  missing?: Set<string>,
-): Promise<HTMLCanvasElement> {
+/** A text or shape layer drawn on a canvas of its content size; the text's fonts are loaded. */
+function rasterise(l: Extract<Layer, { kind: "text" | "shape" }>): HTMLCanvasElement {
   const { w, h } = l.frame;
-  const c = newCanvas(w, h);
+  const r = l.kind === "text" ? textRect(l) : { x: 0, y: 0, w, h };
+  const k = Math.min(1, DOC_MAX / Math.max(r.w, r.h));
+  const c = newCanvas(Math.round(r.w * k), Math.round(r.h * k));
   const ctx = ctx2d(c);
   ctx.imageSmoothingQuality = "high";
-  const d =
-    l.kind === "text"
-      ? await (async () => {
-          const font = l.text.font ?? "archivo";
-          for (const f of await ensureFonts([font])) missing?.add(f);
-          await document.fonts.load(`32px sans-serif`, l.text.text).catch(() => undefined);
-          const draw = textDraw(l.text, w, h, measurer(ctx));
-          await document.fonts.load(draw.font, l.text.text).catch(() => undefined);
-          return textDraw(l.text, w, h, measurer(ctx));
-        })()
-      : shapeDraw(l.shape, w, h);
-  ctx.save();
+  ctx.scale(k, k);
+  ctx.translate(-r.x, -r.y);
+  if (l.kind === "text" && isRich(l.text)) {
+    drawLayout(ctx, l.text, h, layoutOf(l));
+    return c;
+  }
+  const d = l.kind === "text" ? textDraw(l.text, w, h, measurer(ctx)) : shapeDraw(l.shape, w, h);
   if (d.rotation) {
     const b = d.kind === "text" ? (d.block ?? { x: 0, y: 0, w, h }) : d;
     const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
@@ -444,6 +453,5 @@ export async function rasterise(
   }
   if (d.kind === "text") drawText(ctx, d);
   else drawShape(ctx, d);
-  ctx.restore();
   return c;
 }

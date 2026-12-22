@@ -97,8 +97,37 @@ describe("shortcut registry", () => {
   });
 
   it("has no duplicate key combos", () => {
-    const combos = Object.values(SHORTCUTS).map((s) => s.keys);
-    expect(new Set(combos).size).toBe(combos.length);
+    // Typing on the editor canvas has its own keys; the field stops them before the app sees them.
+    for (const typing of [true, false]) {
+      const combos = Object.values(SHORTCUTS)
+        .filter((s) => (s.group === "editorText") === typing)
+        .map((s) => s.keys);
+      expect(new Set(combos).size).toBe(combos.length);
+    }
+  });
+
+  it("text on the canvas keeps its ⌘⇧ keys from the app", () => {
+    const handler = vi.fn();
+    renderHook(() => useShortcut("settings", handler));
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    const press = (shiftKey: boolean) =>
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: ",",
+          code: "Comma",
+          metaKey: platform === "macos",
+          ctrlKey: platform !== "macos",
+          shiftKey,
+          bubbles: true,
+        }),
+      );
+    press(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+    field.dataset.canvasText = "";
+    press(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+    field.remove();
   });
 
   it("fires the handler on keydown but not for bare keys while typing", () => {

@@ -153,9 +153,13 @@ check(
 await p.keyboard.press("t");
 await p.mouse.click(...s.at(0.5, 0.15));
 await pause(800);
-check((await layerNames()).includes("Text"), "text tool adds a text layer");
-await p.getByRole("textbox", { name: "Text", exact: true }).fill("Ecru Editor");
+await p.keyboard.type("Ecru Editor");
 await pause(900);
+check(
+  (await layerNames()).includes("Ecru Editor"),
+  "text tool: typing on the canvas adds a text layer",
+);
+await p.keyboard.press("Escape");
 await shot("7-text");
 
 /* 9. Crop beyond the canvas grows it */

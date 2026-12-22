@@ -2,7 +2,14 @@ import { useTranslation } from "react-i18next";
 import { Dialog, Kbd } from "../components";
 import { SHORTCUTS, shortcutIds, type ShortcutGroup } from "../shortcuts/registry";
 
-const GROUPS: ShortcutGroup[] = ["general", "navigation", "studio", "timeline", "editor"];
+const GROUPS: ShortcutGroup[] = [
+  "general",
+  "navigation",
+  "studio",
+  "timeline",
+  "editor",
+  "editorText",
+];
 
 export function ShortcutGroups() {
   const { t } = useTranslation();

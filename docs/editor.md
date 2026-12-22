@@ -72,7 +72,7 @@ displacement field file). Kinds:
 | ------------ | ----------------------------------------------------------------------------------- |
 | `raster`     | pixel ref + size; optional `look` (a chat overlay's radius, circle, border, shadow) |
 | `adjustment` | one adjustment (`adjustments.ts`)                                                   |
-| `text`       | a local-edit `TextOp` + the frame its percentages refer to                          |
+| `text`       | a `TextOp`, the frame its percentages refer to, and `block`, the text's own box     |
 | `shape`      | a local-edit `ShapeOp` + frame                                                      |
 | `group`      | children                                                                            |
 | `generative` | generation settings, variants, pixel ref (written by the AI actions from P2)        |
@@ -136,7 +136,8 @@ Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 | Brush, eraser                                                         | size, hardness, opacity, flow, smoothing, pen pressure; on pixels or on the mask (grey of the colour)                                                               |
 | Fill, gradient                                                        | bucket with tolerance and contiguous; linear or radial gradient, to the background colour or transparent                                                            |
 | Eyedropper                                                            | samples the composite; Alt picks the background colour                                                                                                              |
-| Text, shape                                                           | add text and shape layers (local-edit drawing); edit them in Properties                                                                                             |
+| Text                                                                  | click for a line, drag for a box, click a text to edit it; see "Text"                                                                                               |
+| Shape                                                                 | adds a shape layer (local-edit drawing); edit it in Properties                                                                                                      |
 | Rectangle, ellipse, lasso, polygon lasso, selection brush, magic wand | Shift adds, Alt subtracts, Shift+Alt intersects; the options bar sets the default mode                                                                              |
 | Object select (⇧W)                                                    | local SAM 2.1: click adds, Alt-click removes, drag a box; the hover shows what a click would pick; Enter or Esc finishes; see "Local models"                        |
 | Clone stamp, healing brush (S, J)                                     | Alt-click sets the source; Aligned keeps the offset across strokes; healing blends the patch into its surroundings when you let go                                  |
@@ -145,6 +146,28 @@ Gaussian blur, sharpen (unsharp mask), noise, pixelate, vignette, grain.
 | Blur, sharpen, smudge (⇧R)                                            | strength per dab; smudge drags colour along the stroke                                                                                                              |
 | Liquify (⌘⇧X)                                                         | push, bloat, pucker, reconstruct on pixel, text and shape layers; non-destructive (a displacement field), Remove liquify in the options bar                         |
 | Move: distort, perspective                                            | the options bar switches the corner handles from Scale to Distort or Perspective; Remove distortion resets; align and distribute buttons for the picked layers      |
+
+### Text
+
+Click = point text, drag = text box, click on a text (or a double click with the Move tool) = edit it.
+Typing happens on the layer itself, at its place, zoom, rotation and distortion. Esc, ⌘↵, a click
+outside or another tool finish; the whole session is one undo step, ⌘Z while typing steps through the
+text. An empty text leaves nothing; an old text that was emptied is deleted.
+
+- **Style:** the options bar (font with search and preview, weight, style, size in px, colour,
+  alignment, reset) and Properties (Character, Paragraph, Appearance) change the selected characters,
+  or the whole text without a selection, or the next text when none is active. The last style of a
+  whole text is remembered (setting `editor.ai`); a new text takes the foreground colour.
+- **Keys while typing:** ⌘B / ⌘I / ⌘U, ⌘⇧< / ⌘⇧> size, ⌥← / ⌥→ spacing (kerning at the caret), ⌘⇧L /
+  ⌘⇧C / ⌘⇧R alignment. The editor's single keys are letters.
+- **Move tool:** the box hugs the text. A corner sets the font size (Shift: width too), so letters stay
+  sharp; the side handles of a text box resize the box and the text flows anew.
+- **Outline** is drawn around the letters with its own width; the **shadow** is the layer effect "Drop
+  shadow". Warping uses Distort / Perspective.
+- **Code:** `text/style.ts` (style runs), `text/layout.ts` (one layout for picture, caret and box),
+  `text/layer.ts` (placement, handles), `text/session.ts`, `text/TextInput.tsx`, `text/TextPanel.tsx`.
+  A text of an earlier build, a template or a plain chat op is drawn by the local-edit code until it
+  is edited; then it becomes editor text at the same place. Decision D12.
 
 Tools that share a toolbar slot (clone / heal / spot, dodge / burn / sponge, blur / sharpen / smudge)
 switch in the options bar; the slot shows the one used last. Painting tools work on pixel layers and
@@ -287,8 +310,8 @@ them.
 ## Chat and MCP
 
 The chat edits images in the editor with an `editor` plan step: selections (box, subject,
-background, person part, depth; by text through a provider), AI actions, text, shapes, adjustment
-layers and layer changes. The result is a new image whose layers open in the Editor; a follow-up on
+background, person part, depth; by text through a provider), AI actions, text (also text boxes,
+outline width and words in another style), shapes, adjustment layers and layer changes. The result is a new image whose layers open in the Editor; a follow-up on
 that image changes its layers. Paid ops show model, provider and price on the plan card and run only
 after Run. `get_document` and `preview_document` let the chat read a document and try free ops; MCP
 clients get the same through `edit_document`.

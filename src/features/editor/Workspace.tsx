@@ -244,7 +244,10 @@ export function Workspace({
     if (!store) return;
     const release = () => store.s.space && store.set({ space: false });
     const up = (e: globalThis.KeyboardEvent) => e.key === " " && release();
-    if (hidden) release();
+    if (hidden) {
+      release();
+      store.text?.end();
+    }
     window.addEventListener("keyup", up, true);
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", release);
@@ -298,8 +301,8 @@ export function Workspace({
         });
         if (s.mode === "full") {
           const save = () => {
-            // A new stroke started meanwhile: save after it.
-            if (st.painting) return st.onChange();
+            // A new stroke or a text being typed: save after it.
+            if (st.painting || st.text) return st.onChange();
             timer = 0;
             void persist(c, s.sourceId);
           };
@@ -308,6 +311,7 @@ export function Workspace({
             timer = window.setTimeout(save, AUTOSAVE_MS);
           };
           flushPending = async () => {
+            st.text?.end();
             if (!timer) return saves.get(c);
             window.clearTimeout(timer);
             timer = 0;
@@ -428,6 +432,15 @@ function handleKey(e: KeyboardEvent<HTMLDivElement>, c: Ctx, close: () => void) 
   if (typing) {
     // Esc leaves the field and gives the keys back to the editor.
     if (e.key === "Escape") e.currentTarget.focus();
+    return;
+  }
+  if (store.text) {
+    // A control has the focus while text is being typed: the keys still belong to the text.
+    if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      store.text.end();
+    } else if (!(e.target as HTMLElement).closest("button, [role=slider], [role=radio]"))
+      e.currentTarget.querySelector<HTMLElement>("[data-canvas-text]")?.focus();
     return;
   }
   if (e.key === " ") {
@@ -610,6 +623,8 @@ function Ready({
   const noMask = useEd(store, (x) => mask && (!x.sel || isEmpty(x.sel)));
   const compare = useEd(store, (x) => x.compare);
   const split = useEd(store, (x) => x.split);
+  // A text layer's settings come before the adjustments of the whole image.
+  const typing = useEd(store, () => store.activeLayer()?.kind === "text");
   const [panel, setPanel] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -649,6 +664,9 @@ function Ready({
     window.addEventListener(EXPORT_EVENT, open);
     return () => window.removeEventListener(EXPORT_EVENT, open);
   });
+  useEffect(() => {
+    if (exporting || batching) store.text?.end();
+  }, [exporting, batching, store]);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const importFile = (f: File) =>
@@ -688,8 +706,10 @@ function Ready({
       toast({ tone: "info", title: t("editor.save"), description: t("prototype.notWired") });
       return;
     }
+    store.text?.end();
     setSaving(true);
     try {
+      await c.pixels.sync(store.s.doc);
       const canvas = c.comp.exportCanvas(store.s.doc);
       const type = format === "image/webp" ? "image/png" : format;
       const blob = await new Promise<Blob>((ok, fail) =>
@@ -720,8 +740,11 @@ function Ready({
   };
 
   // A continued or reopened draft asks too, so it can be discarded without editing it first.
-  const close = () =>
-    !mask && (store.s.history.length > 1 || s.open.kind === "draft") ? setConfirm(true) : onClose();
+  const close = () => {
+    store.text?.end();
+    if (!mask && (store.s.history.length > 1 || s.open.kind === "draft")) setConfirm(true);
+    else onClose();
+  };
   const notice =
     original[0] > work[0]
       ? t("editor.downscaled", { w: work[0], h: work[1], ow: original[0], oh: original[1] })
@@ -931,8 +954,9 @@ function Ready({
                 }
               />
               <div className="edp-panel-scroll">
-                <QuickAdjust c={c} />
-                <PropertiesPanel c={c} />
+                {(typing ? ["props", "quick"] : ["quick", "props"]).map((k) =>
+                  k === "quick" ? <QuickAdjust key={k} c={c} /> : <PropertiesPanel key={k} c={c} />,
+                )}
                 <Section label={t("editorPro.history.title")} collapsible defaultOpen={false}>
                   <HistoryPanel store={store} />
                 </Section>

@@ -78,6 +78,8 @@ function publish(list: FontInfo[]) {
 /** Reloads the font list from the core (after an import or removal). */
 export async function reloadFonts(): Promise<FontInfo[]> {
   publish(await invoke<FontInfo[]>("fonts_list"));
+  // A font that was missing may be there now.
+  for (const id of settled) if (!loading.has(id)) settled.delete(id);
   return snapshot;
 }
 
@@ -105,6 +107,26 @@ export function fontStack(id: string | undefined): string {
 }
 
 const loading = new Map<string, Promise<boolean>>();
+/** Fonts whose load has ended, well or not. */
+const settled = new Set<string>();
+
+/** Drawing with this font needs no more waiting (a missing one falls back to Archivo). */
+export const fontSettled = (id: string) => {
+  const kind = fontInfo(id)?.kind;
+  return kind === "app" || kind === "system" || settled.has(id);
+};
+
+const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+
+/** The weights a font really has; all of them when that is not known. */
+export function weightsOf(id: string): number[] {
+  const f = fontInfo(id);
+  const spans = (f?.faces?.map((x) => x.weight) ?? FILES[id]?.map(([, w]) => w) ?? []).map((w) =>
+    w.split(" ").map(Number),
+  );
+  const has = WEIGHTS.filter((w) => spans.some(([a = 0, b = a]) => w >= a && w <= b));
+  return has.length ? has : WEIGHTS;
+}
 
 async function load(f: FontInfo): Promise<boolean> {
   if (typeof FontFace === "undefined" || typeof document === "undefined") return true;
@@ -153,7 +175,10 @@ export function loadFont(id: string): Promise<boolean> {
     p = load(f);
     loading.set(id, p);
     // A failed load may work after the user imports the font again.
-    void p.then((ok) => !ok && loading.delete(id));
+    void p.then((ok) => {
+      settled.add(id);
+      if (!ok) loading.delete(id);
+    });
   }
   return p;
 }
@@ -231,5 +256,6 @@ export async function sampleFont(catalogId: string): Promise<string> {
 export async function removeFont(id: string): Promise<void> {
   await invoke("font_remove", { id });
   loading.delete(id);
+  settled.delete(id);
   await reloadFonts();
 }

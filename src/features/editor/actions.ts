@@ -4,7 +4,7 @@
  * with the pixel side and record one undo step each.
  */
 import type { Compositor } from "./compositor/compositor";
-import { layerMatrix, invert, corners, bounds } from "./compositor/transform";
+import { layerMatrix, invert, bounds } from "./compositor/transform";
 import { alignBoxes, distributeBoxes, unionBox, type Align, type Distribute } from "./tools/layout";
 import {
   adjustmentLayer,
@@ -20,7 +20,6 @@ import {
   rasterLayer,
   removeLayers,
   shapeLayer,
-  textLayer,
   turnDocument,
   turnMaskRect,
   ungroup,
@@ -54,6 +53,7 @@ import { paintWhole, selectionCanvas } from "./tools/paint";
 import { fullOf } from "../references/common";
 import { DOC_MAX } from "./document";
 import { BLACK, WHITE } from "./colors";
+import { layerQuad } from "./text/layer";
 
 export interface Ctx {
   store: EdStore;
@@ -151,28 +151,6 @@ export function setQuickAdjust(c: Ctx, patch: Partial<Adjust>, key: string | nul
     height,
   );
   c.store.commit({ ...s.doc, layers: [...s.doc.layers, l] }, "adjust", key);
-}
-
-export function addText(c: Ctx, x: number, y: number, text: string) {
-  const { width: W, height: H } = docOf(c);
-  const l = textLayer(
-    text,
-    {
-      op: "text",
-      text,
-      x_pct: (x / W) * 100,
-      y_pct: (y / H) * 100,
-      size_pct: 8,
-      color: c.store.s.fg,
-      font: "archivo",
-      weight: "bold",
-      max_width_pct: 90,
-    },
-    W,
-    H,
-  );
-  addLayer(c, l);
-  return l.id;
 }
 
 export function addShape(
@@ -606,8 +584,7 @@ export function layerBox(l: Layer, doc: EditorDocument): Box | null {
     const boxes = l.children.map((ch) => layerBox(ch, doc)).filter((b): b is Box => !!b);
     return boxes.length ? unionBox(boxes) : null;
   }
-  const { w, h } = contentSize(l, doc);
-  return bounds(corners(l.transform, w, h));
+  return bounds(layerQuad(l));
 }
 
 /** Moves a layer (a group: its children) and its linked mask by (dx, dy). */

@@ -41,6 +41,7 @@ import { useEd } from "../store";
 import type { Ctx } from "../actions";
 import * as act from "../actions";
 import { maskId } from "../pixels";
+import { startText } from "../text/session";
 
 const KIND_ICON = {
   raster: null,
@@ -299,14 +300,7 @@ export function LayersPanel({
             </MenuItem>
             <MenuItem
               icon={<Type />}
-              onSelect={() =>
-                act.addText(
-                  c,
-                  store.s.doc.width / 2,
-                  store.s.doc.height / 2,
-                  t("editorPro.defaultText"),
-                )
-              }
+              onSelect={() => startText(c, [store.s.doc.width / 2, store.s.doc.height / 2])}
             >
               {t("editorPro.newText")}
             </MenuItem>

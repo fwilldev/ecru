@@ -35,6 +35,34 @@ export type Anchor = (typeof ANCHORS)[number];
 /** A font id from the registry (src/data/fonts.json) or a user font (`user-…`). */
 export type FontId = string;
 
+/** `justify` is for editor text; local edits draw it as `left`. */
+export type TextAlign = "left" | "center" | "right" | "justify";
+
+/** Character styles that can differ within one editor text. */
+export interface CharLook {
+  font?: FontId;
+  weight?: "normal" | "bold" | number;
+  italic?: boolean;
+  size_pct?: number;
+  color?: string;
+  underline?: boolean;
+  strike?: boolean;
+  uppercase?: boolean;
+  small_caps?: boolean;
+  /** In em, before `h_scale`. */
+  letter_spacing?: number;
+  /** In em, up. */
+  baseline_shift?: number;
+  /** Width of the characters in %. */
+  h_scale?: number;
+}
+
+/** A style run: UTF-16 offsets into `text`; only what differs from the layer's own style. */
+export interface TextRun extends CharLook {
+  start: number;
+  end: number;
+}
+
 export interface TextLook {
   size_pct?: number;
   color?: string;
@@ -45,7 +73,7 @@ export interface TextLook {
   background?: string;
   padding_pct?: number;
   radius_pct?: number;
-  align?: "left" | "center" | "right";
+  align?: TextAlign;
   max_width_pct?: number;
   /** Multiple of the size (default 1.2). */
   line_height?: number;
@@ -83,11 +111,28 @@ export interface TextOp extends TextLook, Placement {
   background?: string;
   padding_pct?: number;
   radius_pct?: number;
-  align?: "left" | "center" | "right";
+  align?: TextAlign;
   max_width_pct?: number;
   margin_pct?: number;
   max_height_pct?: number;
   min_size_pct?: number;
+  // Editor text (`text/layout.ts`). Local edits and templates never set these.
+  /** Point text: lines break only where the text says so. */
+  point?: boolean;
+  /** Text box: its width, and its height (absent: as tall as the text), in % of the frame. */
+  box_w_pct?: number;
+  box_h_pct?: number;
+  valign?: "top" | "middle" | "bottom";
+  underline?: boolean;
+  strike?: boolean;
+  small_caps?: boolean;
+  h_scale?: number;
+  baseline_shift?: number;
+  /** Extra space after a paragraph, in em. */
+  paragraph_spacing?: number;
+  runs?: TextRun[];
+  /** Outline width in em, outside the letters (0.04 as in local edits). */
+  outline_width?: number;
 }
 
 export interface OverlayOp extends Placement {
@@ -514,7 +559,10 @@ export function textDraw(
     : anchorBox(anchor, W, H, bw, bh, margin);
   const [bx, by] = [ax + dx, ay + dy];
   const ALIGN = ["left", "center", "right"] as const;
-  const align = o.align ?? (at ? "center" : (ALIGN[col(anchor)] ?? "center"));
+  const align =
+    o.align === "justify"
+      ? "left"
+      : (o.align ?? (at ? "center" : (ALIGN[col(anchor)] ?? "center")));
   const lx = align === "left" ? bx + pad : align === "right" ? bx + bw - pad : bx + bw / 2;
   const d: TextDraw = {
     kind: "text",
