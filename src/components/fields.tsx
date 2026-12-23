@@ -310,19 +310,28 @@ interface SegmentedProps {
   "aria-label"?: string;
 }
 
-/** Single-choice segmented control; never deselects to empty. */
-export function Segmented({ options, mono, onValueChange, ...rest }: SegmentedProps) {
+/**
+ * Single-choice segmented control; never deselects to empty. Radix reads "" as "nothing chosen", so
+ * the values get a prefix inside and "" stays a normal option (e.g. "All").
+ */
+export function Segmented({ options, mono, value, onValueChange, ...rest }: SegmentedProps) {
   const ref = useIndicator<HTMLDivElement>('[data-state="on"]');
   return (
     <ToggleGroup.Root
       ref={ref}
       type="single"
       className={cx("seg ind ind-fill", mono && "seg-mono")}
-      onValueChange={(v) => v && onValueChange?.(v)}
+      value={`=${value}`}
+      onValueChange={(v) => v && onValueChange?.(v.slice(1))}
       {...rest}
     >
       {options.map((o) => (
-        <ToggleGroup.Item key={o.value} value={o.value} disabled={o.disabled} className="seg-item">
+        <ToggleGroup.Item
+          key={o.value}
+          value={`=${o.value}`}
+          disabled={o.disabled}
+          className="seg-item"
+        >
           {o.icon}
           {o.label}
         </ToggleGroup.Item>

@@ -201,8 +201,15 @@ describe("ModelPicker providers", () => {
       ["Seedream 5.0 Lite", "NanoGPT"],
       ["Seedream 4.5", "SpicyAPI +1"],
     ]);
+    const all = screen.getByRole("radio", { name: "All" });
+    expect(all.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "OpenRouter" }));
     expect(rows().map((r) => r[0])).toEqual(["Seedream 5.5", "Seedream 4.5"]);
+    expect(all.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(all);
+    expect(all.getAttribute("aria-checked")).toBe("true");
+    expect(rows()).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: "OpenRouter" }));
     // The card says which provider runs the model and offers the others.
     expect(screen.getByText("Seedream · on NanoGPT")).toBeTruthy();
     expect(
