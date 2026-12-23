@@ -71,12 +71,33 @@ Ecru has its own layer editor, so you can fix a result without opening another p
 - **Familiar keys and files:** Photoshop's default shortcuts, PSD import and export, and export to PNG, JPEG and WebP.
 - **Edit by chat:** ask the chat for a change, then open the result in the editor with its layers intact.
 
+## The chat
+
+In the chat you describe what you want in your own words, and Ecru works out how to make it. It looks up models, prices and your earlier work, then shows you a plan with every step, the model for it and the estimated cost. Generation starts only when you press Run.
+
+<p align="center">
+  <img src="docs/assets/readme/chat.webp" alt="Ecru AI chat: a request for a 4:5 post, answered with a plan that lists the image model, prompt, price and a free layout step" width="100%">
+</p>
+
+The text model gets tools for working inside Ecru:
+
+- **Look things up:** it can compare the models you have access to, estimate costs, search your library, and find your characters, templates, brand kits and fonts.
+- **Generate and edit:** one plan can combine several steps, for example create an image, turn it into a video and upscale the result. It can also remove backgrounds, draw SVGs, trim and join clips, or change part of an image in the layer editor.
+- **Design layouts:** it places text, logos and shapes on posts, stories and ads, and checks a draft before it shows you the plan. This runs on your computer and needs no image model.
+- **Set up characters and templates:** it can create characters and outfits, save a layout as a template, or fill a template with new pictures and text.
+
+You can change the prompt, format or model in the plan before you run it. Afterwards, just keep talking: "make the headline bigger" or "same as a story" changes the existing design instead of starting over. Type `@` to mention a character, template, brand kit or image, or drop files into the message.
+
+The chat needs a text model that can use tools. That can be one from a provider such as OpenRouter or NanoGPT, or your own ChatGPT or Claude subscription. Text models billed by usage cost a little per message, and the chat shows that cost when the provider publishes prices.
+
+To control Ecru from another AI app such as Claude or Cursor, turn on the [MCP server](docs/mcp-server.md).
+
 ## Features
 
 - Hundreds of models from 40+ providers, including Flux, Seedream, Nano Banana, GPT Image, Kling, Wan, Veo, Recraft and Ideogram. If several providers offer the same model, Ecru marks the cheapest one.
 - Text-to-image, image editing, and image-to-video with start and end frames.
 - A price estimate before you hit generate, and a running total of what you spent today and this month.
-- A chat that plans the work: describe what you want, get the steps, models and price, and start it with one click. It can also lay out posts and ads with text and logos, and change them when you ask.
+- A [chat](#the-chat) that turns a description into a plan with steps, models and price, and runs it when you say so.
 - Templates and brand kits for posts, stories, product shots and ads in your own colours, fonts and logo, including batches.
 - An overview of the image, video and text models your providers offer, with Arena scores, notes and favourites.
 - An endless timeline that holds all your images and videos and draws a line from each result to the image it was made from.
@@ -91,6 +112,75 @@ Ecru has its own layer editor, so you can fix a result without opening another p
 - Local models next to the cloud ones: ComfyUI, Ollama and LM Studio.
 - Export and import of your whole library, to back it up or move to another computer.
 - Your library, keys and history stay on your computer. Ecru has no user accounts and sends no telemetry.
+
+## Supported providers
+
+Ecru works with 47 providers and local tools. You only need a key for the ones you want to use. "Text" means models for the chat and the prompt assistant.
+
+> **Not every provider is fully tested yet.** Many connections were built from the provider's public documentation, so some models or settings may still fail. If something doesn't work, please [open an issue](https://github.com/fwilldev/ecru/issues) with the provider, the model and the error message (never your API key), so it can be fixed.
+
+### Platforms with models from many makers
+
+| Provider                                                            | Images | Video | Text |
+| ------------------------------------------------------------------- | ------ | ----- | ---- |
+| [302.AI](https://302.ai)                                            | Yes    | Yes   | Yes  |
+| [APIMart](https://apimart.ai/register)                              | Yes    | Yes   | Yes  |
+| [Civitai](https://civitai.com/user/account)                         | Yes    | Yes   | –    |
+| [CometAPI](https://www.cometapi.com/?ref=wss) \*                    | Yes    | Yes   | Yes  |
+| [DeepInfra](https://deepinfra.com/signup)                           | Yes    | Yes   | Yes  |
+| [fal](https://fal.ai/login)                                         | Yes    | Yes   | –    |
+| [kie.ai](https://kie.ai/api-key)                                    | Yes    | Yes   | –    |
+| [Makernice](https://makernice.com/sign-in/)                         | Yes    | Yes   | –    |
+| [NanoGPT](https://nano-gpt.com/r/bwcMYpjq) \*                       | Yes    | Yes   | Yes  |
+| [Novita AI](https://novita.ai/?ref=yjuwyza&utm_source=affiliate) \* | Yes    | Yes   | Yes  |
+| [OpenRouter](https://openrouter.ai/sign-up)                         | Yes    | Yes   | Yes  |
+| [PiAPI](https://piapi.ai/workspace)                                 | Yes    | Yes   | –    |
+| [Pollo AI](https://api.pollo.ai/api-keys)                           | Yes    | Yes   | –    |
+| [Replicate](https://replicate.com/signin)                           | Yes    | Yes   | –    |
+| [Runware](https://runware.ai)                                       | Yes    | Yes   | –    |
+| [Segmind](https://www.segmind.com/)                                 | Yes    | Yes   | –    |
+| [SpicyAPI](https://spicyapi.ai/register)                            | Yes    | Yes   | Yes  |
+| [Together AI](https://api.together.ai/signin)                       | Yes    | Yes   | Yes  |
+| [Venice](https://venice.ai/settings/api)                            | Yes    | –     | Yes  |
+| [Vercel AI Gateway](https://vercel.com/signup)                      | Yes    | Yes   | Yes  |
+| [WaveSpeedAI](https://wavespeed.ai/?ref=wss) \*                     | Yes    | Yes   | –    |
+
+### Directly from the model maker
+
+| Provider                                                | Images | Video | Text |
+| ------------------------------------------------------- | ------ | ----- | ---- |
+| [Black Forest Labs](https://dashboard.bfl.ai/)          | Yes    | –     | –    |
+| [BytePlus ModelArk](https://console.byteplus.com/ark)   | Yes    | Yes   | –    |
+| [Google Gemini API](https://aistudio.google.com/apikey) | Yes    | Yes   | Yes  |
+| [Ideogram](https://ideogram.ai/platform)                | Yes    | –     | –    |
+| [Kling AI](https://kling.ai/dev)                        | Yes    | Yes   | –    |
+| [LTX](https://console.ltx.video)                        | –      | Yes   | –    |
+| [Luma](https://lumalabs.ai/api)                         | Yes    | Yes   | –    |
+| [MiniMax](https://platform.minimax.io)                  | Yes    | Yes   | Yes  |
+| [OpenAI](https://platform.openai.com/signup)            | Yes    | –     | Yes  |
+| [PixVerse](https://platform.pixverse.ai)                | –      | Yes   | –    |
+| [Recraft](https://www.recraft.ai/app/api/api-keys)      | Yes    | –     | –    |
+| [Runway](https://dev.runway.com/)                       | Yes    | Yes   | –    |
+| [Vidu](https://platform.vidu.com/)                      | Yes    | Yes   | –    |
+| [xAI (Grok)](https://console.x.ai)                      | Yes    | Yes   | Yes  |
+
+### Text models only
+
+- With an API key: [Anthropic (Claude)](https://platform.claude.com/), [DeepSeek](https://platform.deepseek.com/), [Groq](https://console.groq.com/keys), [Hugging Face](https://huggingface.co/join), [Mistral AI](https://console.mistral.ai/)
+- With a subscription you already have: [ChatGPT](docs/providers/chatgpt.md) through your OpenAI sign-in, and Claude through [Claude Code](docs/providers/claude-code.md) on your computer
+
+### On your own computer
+
+- [ComfyUI](https://www.comfy.org) for images and video
+- [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) for text models
+- [ai-toolkit](https://github.com/ostris/ai-toolkit) for LoRA training
+
+### LoRA training in the cloud
+
+- [fal](https://fal.ai/login) with its own trainers
+- [RunPod](https://console.runpod.io/signup?ref=oivzn8ov&skip_onboarding=1) \* on a GPU you rent
+
+\* Partner link, [explained here](docs/affiliates.md). Is your provider missing? [Adding one](docs/adding-a-provider.md) mostly takes a config file.
 
 ## Screenshots
 
@@ -130,7 +220,7 @@ Ecru has its own layer editor, so you can fix a result without opening another p
 Yes. Ecru is free and open source under the MIT license. You only pay the AI providers you use, at their normal prices.
 
 **Which AI providers does Ecru support?**
-More than 40, including OpenRouter, fal, Replicate, NanoGPT, Together AI, Runware, Kling, Runway, Luma, MiniMax, Black Forest Labs, Recraft, Ideogram, OpenAI, Google Gemini, xAI and RunPod. Local ComfyUI, Ollama and LM Studio work too.
+More than 40, including OpenRouter, fal, Replicate, NanoGPT, Together AI, Runware, Kling, Runway, Luma, MiniMax, Black Forest Labs, Recraft, Ideogram, OpenAI, Google Gemini, xAI and RunPod. Local ComfyUI, Ollama and LM Studio work too. The [full list](#supported-providers) shows what each one offers.
 
 **Can Ecru edit images like Photoshop?**
 For many everyday edits, yes. Ecru has layers, masks, selections, adjustment layers, retouching brushes, text and PSD import and export, plus AI fill and remove. It doesn't cover everything Photoshop does, and the editor is still in alpha.
