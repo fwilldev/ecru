@@ -76,7 +76,7 @@ Ecru has its own layer editor, so you can fix a result without opening another p
 In the chat you describe what you want in your own words, and Ecru works out how to make it. It looks up models, prices and your earlier work, then shows you a plan with every step, the model for it and the estimated cost. Generation starts only when you press Run.
 
 <p align="center">
-  <img src="docs/assets/readme/chat.webp" alt="Ecru AI chat: a request for a 4:5 post, answered with a plan that lists the image model, prompt, price and a free layout step" width="100%">
+  <img src="docs/assets/readme/chat.webp" alt="Ecru AI chat: a request for a new character outfit, answered with a plan that lists the image model, prompt and price, a free step that saves the outfit, and the finished image below" width="100%">
 </p>
 
 The text model gets tools for working inside Ecru:
