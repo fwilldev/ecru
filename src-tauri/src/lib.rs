@@ -1147,6 +1147,7 @@ pub fn run() {
             mcp::mcp_client_config,
             mcp::mcp_bridge_reply,
             chat::chats_list,
+            chat::chat_search,
             chat::chat_get,
             chat::chat_create,
             chat::chat_rename,

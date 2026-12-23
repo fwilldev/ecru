@@ -500,6 +500,88 @@ pub fn delete(conn: &mut Connection, id: &str) -> rusqlite::Result<()> {
     tx.commit()
 }
 
+/// A chat's newest message that holds every word of a search.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatHit {
+    pub chat_id: String,
+    pub message_id: String,
+    /// The text around the first word found.
+    pub snippet: String,
+}
+
+/// One lower-case char per char, so positions match the original text.
+fn lower(c: char) -> char {
+    c.to_lowercase().next().unwrap_or(c)
+}
+
+/// The text around the first match when `text` holds every word (already lower case).
+fn snippet(text: &str, words: &[Vec<char>]) -> Option<String> {
+    const BEFORE: usize = 24;
+    const LEN: usize = 140;
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let chars: Vec<char> = text.chars().collect();
+    let low: Vec<char> = chars.iter().copied().map(lower).collect();
+    let mut first = low.len();
+    for w in words {
+        first = first.min(low.windows(w.len()).position(|x| x == w.as_slice())?);
+    }
+    let start = first.saturating_sub(BEFORE);
+    let end = (start + LEN).min(chars.len());
+    let mut out: String = chars[start..end].iter().collect();
+    if start > 0 {
+        out.insert(0, '…');
+    }
+    if end < chars.len() {
+        out.push('…');
+    }
+    Some(out)
+}
+
+/// Searches what the chats show: message texts, questions, plan titles and the plans' prompts (not
+/// the thinking or tool calls). All words must be in one of them; at most one hit per chat.
+pub fn search(conn: &Connection, query: &str) -> rusqlite::Result<Vec<ChatHit>> {
+    let words: Vec<Vec<char>> = query
+        .split_whitespace()
+        .map(|w| w.chars().map(lower).collect())
+        .collect();
+    let mut hits: Vec<ChatHit> = Vec::new();
+    if words.is_empty() {
+        return Ok(hits);
+    }
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {MSG_COLS} FROM chat_messages ORDER BY chat_id, seq DESC"
+    ))?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let chat_id: String = r.get(1)?;
+        if hits.last().is_some_and(|h| h.chat_id == chat_id) {
+            continue;
+        }
+        let m = message_row(r)?;
+        let ask = m.content.ask.iter().map(|a| a.question.as_str());
+        let plan = m.plan.iter().flat_map(|p| {
+            let prompts = p
+                .steps
+                .iter()
+                .filter_map(|s| s.args.get("prompt")?.as_str());
+            std::iter::once(p.title.as_str()).chain(prompts)
+        });
+        let found = std::iter::once(m.content.text.as_str())
+            .chain(ask)
+            .chain(plan)
+            .find_map(|t| snippet(t, &words));
+        if let Some(snippet) = found {
+            hits.push(ChatHit {
+                chat_id,
+                message_id: m.id,
+                snippet,
+            });
+        }
+    }
+    Ok(hits)
+}
+
 /// The first words of the first message.
 pub fn auto_title(text: &str) -> String {
     let mut t = String::new();
@@ -2705,6 +2787,12 @@ fn rename(conn: &Connection, id: &str, title: &str) -> Result<(), String> {
 #[tauri::command]
 pub fn chats_list(app: AppHandle) -> Result<Vec<ChatInfo>, String> {
     list(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+/// Off the main thread: it reads every message.
+#[tauri::command(async)]
+pub fn chat_search(app: AppHandle, query: String) -> Result<Vec<ChatHit>, String> {
+    search(&app.state::<Core>().db.lock().unwrap(), &query).map_err(|e| e.to_string())
 }
 
 #[derive(Serialize)]

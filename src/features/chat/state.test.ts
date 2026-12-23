@@ -12,13 +12,17 @@ import {
   applyProgress,
   defaultLlm,
   editStep,
+  hasWords,
+  idRange,
   insertMention,
   isEdited,
   lastLine,
+  markParts,
   mentionQuery,
   pendingPair,
   prefLines,
   prefsOf,
+  searchWords,
   stepRef,
   thinkingLevels,
   thinkingOf,
@@ -210,6 +214,32 @@ describe("thinking", () => {
     expect(thinkingOf("max", undefined, { reasoning: true }, "openai").value).toBe("high");
     expect(thinkingOf("max", undefined, { reasoning: true }, "claude-code").value).toBe("max");
     expect(thinkingOf(null, "bogus", { reasoning: true }, "openai").value).toBe("low");
+  });
+});
+
+describe("chat list", () => {
+  it("finds titles by all words, whatever the case, and marks them", () => {
+    const words = searchWords("  Neon  BÄR ");
+    expect(words).toEqual(["neon", "bär"]);
+    expect(hasWords("Ein Bär im Neonlicht", words)).toBe(true);
+    expect(hasWords("Ein Bär", words)).toBe(false);
+    expect(markParts("Ein Bär im Neonlicht", words)).toEqual([
+      "Ein ",
+      "Bär",
+      " im ",
+      "Neon",
+      "licht",
+    ]);
+    expect(markParts("a (b) c", searchWords("(b)"))).toEqual(["a ", "(b)", " c"]);
+    expect(markParts("plain", [])).toEqual(["plain"]);
+  });
+
+  it("selects the range between two chats in either direction", () => {
+    const ids = ["a", "b", "c", "d"];
+    expect(idRange(ids, "b", "d")).toEqual(["b", "c", "d"]);
+    expect(idRange(ids, "c", "a")).toEqual(["a", "b", "c"]);
+    expect(idRange(ids, null, "c")).toEqual(["c"]);
+    expect(idRange(ids, "gone", "c")).toEqual(["c"]);
   });
 });
 

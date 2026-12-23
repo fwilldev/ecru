@@ -1,6 +1,7 @@
 import {
   markKey,
   modelMarks,
+  setFavoriteToggle,
   setModelMarks,
   variantKey,
   type MarkKind,
@@ -107,6 +108,24 @@ export const setFavorite = (kind: MarkKind, name: string, on: boolean) =>
 
 /** Stars or unstars exactly one text model id. */
 export const setVariantFavorite = (id: string, on: boolean) => setMark(variantKey(id), on);
+
+/**
+ * The star of a model list row. A text row that is a variant (snapshot, thinking, re-upload) stars
+ * only itself, a plain one its base model; unstarring removes whichever of the two is set.
+ */
+export function setRowFavorite(kind: MarkKind, row: { value: string; name: string }, on: boolean) {
+  if (kind !== "text") return setFavorite(kind, row.name, on);
+  if (!on) return clearFavorites([markKey("text", row.value), variantKey(row.value)]);
+  return baseModel(row.value).variant
+    ? setVariantFavorite(row.value, true)
+    : setFavorite("text", row.value, true);
+}
+setFavoriteToggle(setRowFavorite);
+
+/** Removes those of the given full keys (`markKey`, `variantKey`) that are starred. */
+export async function clearFavorites(keys: string[]) {
+  for (const k of new Set(keys)) if (modelMarks().favorites.has(k)) await setMark(k, false);
+}
 
 /** `full` is `<kind>:<key>`; app.db stores kind and key apart. */
 async function setMark(full: string, on: boolean) {

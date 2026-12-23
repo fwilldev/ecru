@@ -192,7 +192,10 @@ describe("ModelPicker providers", () => {
     const rows = () =>
       screen
         .getAllByRole("option")
-        .map((o) => [o.querySelector(".menu-text")?.textContent, o.lastElementChild?.textContent]);
+        .map((o) => [
+          o.querySelector(".menu-text")?.textContent,
+          o.querySelector(".mt-prov")?.textContent,
+        ]);
     expect(rows()).toEqual([
       ["Seedream 5.5", "SpicyAPI +2"],
       ["Seedream 5.0 Lite", "NanoGPT"],

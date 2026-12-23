@@ -35,6 +35,17 @@ export const useModelMarks = () =>
     () => marks,
   );
 
+type FavoriteToggle = (
+  kind: MarkKind,
+  row: { value: string; name: string },
+  on: boolean,
+) => Promise<unknown>;
+let toggle: FavoriteToggle = () => Promise.resolve();
+
+/** The data layer's save function for the star in the model lists. */
+export const setFavoriteToggle = (fn: FavoriteToggle) => void (toggle = fn);
+export const toggleFavoriteRow: FavoriteToggle = (kind, row, on) => toggle(kind, row, on);
+
 /** Media: the normalised name. Text: the base model (`baseModel`), so a star covers every variant. */
 export const markKey = (kind: MarkKind, name: string) =>
   `${kind}:${kind === "text" ? baseModel(name).key : normModelName(name)}`;

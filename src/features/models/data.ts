@@ -358,11 +358,21 @@ const priceOf = (e: ModelEntry) =>
   e.from?.usd ??
   Math.min(...e.offers.map((o) => (o.tokenPrice ? o.tokenPrice[0] + o.tokenPrice[1] : Infinity)));
 
-/** Default order: editorial picks, then models the user can run, then by name. */
-export function sortEntries(list: ModelEntry[], sort: SortKey): ModelEntry[] {
+/**
+ * Favorites lead in every order. Default order: editorial picks, then models the user can run, then
+ * by name.
+ */
+export function sortEntries(
+  list: ModelEntry[],
+  sort: SortKey,
+  favorites: ReadonlySet<string> = new Set(),
+): ModelEntry[] {
+  const starred = new Set(favorites.size ? list.filter((e) => isFavoriteEntry(e, favorites)) : []);
   const byName = (a: ModelEntry, b: ModelEntry) =>
     a.name.localeCompare(b.name, "en", { numeric: true });
   return [...list].sort((a, b) => {
+    const fav = Number(starred.has(b)) - Number(starred.has(a));
+    if (fav) return fav;
     if (sort === "elo") return (b.elo?.value ?? -1) - (a.elo?.value ?? -1) || byName(a, b);
     if (sort === "price") return priceOf(a) - priceOf(b) || byName(a, b);
     if (sort === "name") return byName(a, b);

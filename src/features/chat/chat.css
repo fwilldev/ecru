@@ -4,10 +4,11 @@
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr) 0;
 }
-/* The third column opens and closes; the panel inside keeps its width, so only the column animates. */
+/* The outer columns open and close; the panels inside keep their width, so only the column animates. */
 .chat-page.is-sliding {
   transition: grid-template-columns var(--dur-slow) var(--ease-emphasized);
 }
+.chat-list-slot,
 .chat-panel-slot {
   position: relative;
   min-width: 0;
@@ -76,7 +77,8 @@
 
 /* Same surface as the Studio Composer panel (also its glass tint over the app background). */
 .chat-list {
-  position: relative;
+  position: absolute;
+  inset: 0 0 0 auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -89,11 +91,36 @@
 .chat-list-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--sp-1);
   height: var(--panel-head-h);
-  padding: 0 var(--sp-2) 0 var(--sp-4);
+  padding: 0 var(--sp-2);
   border-bottom: 1px solid var(--line);
   flex: none;
+}
+.chat-list-head .t-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.chat-list-tools,
+.chat-list-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.chat-list-tools .input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-list-selection {
+  padding-left: var(--sp-4);
+  white-space: nowrap;
+}
+.chat-list-selection .spacer {
+  flex: 1;
 }
 .chat-list-body {
   flex: 1;
@@ -116,8 +143,9 @@
 .chat-item-open {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-4);
   border: 0;
   border-left: 2px solid transparent;
@@ -138,6 +166,28 @@
   background: var(--fg-a08);
   color: var(--fg);
 }
+.chat-item.is-selected .chat-item-open {
+  background: var(--fg-a08);
+  color: var(--fg);
+}
+.chat-item-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.chat-item-hit {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.chat-item mark {
+  color: var(--on-fg);
+  background: var(--fg-a88);
+}
+.chat-item-when,
 .chat-item-title {
   overflow: hidden;
   text-overflow: ellipsis;

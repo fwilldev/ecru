@@ -1049,6 +1049,69 @@ fn chats_are_stored_listed_renamed_and_deleted_without_their_assets() {
 }
 
 #[test]
+fn search_finds_messages_and_prompts_whatever_the_case() {
+    let dir = tempfile::tempdir().unwrap();
+    let conn = db::open(&dir.path().join("app.db")).unwrap();
+    let a = create(&conn, Some("A"), None).unwrap();
+    let b = create(&conn, Some("B"), None).unwrap();
+    let msg = |id: &str, chat: &str, text: &str, plan: Option<Plan>| {
+        let m = ChatMessage {
+            id: id.into(),
+            chat_id: chat.into(),
+            role: "assistant".into(),
+            content: Content {
+                text: text.into(),
+                thinking: "secret thought".into(),
+                ..Content::default()
+            },
+            plan,
+            plan_status: None,
+            job_ids: vec![],
+            asset_ids: vec![],
+            cost_usd: None,
+            created_at: 1,
+        };
+        insert_message(&conn, &m).unwrap();
+    };
+    let long = format!(
+        "{} Ein \"BÄR\"\nim Wald {}",
+        "x ".repeat(40),
+        "y ".repeat(100)
+    );
+    msg("a1", &a.id, &long, None);
+    msg("a2", &a.id, "Noch ein Bär", None);
+    msg("a3", &a.id, "Etwas anderes", None);
+    let plan: Plan = serde_json::from_value(serde_json::json!({
+        "id": "p", "title": "Neon set",
+        "steps": [{ "args": { "action": "generate", "prompt": "a rainy street at night" } }]
+    }))
+    .unwrap();
+    msg("b1", &b.id, "Here is a plan", Some(plan));
+
+    let hits = search(&conn, "bär").unwrap();
+    assert_eq!(hits.len(), 1, "one hit per chat");
+    assert_eq!(hits[0].message_id, "a2", "the newest message");
+    assert_eq!(hits[0].snippet, "Noch ein Bär");
+
+    let hits = search(&conn, " wald  BÄR ").unwrap();
+    assert_eq!(hits[0].message_id, "a1");
+    let s = &hits[0].snippet;
+    assert!(
+        s.starts_with('…') && s.ends_with('…') && s.contains("\"BÄR\" im Wald"),
+        "{s}"
+    );
+
+    let hits = search(&conn, "street rainy").unwrap();
+    assert_eq!(
+        (hits[0].chat_id.as_str(), hits[0].message_id.as_str()),
+        (b.id.as_str(), "b1")
+    );
+    assert_eq!(search(&conn, "neon").unwrap().len(), 1);
+    assert!(search(&conn, "secret").unwrap().is_empty());
+    assert!(search(&conn, "  ").unwrap().is_empty());
+}
+
+#[test]
 fn ai_titles_are_cleaned_and_capped() {
     assert_eq!(
         clean_title("\"Bakery Logo Ideas\"\n").as_deref(),

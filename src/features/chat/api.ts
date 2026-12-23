@@ -251,6 +251,14 @@ export interface PlanProgress {
 }
 
 export const chatsList = () => invoke<ChatInfo[]>("chats_list");
+/** A chat's newest message holding every word of the search, with the text around it. */
+export interface ChatHit {
+  chatId: string;
+  messageId: string;
+  snippet: string;
+}
+/** Searches message texts, questions, plan titles and prompts; chat titles are matched in the UI. */
+export const chatSearch = (query: string) => invoke<ChatHit[]>("chat_search", { query });
 export const chatGet = (id: string) => invoke<ChatFull>("chat_get", { id });
 export const chatCreate = (title?: string, llm?: ChatLlm) =>
   invoke<ChatInfo>("chat_create", { title: title ?? null, llm: llm ?? null });

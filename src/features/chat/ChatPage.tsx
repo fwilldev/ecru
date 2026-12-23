@@ -5,19 +5,15 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Pencil, Plus, PlugZap, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ChevronDown, PanelLeftOpen, Plus, PlugZap, SlidersHorizontal } from "lucide-react";
 import {
   Button,
-  Dialog,
   EmptyState,
   IconButton,
-  Input,
   Popover,
-  ScrollArea,
   Select,
   TextModelPicker,
   Tooltip,
@@ -41,6 +37,7 @@ import {
   PANEL_MIN_W,
 } from "./AssetPanel";
 import { ChatComposer, type ComposerHandle } from "./ChatComposer";
+import { ChatList, LIST_DEFAULT_W, LIST_MAX_W, LIST_MIN_W, LIST_W_KEY } from "./ChatList";
 import { ChatSettings } from "./ChatSettings";
 import { Message } from "./Message";
 import { aiChatTitle } from "./title";
@@ -49,6 +46,7 @@ import {
   LAST_LLM,
   LAST_THINKING,
   NEW_CHAT,
+  PENDING,
   PREF_PREFIX,
   applyEvent,
   clearDraft,
@@ -77,9 +75,7 @@ export function openChatAt(chatId: string, messageId?: string) {
   window.location.replace(`#/chat#${chatId}${messageId ? `/${messageId}` : ""}`);
 }
 
-const LIST_MIN_W = 200;
-const LIST_MAX_W = 420;
-const LIST_W_KEY = "ecru.chat.listWidth";
+const LIST_OPEN_KEY = "ecru.chat.listOpen";
 
 const PANEL_W_KEY = "ecru.chat.panelWidth";
 const PANEL_OPEN_KEY = "ecru.chat.panelOpen";
@@ -92,16 +88,29 @@ export function ChatPage() {
   const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_OPEN_KEY) === "1");
   // Transition only while toggling, so dragging a resize handle stays direct.
   const [sliding, setSliding] = useState(false);
-  const togglePanel = (open: boolean) => {
+  const slide = useCallback(() => {
     setSliding(true);
-    setPanelOpen(open);
-    localStorage.setItem(PANEL_OPEN_KEY, open ? "1" : "0");
     window.setTimeout(() => setSliding(false), 400);
+  }, []);
+  const togglePanel = useCallback(
+    (open: boolean) => {
+      slide();
+      setPanelOpen(open);
+      localStorage.setItem(PANEL_OPEN_KEY, open ? "1" : "0");
+    },
+    [slide],
+  );
+  const [listOpen, setListOpen] = useState(() => localStorage.getItem(LIST_OPEN_KEY) !== "0");
+  const toggleList = (open: boolean) => {
+    slide();
+    setListOpen(open);
+    localStorage.setItem(LIST_OPEN_KEY, open ? "1" : "0");
   };
+  useShortcut("chat.list", () => toggleList(!listOpen));
   useShortcut("asset.close", () => togglePanel(false), panelOpen);
   const [listWidth, setListWidth] = useState(() => {
     const v = Number(localStorage.getItem(LIST_W_KEY));
-    return v >= LIST_MIN_W && v <= LIST_MAX_W ? v : 248;
+    return v >= LIST_MIN_W && v <= LIST_MAX_W ? v : LIST_DEFAULT_W;
   });
   const { t } = useTranslation();
   const [chats, setChats] = useState<ChatInfo[]>([]);
@@ -135,7 +144,7 @@ export function ChatPage() {
         if (!panelOpen) togglePanel(true);
       },
     }),
-    [panelOpen],
+    [panelOpen, togglePanel],
   );
 
   const loadList = useCallback(
@@ -146,7 +155,7 @@ export function ChatPage() {
   const open = useCallback(
     (id: string | null, messageId?: string | null) => {
       setActiveId(id);
-      setFocusMsg(messageId ?? null);
+      setFocusMsg(null);
       if (!id) {
         setThread([]);
         setRunning(false);
@@ -156,6 +165,7 @@ export function ChatPage() {
         (f) => {
           setThread(f.messages);
           setRunning(f.running);
+          setFocusMsg(messageId ?? null);
         },
         fail(t("chat.loadFailed")),
       );
@@ -278,6 +288,8 @@ export function ChatPage() {
     return c;
   };
 
+  const startChat = () => void newChat().catch(fail(t("chat.createFailed")));
+
   const send = async (text: string, attachments: string[]) => {
     if (!llmChoice) {
       toast({ tone: "warn", title: t("chat.needsLlm") });
@@ -292,6 +304,7 @@ export function ChatPage() {
     }
     const chatId = c.id;
     if (hero) depart();
+    setFocusMsg(null);
     setThread((l) => [...l, ...pendingPair(chatId, text, attachments, Date.now())]);
     setRunning(true);
     await chat
@@ -367,7 +380,7 @@ export function ChatPage() {
     <div
       className={cx("page chat-page", sliding && "is-sliding")}
       style={{
-        gridTemplateColumns: `${listWidth}px minmax(0, 1fr) ${panelOpen ? panelWidth : 0}px`,
+        gridTemplateColumns: `${listOpen ? listWidth : 0}px minmax(0, 1fr) ${panelOpen ? panelWidth : 0}px`,
       }}
     >
       <AssetPanelContext.Provider value={panelApi}>
@@ -376,21 +389,41 @@ export function ChatPage() {
           onWidth={setListWidth}
           chats={chats}
           activeId={activeId}
-          onOpen={(id) => open(id)}
-          onNew={() => void newChat().catch(fail(t("chat.createFailed")))}
+          open={listOpen}
+          onCollapse={() => toggleList(false)}
+          onOpen={open}
+          onNew={startChat}
           onRename={(id, title) => {
             setChats((l) => l.map((c) => (c.id === id ? { ...c, title } : c)));
             chat.chatRename(id, title).catch(fail(t("chat.renameFailed")));
           }}
-          onDelete={(id) => {
-            setChats((l) => l.filter((c) => c.id !== id));
-            clearDraft(id);
-            if (id === activeId) open(null);
-            chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
+          onDelete={(ids) => {
+            setChats((l) => l.filter((c) => !ids.includes(c.id)));
+            if (activeId && ids.includes(activeId)) open(null);
+            void Promise.allSettled(
+              ids.map((id) => chat.chatDelete(id).then(() => clearDraft(id))),
+            ).then((all) => {
+              const failed = all.filter((r) => r.status === "rejected");
+              if (!failed.length) return;
+              fail(t("chat.deleteFailed", { count: failed.length }))(failed[0]?.reason);
+              // What was not deleted comes back.
+              void loadList();
+            });
           }}
         />
         <section ref={main} className={cx("chat-main", hero && "is-hero")}>
           <header className="chat-head">
+            {!listOpen && (
+              <>
+                <IconButton
+                  label={t("chat.list.expand")}
+                  icon={<PanelLeftOpen />}
+                  shortcut="chat.list"
+                  onClick={() => toggleList(true)}
+                />
+                <IconButton label={t("chat.new")} icon={<Plus />} onClick={startChat} />
+              </>
+            )}
             <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
             <AssetPanelToggle open={panelOpen} onClick={() => togglePanel(!panelOpen)} />
           </header>
@@ -541,162 +574,6 @@ function ThinkingSelect({
   );
 }
 
-function ChatList({
-  width,
-  onWidth,
-  chats,
-  activeId,
-  onOpen,
-  onNew,
-  onRename,
-  onDelete,
-}: {
-  chats: ChatInfo[];
-  activeId: string | null;
-  onOpen: (id: string) => void;
-  onNew: () => void;
-  onRename: (id: string, title: string) => void;
-  width: number;
-  onWidth: (w: number) => void;
-  onDelete: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [deleting, setDeleting] = useState<ChatInfo | null>(null);
-  const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-  const save = (w: number) => localStorage.setItem(LIST_W_KEY, String(w));
-  const clamp = (w: number) => Math.max(LIST_MIN_W, Math.min(LIST_MAX_W, w));
-  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    el.setPointerCapture(e.pointerId);
-    const x0 = e.clientX;
-    let w = width;
-    const move = (ev: PointerEvent) => {
-      w = clamp(width + ev.clientX - x0);
-      onWidth(w);
-    };
-    const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      save(w);
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-  };
-  return (
-    <aside className="chat-list">
-      <div
-        className="composer-resize"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={t("studio.resize")}
-        aria-valuemin={LIST_MIN_W}
-        aria-valuemax={LIST_MAX_W}
-        aria-valuenow={width}
-        tabIndex={0}
-        onPointerDown={startResize}
-        onDoubleClick={() => {
-          onWidth(248);
-          save(248);
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-          e.preventDefault();
-          const w = clamp(width + (e.key === "ArrowLeft" ? -16 : 16));
-          onWidth(w);
-          save(w);
-        }}
-      />
-      <div className="chat-list-head">
-        <span className="t-label">{t("nav.chat")}</span>
-        <Button size="sm" icon={<Plus />} onClick={onNew}>
-          {t("chat.new")}
-        </Button>
-      </div>
-      <ScrollArea className="chat-list-body">
-        {chats.length === 0 && <p className="t-meta fg-3 chat-list-empty">{t("chat.noChats")}</p>}
-        <ul>
-          {chats.map((c) => (
-            <li key={c.id} className={cx("chat-item", c.id === activeId && "is-active")}>
-              {renaming === c.id ? (
-                <form
-                  className="chat-rename"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (name.trim()) onRename(c.id, name.trim());
-                    setRenaming(null);
-                  }}
-                >
-                  <Input
-                    autoFocus
-                    aria-label={t("chat.rename")}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onBlur={() => setRenaming(null)}
-                    onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
-                  />
-                </form>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="chat-item-open"
-                    aria-current={c.id === activeId ? "page" : undefined}
-                    onClick={() => onOpen(c.id)}
-                  >
-                    <span className="chat-item-title">{c.title}</span>
-                    <span className="t-mono t-meta fg-3">{when.format(c.updatedAt)}</span>
-                  </button>
-                  <span className="chat-item-actions">
-                    <IconButton
-                      size="sm"
-                      label={t("chat.rename")}
-                      icon={<Pencil />}
-                      onClick={() => {
-                        setName(c.title);
-                        setRenaming(c.id);
-                      }}
-                    />
-                    <IconButton
-                      size="sm"
-                      label={t("chat.delete")}
-                      icon={<Trash2 />}
-                      onClick={() => setDeleting(c)}
-                    />
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      </ScrollArea>
-      <Dialog
-        open={!!deleting}
-        onOpenChange={(o) => !o && setDeleting(null)}
-        title={t("chat.deleteTitle")}
-        description={t("chat.deleteBody", { title: deleting?.title ?? "" })}
-        footer={
-          <>
-            <Button variant="ghost" data-autofocus onClick={() => setDeleting(null)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (deleting) onDelete(deleting.id);
-                setDeleting(null);
-              }}
-            >
-              {t("chat.delete")}
-            </Button>
-          </>
-        }
-      />
-    </aside>
-  );
-}
-
 /** Provider + model of the chat LLM; models that cannot call tools are disabled. Never auto-picked mid-chat. */
 function LlmPicker({
   providers,
@@ -763,8 +640,10 @@ function Thread({
     .join("|");
   // Follow the stream and new results only while the user stays at the bottom.
   useEffect(() => {
+    // An own message always comes into view, also when an older one was open.
+    if (messages.at(-1)?.id === PENDING) atBottom.current = true;
     if (!focus && atBottom.current) end.current?.scrollIntoView({ block: "end" });
-  }, [tail, focus]);
+  }, [tail, focus, messages]);
   useEffect(() => {
     if (!focus) return;
     box.current

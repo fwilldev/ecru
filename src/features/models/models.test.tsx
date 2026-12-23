@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent, act, cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import {
   ModelMenu,
@@ -20,6 +20,7 @@ import {
   contentFor,
   noteFor,
   setFavorite,
+  setRowFavorite,
   type ModelNotesFile,
 } from "../../data/favorites";
 import notes from "../../data/model-notes.json";
@@ -172,6 +173,10 @@ describe("Models page rows", () => {
 
     // Recommended first, then what the user can run.
     expect(sortEntries(rows, "default")[0]?.name).toBe("Seedream 5.5");
+    // Favorites lead in every order.
+    const starred = new Set([markKey("media", "Obscure Model")]);
+    for (const by of ["default", "name", "elo", "price"] as const)
+      expect(sortEntries(rows, by, starred)[0]?.name).toBe("Obscure Model");
     const only = filterEntries(rows, {
       query: "",
       onlyAvailable: true,
@@ -370,6 +375,45 @@ describe("model pickers", () => {
     const seedream = screen.getByRole("option", { name: /Seedream 5\.5/ });
     expect(within(seedream).getByText("Recommended")).toBeTruthy();
     setModelMarks({ favorites: new Set() });
+  });
+
+  it("star a row in the list, keep favorites first when sorted and show only them", async () => {
+    setModelMarks({ favorites: new Set() });
+    const onSelect = vi.fn();
+    const priced = rows.map((r, i) => ({ ...r, price: `$${i}`, cost: i }));
+    render(
+      <TooltipProvider>
+        <ModelMenu rows={priced} onSelect={onSelect} />
+      </TooltipProvider>,
+    );
+    const names = () =>
+      screen.getAllByRole("option").map((o) => o.querySelector(".menu-text")?.textContent);
+    const wan = screen.getByRole("option", { name: /Wan 2\.6/ });
+    fireEvent.click(within(wan).getByRole("button", { name: "Add to favorites" }));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(isFavorite("media", "Wan 2.6")).toBe(true);
+    expect(names()[0]).toBe("Wan 2.6");
+    fireEvent.click(screen.getByRole("button", { name: "From" }));
+    expect(names()).toEqual(["Wan 2.6", "Seedream 5.5", "Flux Pro", "Kling 3.0"]);
+    const only = screen.getByRole("button", { name: "Favorites" });
+    fireEvent.click(only);
+    expect(names()).toEqual(["Wan 2.6"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove from favorites" }));
+    expect(screen.queryAllByRole("option")).toEqual([]);
+    expect(await screen.findByText(/No favorites in this list yet/)).toBeTruthy();
+    fireEvent.click(only);
+    expect(names()).toHaveLength(4);
+  });
+
+  it("star a plain text row as the base model, a variant row alone, and clear both", async () => {
+    setModelMarks({ favorites: new Set() });
+    const row = (id: string) => ({ value: id, name: id });
+    await setRowFavorite("text", row("z-ai/glm-5.3:thinking"), true);
+    expect([...modelMarks().favorites]).toEqual([variantKey("z-ai/glm-5.3:thinking")]);
+    await setRowFavorite("text", row("z-ai/glm-5.3"), true);
+    expect(modelMarks().favorites.has(markKey("text", "z-ai/glm-5.3"))).toBe(true);
+    await setRowFavorite("text", row("z-ai/glm-5.3:thinking"), false);
+    expect(modelMarks().favorites.size).toBe(0);
   });
 
   it("pin a text base model with all its variants, or exactly one variant", () => {

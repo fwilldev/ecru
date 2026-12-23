@@ -62,6 +62,8 @@ export const SHORTCUTS = {
   "nav.templates": { keys: "mod+7", group: "navigation" },
   "nav.loras": { keys: "mod+8", group: "navigation" },
   "nav.models": { keys: "mod+9", group: "navigation" },
+  // Also while typing: the message box usually has the focus there.
+  "chat.list": { keys: "mod+b", group: "navigation" },
   generate: { keys: "mod+enter", group: "studio" },
   "composer.toggle": { keys: "[", group: "studio" },
   "asset.inspect": { keys: "i", group: "studio" },

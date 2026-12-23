@@ -154,7 +154,7 @@ for (const width of only ? [] : [1400, 960]) {
   );
   // Favorite Nano Banana 3 for the picker shots (browser preview: localStorage).
   const nano = p.locator('.models-row[aria-label="Nano Banana 3"]');
-  if (width === 1400) await nano.locator(".models-star").click();
+  if (width === 1400) await nano.locator(".star-btn").click();
   await nano.click();
   await p.locator(".model-sheet").waitFor();
   await p.waitForTimeout(300);

@@ -246,6 +246,9 @@
         "alignLeft": "Align left",
         "alignCenter": "Align centre",
         "alignRight": "Align right"
+      },
+      "chat": {
+        "list": "Show or hide the chat list"
       }
     }
   },
@@ -290,7 +293,13 @@
     "errorTitle": "Catalog unavailable",
     "errorBody": "The model list could not be loaded",
     "setup": "Set up provider",
-    "favorites": "Favorites"
+    "favorites": "Favorites",
+    "onlyFavorites": "Favorites",
+    "onlyFavoritesTitle": "Show only favorites",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "others": "Other models",
+    "noFavorites": "No favorites in this list yet. Click a model's star to add it."
   },
   "studio": {
     "composer": "Composer",
@@ -3192,12 +3201,17 @@
     "noChats": "No chats yet. Start one below.",
     "rename": "Rename chat",
     "delete": "Delete chat",
-    "deleteTitle": "Delete this chat?",
-    "deleteBody": "“{{title}}” and its messages are removed. Its results stay in the Library.",
+    "deleteTitle_one": "Delete this chat?",
+    "deleteTitle_other": "Delete {{count}} chats?",
+    "deleteBody_one": "“{{title}}” and its messages are removed. Its results stay in the Library.",
+    "deleteBody_other": "The {{count}} chats and their messages are removed. Their results stay in the Library.",
+    "deleteConfirm_one": "Delete chat",
+    "deleteConfirm_other": "Delete {{count}} chats",
     "loadFailed": "Chat could not be loaded",
     "createFailed": "Chat could not be created",
     "renameFailed": "Chat could not be renamed",
-    "deleteFailed": "Chat could not be deleted",
+    "deleteFailed_one": "Chat could not be deleted",
+    "deleteFailed_other": "{{count}} chats could not be deleted",
     "settingFailed": "Setting could not be saved",
     "stopFailed": "The answer could not be stopped",
     "needsLlm": "Pick a text model in the message box first",
@@ -3520,6 +3534,17 @@
         "rerun": "Re-run {{layer}}"
       },
       "prompt": "“{{prompt}}”"
+    },
+    "list": {
+      "collapse": "Hide the chat list",
+      "expand": "Show the chat list",
+      "search": "Search chats",
+      "searchFailed": "The chats could not be searched",
+      "noMatch": "No chat matches",
+      "select": "Select chats",
+      "selected": "{{count}} selected",
+      "delete": "Delete",
+      "cancel": "Stop selecting"
     }
   },
   "crash": {
@@ -3973,7 +3998,9 @@
       "preview": "Preview",
       "latest": "Latest",
       "by": "by {{publisher}}"
-    }
+    },
+    "onlyFavorites": "Only favorites",
+    "others": "All other models"
   },
   "hires": {
     "title": "Hires",

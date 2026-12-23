@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   PlugZap,
   Search,
+  Star,
 } from "lucide-react";
 import { Command } from "cmdk";
 import { Popover as P, RadioGroup } from "radix-ui";
@@ -20,8 +21,15 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
-import { isFavoriteRow, isRecommendedRow, useModelMarks, type MarkKind } from "./model-marks";
+import {
+  isFavoriteRow,
+  isRecommendedRow,
+  toggleFavoriteRow,
+  useModelMarks,
+  type MarkKind,
+} from "./model-marks";
 import { makerName } from "./text-models";
+import { toast } from "./toast";
 
 /** An Elo as the lists show it; `upTo` when Arena ranked only a named variant (shown "≤ 1415"). */
 export interface EloMark {
@@ -108,7 +116,7 @@ interface ModelMenuProps {
   onSelect: (value: string) => void;
   /** Rows shown first under their own heading (e.g. recommended models), in this order. */
   pinned?: { heading: string; values: string[] };
-  /** Rows above everything else, favorites included (e.g. "Best quality"); same shape as `pinned`. */
+  /** Rows right under the favorites (e.g. "Best quality"); same shape as `pinned`. */
   picks?: { heading: string; values: string[] };
   /**
    * Extra first row, e.g. "None"; selecting it calls `onSelect(none.value)`. `on`: it is the current
@@ -139,8 +147,9 @@ const ALL = "";
 /**
  * The model table every model choice shares: search, provider filter, columns Model · Elo ·
  * Provider · From with sortable headers. Family groups in the default order; sorted, one ranked
- * list with the maker per row. A column shows when any row fills it. In the default order the
- * user's favorites lead under "Favorites", then the caller's `pinned` rows (minus favorites).
+ * list with the maker per row. A column shows when any row fills it. The user's favorites always
+ * lead under "Favorites", in every order; in the default order the caller's `picks` and `pinned`
+ * rows follow (minus favorites). Every row has a star; the search line can show favorites only.
  */
 export function ModelMenu({
   rows,
@@ -160,6 +169,7 @@ export function ModelMenu({
   const { t } = useTranslation();
   const { favorites, recommended } = useModelMarks();
   const [only, setOnly] = useState(ALL);
+  const [onlyFavs, setOnlyFavs] = useState(false);
   // The row under the last right click: its "Details" item opens the model card.
   const [ctxRow, setCtxRow] = useState<ModelRow | null>(null);
   const [sorted, setSort] = useState<Sort>("default");
@@ -170,21 +180,23 @@ export function ModelMenu({
   const hasCost = rows.some((r) => r.cost != null);
   const sort =
     (sorted === "elo" && !hasElo) || (sorted === "price" && !hasCost) ? "default" : sorted;
-  const filtered = filter ? rows.filter((r) => r.providers.includes(filter)) : rows;
+  const isFav = (r: ModelRow) => isFavoriteRow(favorites, kind, r);
+  const filtered = rows.filter(
+    (r) => (!filter || r.providers.includes(filter)) && (!onlyFavs || isFav(r)),
+  );
   const shown =
     sort === "elo"
       ? [...filtered].sort((a, b) => (b.elo?.value ?? -1) - (a.elo?.value ?? -1))
       : sort === "price"
         ? [...filtered].sort((a, b) => (a.cost ?? LAST) - (b.cost ?? LAST))
         : filtered;
-  // Favorites and pinned rows lead only in the default order; a sorted list ranks everything together.
+  // Favorites lead in every order; the caller's picks and pinned rows only in the default one.
+  const favs = shown.filter(isFav);
   const best =
     sort === "default"
-      ? (picks?.values ?? []).flatMap((v) => shown.filter((r) => r.value === v))
-      : [];
-  const favs =
-    sort === "default"
-      ? shown.filter((r) => isFavoriteRow(favorites, kind, r) && !best.includes(r))
+      ? (picks?.values ?? []).flatMap((v) =>
+          shown.filter((r) => r.value === v && !favs.includes(r)),
+        )
       : [];
   const pins =
     pinned && sort === "default"
@@ -206,6 +218,10 @@ export function ModelMenu({
     const note = shared(list);
     return note ? t("picker.groupNote", { group: label, note }) : label;
   };
+  const star = (r: ModelRow, on: boolean) =>
+    void toggleFavoriteRow(kind, r, on).catch((e: unknown) =>
+      toast({ tone: "err", title: t("models.saveFailed"), description: String(e) }),
+    );
   /** `said` is the note the group's heading already shows. */
   const item = (r: ModelRow, said?: string, picked = false) => (
     <Command.Item
@@ -241,6 +257,21 @@ export function ModelMenu({
       )}
       {r.providers.length > 0 && <ProviderNames names={r.providers} />}
       {r.price && <span className="mt-price t-mono">{r.price}</span>}
+      {/* Not a tab stop (there are hundreds); the Models page has the same star for the keyboard. */}
+      <button
+        type="button"
+        tabIndex={-1}
+        className="star-btn mt-star"
+        aria-label={t(isFav(r) ? "picker.unfavorite" : "picker.favorite")}
+        title={t(isFav(r) ? "picker.unfavorite" : "picker.favorite")}
+        aria-pressed={isFav(r)}
+        onClick={(e) => {
+          e.stopPropagation();
+          star(r, !isFav(r));
+        }}
+      >
+        <Star aria-hidden />
+      </button>
     </Command.Item>
   );
   const sortable = hasElo || hasCost;
@@ -269,6 +300,18 @@ export function ModelMenu({
       <div className="cmd-input">
         <Search aria-hidden />
         <Command.Input placeholder={t("picker.search")} />
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={onlyFavs}
+          title={t("picker.onlyFavoritesTitle")}
+          onClick={() => setOnlyFavs(!onlyFavs)}
+          // cmdk would take Enter for the highlighted model.
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && e.stopPropagation()}
+        >
+          <Star aria-hidden />
+          {t("picker.onlyFavorites")}
+        </button>
       </div>
       {toolbar}
       {!toolbar && allProviders.length > 1 && (
@@ -323,7 +366,11 @@ export function ModelMenu({
                 </div>
               </Command.Loading>
             ) : (
-              <Command.Empty className="cmd-empty">{empty ?? t("picker.noMatch")}</Command.Empty>
+              <Command.Empty className="cmd-empty">
+                {onlyFavs && !filtered.length
+                  ? t("picker.noFavorites")
+                  : (empty ?? t("picker.noMatch"))}
+              </Command.Empty>
             )}
             {none && (
               <Command.Item
@@ -339,14 +386,14 @@ export function ModelMenu({
                 {none.note && <span className="mt-why">{none.note}</span>}
               </Command.Item>
             )}
-            {picks && best.length > 0 && (
-              <Command.Group heading={picks.heading}>
-                {best.map((r) => item(r, undefined, true))}
-              </Command.Group>
-            )}
             {favs.length > 0 && (
               <Command.Group heading={heading(t("picker.favorites"), favs)}>
                 {favs.map((r) => item(r, shared(favs)))}
+              </Command.Group>
+            )}
+            {picks && best.length > 0 && (
+              <Command.Group heading={picks.heading}>
+                {best.map((r) => item(r, undefined, true))}
               </Command.Group>
             )}
             {pinned && pins.length > 0 && (
@@ -354,7 +401,12 @@ export function ModelMenu({
                 {pins.map((r) => item(r, shared(pins), true))}
               </Command.Group>
             )}
-            {flat && rest.map((r) => item(r, shared(rest)))}
+            {flat && !favs.length && rest.map((r) => item(r, shared(rest)))}
+            {flat && favs.length > 0 && rest.length > 0 && (
+              <Command.Group heading={heading(t("picker.others"), rest)}>
+                {rest.map((r) => item(r, shared(rest)))}
+              </Command.Group>
+            )}
             {families.map((f) => {
               const list = rest.filter((r) => makerName(r.family) === f);
               return (
@@ -374,6 +426,13 @@ export function ModelMenu({
             }
           >
             {t("picker.details")}
+          </ContextMenuItem>
+          <ContextMenuItem
+            icon={<Star />}
+            disabled={!ctxRow}
+            onSelect={() => ctxRow && star(ctxRow, !isFav(ctxRow))}
+          >
+            {t(ctxRow && isFav(ctxRow) ? "picker.unfavorite" : "picker.favorite")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -571,7 +630,7 @@ interface ModelSelectProps {
    * Auto takes, and the closed field says so.
    */
   auto?: { label: string; note?: string; on: boolean };
-  /** Model ids shown first under `heading`; `picks` lead even over favorites. */
+  /** Model ids shown first under `heading`, after the favorites; `picks` before `pinned`. */
   pinned?: { heading: string; values: string[] };
   picks?: { heading: string; values: string[] };
   onEloSource?: () => void;

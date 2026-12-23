@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -42,6 +42,7 @@ import { loadIntel } from "../../catalog/intel";
 import { formatUsd } from "../../catalog/price";
 import { offerKey } from "../../data/catalog";
 import {
+  clearFavorites,
   loadFavorites,
   setFavorite,
   setVariantFavorite,
@@ -55,6 +56,7 @@ import { inTauri } from "../../shell/window-controls";
 import {
   filterEntries,
   hasUncensored,
+  isFavoriteEntry,
   mediaEntries,
   sortEntries,
   textEntries,
@@ -103,6 +105,7 @@ export function ModelsPage() {
           favorites,
         }),
         sort,
+        favorites,
       ),
     [
       all,
@@ -121,6 +124,7 @@ export function ModelsPage() {
   const count = (k: ModelTab) =>
     k === "text" ? text?.length : media?.filter((e) => e.tab === k).length;
   const hasElo = !!shown?.some((e) => e.elo);
+  const favCount = shown?.filter((e) => isFavoriteEntry(e, favorites)).length ?? 0;
 
   return (
     <div className="page models-page">
@@ -177,7 +181,7 @@ export function ModelsPage() {
           onClick={() => setOnlyFavorites(!onlyFavorites)}
         >
           <Star aria-hidden />
-          {t("models.favorites")}
+          {t("models.onlyFavorites")}
         </button>
         {tab === "text" && (
           <button
@@ -282,8 +286,15 @@ export function ModelsPage() {
                   {t(tab === "text" ? "models.col.perMillion" : "models.col.from")}
                 </span>
               </div>
-              {shown.slice(0, limit).map((e) => (
-                <Row key={e.key} e={e} fav={favorites.has(e.key)} onOpen={() => setOpen(e.key)} />
+              {shown.slice(0, limit).map((e, i) => (
+                <Fragment key={e.key}>
+                  {favCount > 0 && (i === 0 || i === favCount) && (
+                    <div className="models-group t-label" role="row">
+                      <span role="cell">{t(i ? "models.others" : "models.favorites")}</span>
+                    </div>
+                  )}
+                  <Row e={e} fav={isFavoriteEntry(e, favorites)} onOpen={() => setOpen(e.key)} />
+                </Fragment>
               ))}
             </div>
           )}
@@ -452,8 +463,21 @@ function Availability({ e, short }: { e: ModelEntry; short?: boolean }) {
   );
 }
 
-/** `variant`: star exactly this text model id instead of the whole model. */
-function FavoriteToggle({ e, on, variant }: { e: ModelEntry; on: boolean; variant?: string }) {
+/**
+ * `variant`: star exactly this text model id instead of the whole model. `all`: unstarring also
+ * removes the model's starred variants (a row counts as favorite when only a variant is starred).
+ */
+function FavoriteToggle({
+  e,
+  on,
+  variant,
+  all,
+}: {
+  e: ModelEntry;
+  on: boolean;
+  variant?: string;
+  all?: boolean;
+}) {
   const { t } = useTranslation();
   const label = variant
     ? t(on ? "models.unfavoriteVariant" : "models.favoriteVariant")
@@ -462,14 +486,18 @@ function FavoriteToggle({ e, on, variant }: { e: ModelEntry; on: boolean; varian
     <Tooltip content={label}>
       <button
         type="button"
-        className="models-star"
+        className="star-btn"
         aria-label={label}
         aria-pressed={on}
         onClick={(ev) => {
           ev.stopPropagation();
-          (variant ? setVariantFavorite(variant, !on) : setFavorite(e.kind, e.name, !on))?.catch(
-            (err: unknown) =>
-              toast({ tone: "err", title: t("models.saveFailed"), description: String(err) }),
+          const save = variant
+            ? setVariantFavorite(variant, !on)
+            : on && all
+              ? clearFavorites([e.key, ...e.offers.map((o) => variantKey(o.model))])
+              : setFavorite(e.kind, e.name, !on);
+          save.catch((err: unknown) =>
+            toast({ tone: "err", title: t("models.saveFailed"), description: String(err) }),
           );
         }}
       >
@@ -628,7 +656,7 @@ function Row({ e, fav, onOpen }: { e: ModelEntry; fav: boolean; onOpen: () => vo
       onKeyDown={key}
     >
       <span role="cell">
-        <FavoriteToggle e={e} on={fav} />
+        <FavoriteToggle e={e} on={fav} all />
       </span>
       <span role="cell" className="models-name">
         <Logo src={makerLogo(e.maker, e.name)} />

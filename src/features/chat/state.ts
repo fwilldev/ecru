@@ -323,6 +323,28 @@ export function insertMention(text: string, start: number, caret: number, label:
 export const byActivity = <T extends { updatedAt: number }>(list: T[]) =>
   [...list].sort((a, b) => b.updatedAt - a.updatedAt);
 
+/** The words of a chat search, lower case. */
+export const searchWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
+
+export const hasWords = (text: string, words: string[]) => {
+  const s = text.toLowerCase();
+  return words.every((w) => s.includes(w));
+};
+
+/** `text` cut at every match of a word; odd parts are the matches (for `<mark>`). */
+export function markParts(text: string, words: string[]): string[] {
+  if (!words.length) return [text];
+  const any = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  return text.split(new RegExp(`(${any})`, "giu"));
+}
+
+/** The ids from `from` to `to` in list order (Shift-click); only `to` when `from` is not listed. */
+export function idRange(ids: string[], from: string | null, to: string): string[] {
+  const a = from === null ? -1 : ids.indexOf(from);
+  const b = ids.indexOf(to);
+  return a < 0 ? [to] : ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+}
+
 /** Draft slot of the composer: a chat's id, or the not yet created chat. */
 export const NEW_CHAT = "new";
 const DRAFT_PREFIX = "ecru.chat.draft.";

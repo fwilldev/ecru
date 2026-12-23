@@ -1396,7 +1396,7 @@
   display: grid;
   grid-template-columns:
     [check] auto [name] minmax(10ch, 1fr)
-    [why] auto [elo] auto [prov] auto [price] auto;
+    [why] auto [elo] auto [prov] auto [price] auto [star] auto;
 }
 .mt-list > [cmdk-list-sizer] > *,
 .mt-list [cmdk-group] > * {
@@ -1465,6 +1465,41 @@
 }
 .mt-price {
   grid-column: price;
+}
+/* Star of a model (Models page and every model list). */
+.star-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-ctl);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.star-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.star-btn:hover {
+  color: var(--fg);
+  background: var(--fg-a08);
+}
+.star-btn[aria-pressed="true"] {
+  color: var(--warn);
+}
+.star-btn[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.mt-star {
+  grid-column: star;
+  margin-left: var(--sp-2);
+}
+.mt-star:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
+.model-row:hover .mt-star,
+.mt-star:hover {
+  opacity: 1;
 }
 .mt-elo,
 .mt-prov,
@@ -1563,6 +1598,10 @@
 }
 /* Narrow popover: the provider folds under the name; Elo and price stay in their columns. */
 @container (max-width: 419px) {
+  /* The model's own name comes first. */
+  .mt-maker {
+    display: none;
+  }
   .mt-head > .mt-prov {
     display: none;
   }
@@ -1582,7 +1621,8 @@
   }
   .model-row > .menu-check,
   .model-row > .mt-elo,
-  .model-row > .mt-price {
+  .model-row > .mt-price,
+  .model-row > .mt-star {
     grid-row: 1;
   }
 }

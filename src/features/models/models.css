@@ -97,28 +97,9 @@
 .models-avail .status-dot {
   flex: none;
 }
-.models-star {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-ctl);
+.models-group {
+  padding: var(--sp-3) var(--sp-2) var(--sp-1);
   color: var(--fg-3);
-  cursor: pointer;
-}
-.models-star svg {
-  width: 14px;
-  height: 14px;
-}
-.models-star:hover {
-  color: var(--fg);
-  background: var(--fg-a08);
-}
-.models-star[aria-pressed="true"] {
-  color: var(--warn);
-}
-.models-star[aria-pressed="true"] svg {
-  fill: currentColor;
 }
 .models-more {
   display: flex;

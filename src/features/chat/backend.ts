@@ -22,6 +22,7 @@ import { fullOf } from "../references/common";
 import { inTauri } from "../../shell/window-controls";
 import { applyCharacterStep, findCharacter, type CharacterStepArgs } from "../../characters/step";
 import * as api from "./api";
+import { hasWords, searchWords } from "./state";
 import type {
   ChatEvent,
   ChatFull,
@@ -617,6 +618,15 @@ async function mockRun(planId: string, edited: ChatPlan | null, on: (p: PlanProg
 const mock: { [K in keyof typeof api as K extends `chat${string}` ? K : never]: (typeof api)[K] } =
   {
     chatsList: async () => [...chats],
+    chatSearch: async (query: string) => {
+      const words = searchWords(query);
+      return chats.flatMap((c) => {
+        const m = [...(messages.get(c.id) ?? [])]
+          .reverse()
+          .find((x) => hasWords(x.content.text, words));
+        return m ? [{ chatId: c.id, messageId: m.id, snippet: m.content.text.slice(0, 140) }] : [];
+      });
+    },
     chatGet: async (id: string): Promise<ChatFull> => {
       const chat = chats.find((c) => c.id === id);
       if (!chat) throw new Error("unknown chat");
